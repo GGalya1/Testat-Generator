@@ -12,3 +12,7 @@ quadrat:
     addi sp, sp, 4
     jalr zero, 0(ra)
 ende:
+
+# Erwartetes Ergebnis (ProbelaufBeispieleTest):
+# ERWARTET: s0 x8 = 25 (0x00000019)
+# ERWARTET: a0 x10 = 25 (0x00000019)

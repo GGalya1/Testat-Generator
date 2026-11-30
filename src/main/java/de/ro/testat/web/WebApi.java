@@ -5,6 +5,7 @@ import de.ro.testat.exercise.Exercises;
 import de.ro.testat.latex.DocumentBuilder;
 import de.ro.testat.probelauf.Probelauf;
 import de.ro.testat.testat.Templates;
+import de.ro.testat.testat.Testate;
 import de.ro.testat.testat.Testat;
 import org.teavm.jso.JSExport;
 
@@ -49,32 +50,25 @@ public final class WebApi {
      */
     @JSExport
     public static String katalog() {
-        StringBuilder sb = new StringBuilder("{\"vorlagen\":[");
-        boolean erstes = true;
+        Json j = new Json().objekt().name("vorlagen").liste();
         for (String id : Templates.all().keySet()) {
             Testat t = Templates.get(id).orElseThrow();
-            sb.append(erstes ? "" : ",").append("{\"id\":").append(json(id))
-                    .append(",\"titel\":").append(json(t.title())).append(",\"aufgaben\":[");
-            List<Exercise> ex = t.exercises();
-            for (int i = 0; i < ex.size(); i++) {
-                sb.append(i > 0 ? "," : "").append(json(ex.get(i).describe()));
+            j.objekt().feld("id", id).feld("titel", t.title()).name("aufgaben").liste();
+            for (Exercise e : t.exercises()) {
+                j.wert(e.describe());
             }
-            sb.append("]}");
-            erstes = false;
+            j.ende().ende();
         }
-        sb.append("],\"typen\":[");
-        erstes = true;
+        j.ende().name("typen").liste();
         for (Map.Entry<String, String> e : Exercises.help().entrySet()) {
-            sb.append(erstes ? "" : ",").append("{\"id\":").append(json(e.getKey()))
-                    .append(",\"hilfe\":").append(json(e.getValue())).append('}');
-            erstes = false;
+            j.objekt().feld("id", e.getKey()).feld("hilfe", e.getValue()).ende();
         }
-        sb.append("],\"ressourcen\":[");
-        List<String> res = DocumentBuilder.resourceNames();
-        for (int i = 0; i < res.size(); i++) {
-            sb.append(i > 0 ? "," : "").append(json(res.get(i)));
+        j.ende().name("testate").liste();
+        for (Testate.Karte k : Testate.ALLE) {
+            j.objekt().feld("nr", k.nr()).feld("titel", k.titel()).feld("vorlage", k.vorlage())
+                    .feld("aufgaben", k.aufgaben()).feld("typen", k.typen()).ende();
         }
-        return sb.append("]}").toString();
+        return j.ende().feld("ressourcen", DocumentBuilder.resourceNames()).ende().toString();
     }
 
     /** Die Webseite laedt praeambel.tex usw. und gibt sie hier einmal herein. */
@@ -145,20 +139,19 @@ public final class WebApi {
         }
 
         List<DocumentBuilder.Entry> entries = new ArrayList<>();
-        StringBuilder blaetter = new StringBuilder("[");
+        Json blaetter = new Json().liste();
         for (int b = 0; b < seedListe.size(); b++) {
             long seed = seedListe.get(b);
             String blattName = "Uebung-" + (b + 1);
             List<Exercise.Part> parts = testat.generate(seed);
             entries.add(new DocumentBuilder.Entry(blattName, seed, parts));
-            blaetter.append(b > 0 ? "," : "").append("{\"name\":").append(json(blattName))
-                    .append(",\"seed\":").append(json(hex16(seed))).append(",\"fragen\":[");
-            for (int i = 0; i < parts.size(); i++) {
-                blaetter.append(i > 0 ? "," : "").append(json(parts.get(i).frage()));
+            blaetter.objekt().feld("name", blattName).feld("seed", hex16(seed)).name("fragen").liste();
+            for (Exercise.Part part : parts) {
+                blaetter.wert(part.frage());
             }
-            blaetter.append("]}");
+            blaetter.ende().ende();
         }
-        blaetter.append(']');
+        blaetter.ende();
 
         Map<String, String> dateien = DocumentBuilder.build(testat, name, entries, r -> {
             String inhalt = RESSOURCEN.get(r);
@@ -168,17 +161,13 @@ public final class WebApi {
             return inhalt;
         });
 
-        StringBuilder sb = new StringBuilder("{\"ok\":true,\"name\":").append(json(name))
-                .append(",\"titel\":").append(json(testat.title()))
-                .append(",\"beschreibung\":").append(json(testat.describe()))
-                .append(",\"blaetter\":").append(blaetter)
-                .append(",\"dateien\":{");
-        boolean erstes = true;
+        Json j = new Json().objekt().feld("ok", true).feld("name", name).feld("titel", testat.title())
+                .feld("beschreibung", testat.describe()).name("blaetter").roh(blaetter.toString())
+                .name("dateien").objekt();
         for (Map.Entry<String, String> e : dateien.entrySet()) {
-            sb.append(erstes ? "" : ",").append(json(e.getKey())).append(':').append(json(e.getValue()));
-            erstes = false;
+            j.feld(e.getKey(), e.getValue());
         }
-        return sb.append("}}").toString();
+        return j.ende().ende().toString();
     }
 
     // ------------------------------------------------------------------ Probelauf
@@ -235,8 +224,8 @@ public final class WebApi {
                 ? Probelauf.assembler(q, Probelauf.MAX_SCHRITTE_ASM, schritte.equals("1") ? Probelauf.SCHRITTE_ANZEIGEN : 0,
                         streng.equals("1"))
                 : Probelauf.c(q, Probelauf.MAX_SCHRITTE_C, MAX_TIEFE_WEB);
-        return "{\"ok\":true,\"sprache\":" + json(sp == Probelauf.Sprache.ASM ? "asm" : "c")
-                + ",\"erkannt\":" + erkannt + ",\"fehler\":" + b.fehler() + ",\"text\":" + json(b.text()) + "}";
+        return new Json().objekt().feld("ok", true).feld("sprache", sp == Probelauf.Sprache.ASM ? "asm" : "c")
+                .feld("erkannt", erkannt).feld("fehler", b.fehler()).feld("text", b.text()).ende().toString();
     }
 
     // ------------------------------------------------------------------ Hilfen
@@ -285,7 +274,7 @@ public final class WebApi {
     }
 
     private static String fehler(String text) {
-        return "{\"ok\":false,\"fehler\":" + json(text == null ? "Unbekannter Fehler" : text) + "}";
+        return new Json().objekt().feld("ok", false).feld("fehler", text == null ? "Unbekannter Fehler" : text).ende().toString();
     }
 
     /** Hex-Text (1-16 Stellen, ohne Vorzeichen) -> long. Von Hand, damit es sicher auch in TeaVM geht. */
@@ -310,27 +299,8 @@ public final class WebApi {
         return "0".repeat(16 - h.length()) + h;
     }
 
-    /** String als JSON-Literal mit Anfuehrungszeichen. */
+    /** String als JSON-Literal mit Anfuehrungszeichen (siehe {@link Json#text}). */
     static String json(String s) {
-        StringBuilder sb = new StringBuilder(s.length() + 16).append('"');
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            switch (c) {
-                case '"' -> sb.append("\\\"");
-                case '\\' -> sb.append("\\\\");
-                case '\n' -> sb.append("\\n");
-                case '\r' -> sb.append("\\r");
-                case '\t' -> sb.append("\\t");
-                default -> {
-                    if (c < 0x20) {
-                        String h = Integer.toHexString(c);
-                        sb.append("\\u").append("0".repeat(4 - h.length())).append(h);
-                    } else {
-                        sb.append(c);
-                    }
-                }
-            }
-        }
-        return sb.append('"').toString();
+        return Json.text(s);
     }
 }

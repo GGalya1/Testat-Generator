@@ -1,6 +1,7 @@
 package de.ro.testat.exercise.control;
 
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.probelauf.RiscvParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
@@ -34,13 +35,13 @@ class ControlTest {
                 }
                 for (boolean preserve : new boolean[]{true, false}) {
                     RiscvRenderer.Asm asm = RiscvRenderer.render(p, regs, "t5", preserve, new Random(seed));
-                    Map<String, Integer> out = RvSim.run(asm.text(), new HashMap<>(Map.of("t5", 777, "sp", 4096)), 100_000);
+                    int[] out = ControlExercise.simuliere(asm.text(), Map.of("t5", 777, "sp", 4096));
                     for (int i = 0; i < 3; i++) {
-                        assertEquals(r.value(p.vars().get(i)), out.get(pool.get(i)), s + " seed " + seed + "\n" + asm.text());
+                        assertEquals(r.value(p.vars().get(i)), out[RiscvParser.register(pool.get(i))], s + " seed " + seed + "\n" + asm.text());
                     }
-                    assertEquals(4096, out.get("sp"));
+                    assertEquals(4096, out[RiscvParser.register("sp")]);
                     if (asm.scratchSaved()) {
-                        assertEquals(777, out.get("t5"), "Hilfsregister muss wiederhergestellt sein");
+                        assertEquals(777, out[RiscvParser.register("t5")], "Hilfsregister muss wiederhergestellt sein");
                     }
                 }
             }

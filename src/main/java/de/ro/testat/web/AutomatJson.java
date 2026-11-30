@@ -8,8 +8,6 @@ import de.ro.testat.exercise.cpu.FsmTrainer;
 import java.util.ArrayList;
 import java.util.List;
 
-import static de.ro.testat.web.WebApi.json;
-
 /**
  * JSON fuer die Seite "Automat üben" (web/automat.js); die Exporte stehen in {@link WebApi}
  * (fsmKatalog, fsmBefehl, fsmPruefen). Fehler gehen als {@code {"ok":false,"fehler":"..."}} zurueck.
@@ -25,24 +23,28 @@ final class AutomatJson {
      * Die kleinste Zahl der Zustaende steht bewusst nicht darin (gehoert zur Aufgabe).
      */
     static String katalog() {
-        StringBuilder sb = new StringBuilder("{\"ok\":true,\"felder\":").append(FsmSignale.FELDER)
-                .append(",\"maxZustaende\":").append(FsmTrainer.MAX_ZUSTAENDE)
-                .append(",\"vorschlaege\":").append(liste(FsmSignale.vorschlaege()))
-                .append(",\"gegeben\":[{\"name\":\"S0\",\"titel\":\"Fetch\",\"signale\":").append(liste(FsmSignale.FETCH))
-                .append("},{\"name\":\"S1\",\"titel\":\"Decode\",\"signale\":").append(liste(FsmSignale.DECODE))
-                .append("}],\"befehle\":[");
-        List<FsmBefehl> befehle = FsmKatalog.befehle();
-        for (int i = 0; i < befehle.size(); i++) {
-            sb.append(i > 0 ? "," : "").append(befehl(befehle.get(i)));
+        Json j = new Json().objekt().feld("ok", true)
+                .feld("felder", FsmSignale.FELDER)
+                .feld("maxZustaende", FsmTrainer.MAX_ZUSTAENDE)
+                .feld("vorschlaege", FsmSignale.vorschlaege())
+                .name("gegeben").liste()
+                .objekt().feld("name", "S0").feld("titel", "Fetch").feld("signale", FsmSignale.FETCH).ende()
+                .objekt().feld("name", "S1").feld("titel", "Decode").feld("signale", FsmSignale.DECODE).ende()
+                .ende()
+                .name("befehle").liste();
+        for (FsmBefehl b : FsmKatalog.befehle()) {
+            befehl(j.objekt(), b).ende();
         }
-        return sb.append("],\"eigen\":{\"rd\":").append(bausteine(FsmKatalog.rdBausteine()))
-                .append(",\"pc\":").append(bausteine(FsmKatalog.pcBausteine()))
-                .append(",\"mem\":").append(bausteine(FsmKatalog.memBausteine())).append("}}").toString();
+        j.ende().name("eigen").objekt();
+        bausteine(j.name("rd"), FsmKatalog.rdBausteine());
+        bausteine(j.name("pc"), FsmKatalog.pcBausteine());
+        bausteine(j.name("mem"), FsmKatalog.memBausteine());
+        return j.ende().ende().toString();
     }
 
     /** {@code {"ok":true,"id","gruppe","syntax","format","wirkung"}}; IllegalArgumentException mit Text bei Fehlern. */
     static String befehl(String id) {
-        return "{\"ok\":true," + befehl(FsmKatalog.befehlOderFehler(id)).substring(1);
+        return befehl(new Json().objekt().feld("ok", true), FsmKatalog.befehlOderFehler(id)).ende().toString();
     }
 
     /**
@@ -58,46 +60,36 @@ final class AutomatJson {
             felder.add(List.of(zustand.split("\t", -1)));
         }
         FsmTrainer.Bewertung r = FsmTrainer.pruefen(b, felder);
-        StringBuilder sb = new StringBuilder("{\"ok\":true,\"richtig\":").append(r.richtig())
-                .append(",\"hinweis\":").append(r.hinweis() == null ? "null" : json(r.hinweis())).append(",\"eingabefehler\":[");
-        for (int i = 0; i < r.eingabefehler().size(); i++) {
-            FsmSignale.Eingabefehler f = r.eingabefehler().get(i);
-            sb.append(i > 0 ? "," : "").append("{\"zustand\":").append(f.zustand()).append(",\"feld\":").append(f.feld())
-                    .append(",\"text\":").append(json(f.text())).append('}');
+        Json j = new Json().objekt().feld("ok", true).feld("richtig", r.richtig()).feld("hinweis", r.hinweis())
+                .name("eingabefehler").liste();
+        for (FsmSignale.Eingabefehler f : r.eingabefehler()) {
+            j.objekt().feld("zustand", f.zustand()).feld("feld", f.feld()).feld("text", f.text()).ende();
         }
-        sb.append("],\"ablauf\":[");
-        for (int i = 0; i < r.ablauf().size(); i++) {
-            sb.append(i > 0 ? "," : "").append(liste(r.ablauf().get(i)));
+        j.ende().name("ablauf").liste();
+        for (List<String> zustand : r.ablauf()) {
+            j.werte(zustand);
         }
-        sb.append("],\"fehler\":");
+        j.ende().name("fehler");
         if (r.fehler() == null) {
-            sb.append("null");
+            j.roh("null");
         } else {
-            sb.append("{\"zustand\":").append(r.fehler().zustand()).append(",\"text\":").append(json(r.fehler().text()))
-                    .append(",\"hinweise\":").append(liste(r.fehler().hinweise())).append('}');
+            j.objekt().feld("zustand", r.fehler().zustand()).feld("text", r.fehler().text())
+                    .feld("hinweise", r.fehler().hinweise()).ende();
         }
-        return sb.append(",\"folge\":").append(liste(r.folge())).append('}').toString();
+        return j.feld("folge", r.folge()).ende().toString();
     }
 
-    private static String befehl(FsmBefehl b) {
-        return "{\"id\":" + json(b.id()) + ",\"gruppe\":" + json(b.gruppe().kennung()) + ",\"syntax\":" + json(b.syntax())
-                + ",\"format\":" + json(b.format()) + ",\"wirkung\":" + json(b.wirkung()) + "}";
+    /** Felder eines Befehls in das offene Objekt. */
+    private static Json befehl(Json j, FsmBefehl b) {
+        return j.feld("id", b.id()).feld("gruppe", b.gruppe().kennung()).feld("syntax", b.syntax())
+                .feld("format", b.format()).feld("wirkung", b.wirkung());
     }
 
-    private static String bausteine(List<FsmKatalog.Baustein> bausteine) {
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < bausteine.size(); i++) {
-            sb.append(i > 0 ? "," : "").append("{\"id\":").append(json(bausteine.get(i).id()))
-                    .append(",\"text\":").append(json(bausteine.get(i).text())).append('}');
+    private static void bausteine(Json j, List<FsmKatalog.Baustein> bausteine) {
+        j.liste();
+        for (FsmKatalog.Baustein b : bausteine) {
+            j.objekt().feld("id", b.id()).feld("text", b.text()).ende();
         }
-        return sb.append(']').toString();
-    }
-
-    private static String liste(List<String> liste) {
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < liste.size(); i++) {
-            sb.append(i > 0 ? "," : "").append(json(liste.get(i)));
-        }
-        return sb.append(']').toString();
+        j.ende();
     }
 }

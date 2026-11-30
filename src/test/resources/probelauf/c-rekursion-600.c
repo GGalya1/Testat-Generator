@@ -7,3 +7,8 @@ int main() {
     printf("%d\n", r);
     return 0;
 }
+
+// Erwartetes Ergebnis (ProbelaufBeispieleTest):
+// ERWARTET: Rekursion zu tief (mehr als 500
+// ERWARTET-CLI: Rueckgabewert: 0
+// ERWARTET-CLI: 600

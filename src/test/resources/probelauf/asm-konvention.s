@@ -14,3 +14,10 @@ f:
     addi sp, sp, -8         # Stack nicht freigegeben
     add  a0, s0, t1
     ret
+
+# Erwartetes Ergebnis (ProbelaufBeispieleTest):
+# ERWARTET: a0 x10 = 211 (0x000000D3)
+# ERWARTET-STRENG: FEHLER in Zeile 7
+# ERWARTET-STRENG: FEHLER in Zeile 12
+# ERWARTET-STRENG: FEHLER in Zeile 16
+# ERWARTET-STRENG: a0 x10 = 211 (0x000000D3)

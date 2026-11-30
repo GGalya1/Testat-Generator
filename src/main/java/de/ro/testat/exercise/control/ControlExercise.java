@@ -6,6 +6,9 @@ import de.ro.testat.exercise.Exercise;
 import de.ro.testat.exercise.control.Ast.Program;
 import de.ro.testat.exercise.control.Ast.Var;
 
+import de.ro.testat.probelauf.RiscvMaschine;
+import de.ro.testat.probelauf.RiscvParser;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -66,19 +69,43 @@ abstract class ControlExercise implements Exercise {
             init.put(r, garbage++);
         }
         init.put("sp", 0x7FFFEFF0);
-        Map<String, Integer> out = RvSim.run(asm.text(), init, 100_000);
+        int[] out = simuliere(asm.text(), init);
         for (Var v : p.vars()) {
-            if (out.get(regs.get(v.name())) != res.value(v)) {
+            if (out[RiscvParser.register(regs.get(v.name()))] != res.value(v)) {
                 throw new IllegalStateException("Interner Fehler: Assembler und C-Programm liefern verschiedene Werte\n"
                         + CRenderer.program(p) + "\n---\n" + asm.text());
             }
         }
-        if (asm.scratchSaved() && !out.get(asm.scratch()).equals(init.get(asm.scratch()))) {
+        if (asm.scratchSaved() && out[RiscvParser.register(asm.scratch())] != init.get(asm.scratch())) {
             throw new IllegalStateException("Interner Fehler: Hilfsregister nicht wiederhergestellt");
         }
-        if (!out.get("sp").equals(init.get("sp"))) {
+        if (out[RiscvParser.register("sp")] != init.get("sp")) {
             throw new IllegalStateException("Interner Fehler: sp nicht wiederhergestellt");
         }
+    }
+
+    /**
+     * Fuehrt den erzeugten Assembler mit dem Simulator des Probelaufs aus (RiscvParser + RiscvMaschine) - also
+     * genau so, wie Studierende ihren eigenen Code pruefen. Eine Musterloesung, die der Probelauf nicht
+     * annimmt oder bei der er abbricht, ist ein interner Fehler.
+     *
+     * @param start Startwerte einzelner Register (ABI-Namen wie "t0", "sp")
+     * @return alle 32 Register am Ende (Index = Registernummer, siehe {@link RiscvParser#register})
+     */
+    static int[] simuliere(String asm, Map<String, Integer> start) {
+        RiscvParser.Programm prog = RiscvParser.parse(asm);
+        if (!prog.fehlerfrei()) {
+            throw new IllegalStateException("Interner Fehler: der Probelauf nimmt die Musterloesung nicht an: "
+                    + prog.meldungen() + "\n" + asm);
+        }
+        Map<Integer, Integer> startwerte = new HashMap<>();
+        start.forEach((name, wert) -> startwerte.put(RiscvParser.register(name), wert));
+        RiscvMaschine.Ergebnis e = RiscvMaschine.run(prog, 100_000, startwerte);
+        if (e.abgebrochen()) {
+            throw new IllegalStateException("Interner Fehler: Simulation abgebrochen (" + e.endeGrund() + "): "
+                    + e.meldungen() + "\n" + asm);
+        }
+        return e.ende();
     }
 
     // ------------------------------------------------------------------

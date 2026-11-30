@@ -5,3 +5,8 @@ while (x > 0) {
     x--;
 }
 if (y > 10) { z = 1; } else { z = 2; }
+
+// Erwartetes Ergebnis (ProbelaufBeispieleTest):
+// ERWARTET: x = 0
+// ERWARTET: y = 14
+// ERWARTET: z = 1

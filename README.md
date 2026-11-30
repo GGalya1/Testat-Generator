@@ -155,7 +155,7 @@ Statische Seite, auf der Studierende Übungsblätter (ganzes Testat 1–4 oder e
 mit zufälligem Seed, oder ein Blatt zu einem eingegebenen Seed, um Blätter untereinander zu teilen)
 als ZIP für Overleaf erzeugen, unter „Code ausprobieren“ eigenen Assembler- oder C-Code im
 Probelauf ausführen und unter „Automat üben“ das Mehrtakt-Steuerwerk üben (siehe unten). Die vier Testate entsprechen den Vorlagen `grundlagen`, `funktionen`,
-`prozessor` und `speicherhierarchie` (Zuordnung in `web/app.js`, `TESTATE`). Der Generator wird mit [TeaVM](https://teavm.org) nach JavaScript
+`prozessor` und `speicherhierarchie` (Karten und Zuordnung in `Testate.java`, kommen über `WebApi.katalog()` auf die Seite; `TestateTest` prüft, dass Karte und Vorlage zusammenpassen). Der Generator wird mit [TeaVM](https://teavm.org) nach JavaScript
 übersetzt und läuft **komplett im Browser** – kein Server rechnet, nichts wird gesendet.
 Nur Übungsblätter mit zufälligen Seeds, Lösungen inklusive. Schlüssel, `.werk`-Dateien und
 Zuordnungsdateien gibt es auf der Seite nicht; echte Testate entstehen weiter offline.
@@ -202,10 +202,15 @@ mvn package          # baut target/testat-generator.jar (+ target/testat-generat
 mvn test             # nur Tests
 ```
 
-Vor einem Refactoring `de.ro.testat.Fingerabdruck` (in `src/test/java`, per `main` starten) laufen
-lassen und die Ausgabe speichern, danach wieder: Die Prüfsummen aller Vorlagen, Aufgabentypen und
-Probelauf-Beispiele dürfen sich nur dort ändern, wo man absichtlich etwas geändert hat.
-Meldet die WebApi dabei einen Fehler (`ok:false`), bricht `Fingerabdruck` ab, statt die Fehlermeldung zu hashen.
+`FingerabdruckTest` vergleicht bei jedem `mvn test` die Ausgabe aller Vorlagen, Aufgabentypen,
+Probelauf-Beispiele und des Katalogs (SHA-256) mit `src/test/resources/fingerabdruck.txt`: Gleicher Seed
+muss dasselbe Blatt ergeben. Ändert man die Ausgabe absichtlich, `de.ro.testat.Fingerabdruck` mit dem
+Argument `--schreiben` starten (in `src/test/java`, IntelliJ: `main`) und die neue Datei mit committen –
+im Diff sieht man dann, welche Vorlagen/Typen betroffen sind.
+
+Jedes Probelauf-Beispiel in `src/test/resources/probelauf` nennt am Ende sein erwartetes Ergebnis
+(`# ERWARTET: ...` bzw. `// ERWARTET: ...`, dazu `ERWARTET-CLI`/`ERWARTET-STRENG`); `ProbelaufBeispieleTest`
+prüft das. Neues Beispiel: Ergebnis von Hand überlegen und eintragen.
 
 `EncoderLlvmTest` vergleicht die Kodierung von ~2200 zufälligen Befehlen mit `llvm-mc`
 (LLVM-Assembler). Ist `llvm-mc` nicht installiert, wird der Test übersprungen.
@@ -280,7 +285,7 @@ ProgramGenerator ──► Program (AST) ──► Interpreter ──► Endwert
                           ├──► CRenderer      ──► C-Code
                           └──► RiscvRenderer  ──► RISC-V (zufälliges Übersetzungsschema)
                                                      │
-                     Selbstkontrolle bei jeder Aufgabe: RvSim(Assembler) == Interpreter(C)
+                     Selbstkontrolle bei jeder Aufgabe: Probelauf-Simulator(Assembler) == Interpreter(C)
 ```
 
 - Formen (`Shape`): `if-if`, `if-elseif` (if / else if / else), `if-else`, `while`, `for`,

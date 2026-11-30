@@ -2,24 +2,9 @@
 import { generatorStarten } from "./verbindung.js";
 import { gemerkt, meldung, merken } from "./seite.js";
 
-// Die vier Testate. "vorlage" ist die Vorlage aus Templates.java, die das ganze Testat erzeugt;
-// "aufgaben" steht so auf der Karte (Reihenfolge wie auf dem Blatt).
-// "typen" ordnet die Aufgabentypen fuer "Eigene Auswahl"; Unbekanntes landet unter "Weitere".
-const TESTATE = [
-  { nr: 1, titel: "Grundlagen Assembler", vorlage: "grundlagen",
-    aufgaben: ["Assembler → Maschinencode", "Maschinencode → Assembler", "C → RISC-V", "RISC-V → C"],
-    typen: ["asm2bin", "bin2asm", "c2asm", "asm2c"] },
-  { nr: 2, titel: "Funktionen und Speicher", vorlage: "funktionen",
-    aufgaben: ["Rekursive Funktion in RISC-V", "Funktionsaufruf", "Stackinhalt", "Schleife über ein Array"],
-    typen: ["rekursion", "aufruf", "stack", "array", "shift"] },
-  { nr: 3, titel: "Prozessor", vorlage: "prozessor",
-    aufgaben: ["Eintakt-Prozessor: Timing", "Mehrtakt-Steuerwerk erweitern", "Pipeline-Konflikte"],
-    typen: ["eintakt", "mehrtakt", "mehrtakt-neu", "hazards"] },
-  { nr: 4, titel: "Speicherhierarchie", vorlage: "speicherhierarchie",
-    aufgaben: ["Cache-Parameter", "Zugriffsfolge im Cache", "Miss-Rate eines Programms", "Mittlere Zugriffszeit (AMAT)",
-               "Virtueller Speicher"],
-    typen: ["cache-bits", "cache-sim", "cache-prog", "amat", "schreiben", "vm"] },
-];
+// Die vier Testate (Karten bei "Ganzes Testat" und Gruppen bei "Eigene Auswahl") kommen aus dem Katalog:
+// Testate.java im Generator, je { nr, titel, vorlage, aufgaben, typen }. Unbekannte Typen landen unter "Weitere".
+let testate = [];
 
 const MAX_AUFGABEN = 12;
 const MAX_BLAETTER = 10;
@@ -42,8 +27,8 @@ function pfeile(text) {
 
 /** Aufgabentypen nach Testat gruppiert (fuer die Auswahlliste bei "Eigene Auswahl"). */
 function gruppiert(ids) {
-  const gruppen = TESTATE.map((t) => ({ name: `Testat ${t.nr}: ${t.titel}`, ids: t.typen.filter((id) => ids.includes(id)) }));
-  const bekannt = new Set(TESTATE.flatMap((t) => t.typen));
+  const gruppen = testate.map((t) => ({ name: `Testat ${t.nr}: ${t.titel}`, ids: t.typen.filter((id) => ids.includes(id)) }));
+  const bekannt = new Set(testate.flatMap((t) => t.typen));
   const rest = ids.filter((id) => !bekannt.has(id));
   if (rest.length) gruppen.push({ name: "Weitere", ids: rest });
   return gruppen.filter((g) => g.ids.length);
@@ -54,7 +39,7 @@ function testateZeigen(katalog, gewaehlt) {
   const ziel = $("#vorlagen");
   ziel.replaceChildren();
   const vorhanden = new Set(katalog.vorlagen.map((v) => v.id));
-  for (const t of TESTATE.filter((t) => vorhanden.has(t.vorlage))) {
+  for (const t of testate.filter((t) => vorhanden.has(t.vorlage))) {
     const karte = vonVorlage("#testat-karte");
     const input = karte.querySelector("input");
     input.value = t.vorlage;
@@ -160,7 +145,7 @@ function seedLesen() {
 /** Wie man das Blatt weitergibt: Testat-Nummer bzw. "eigene Auswahl", dazu der Seed. */
 function teilenText(auftrag) {
   if (auftrag.modus === "eigen") return "dieselbe eigene Auswahl";
-  const t = TESTATE.find((x) => x.vorlage === auftrag.vorlage);
+  const t = testate.find((x) => x.vorlage === auftrag.vorlage);
   return t ? `Testat ${t.nr}` : "dieselbe Vorlage";
 }
 
@@ -272,6 +257,7 @@ async function start() {
   }
   const alt = gemerkt(SPEICHER);
   typen = r.katalog.typen;
+  testate = r.katalog.testate ?? [];
   testateZeigen(r.katalog, alt.vorlage);
 
   const zeilen = Array.isArray(alt.zeilen) && alt.zeilen.length ? alt.zeilen : [{ typ: "asm2bin", param: "" }];

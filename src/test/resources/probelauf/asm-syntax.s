@@ -7,3 +7,12 @@ main:
 	foo  a0, a1, a2
 main:
     beq  t0, t1, main
+
+# Erwartetes Ergebnis (ProbelaufBeispieleTest):
+# ERWARTET: Syntax: 6 Fehler
+# ERWARTET: FEHLER in Zeile 2
+# ERWARTET: FEHLER in Zeile 3
+# ERWARTET: FEHLER in Zeile 4
+# ERWARTET: FEHLER in Zeile 6
+# ERWARTET: FEHLER in Zeile 7
+# ERWARTET: FEHLER in Zeile 8

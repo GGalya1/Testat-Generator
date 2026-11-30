@@ -24,3 +24,10 @@ main:
     ecall
     li   a7, 10
     ecall
+
+# Erwartetes Ergebnis (ProbelaufBeispieleTest):
+# ERWARTET: Hallo, Welt!
+# ERWARTET: -3
+# ERWARTET: 0x000000ff
+# ERWARTET: 11111111111111111111111111111010
+# ERWARTET: Programmende durch ecall (Exit)
