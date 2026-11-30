@@ -1,6 +1,6 @@
 // Prueft das mit TeaVM erzeugte generator.js in Node:
 //   1. Jeder Fall aus der JVM-Referenz (WebReferenzTest) liefert Zeichen fuer Zeichen dasselbe
-//      (Blaetter fuer alle Vorlagen und Aufgabentypen, dazu der Probelauf mit Beispielprogrammen).
+//      (Blaetter fuer alle Vorlagen und Aufgabentypen, der Probelauf mit Beispielprogrammen und der Automaten-Trainer).
 //   2. Zeitmessung je Vorlage.
 //   3. Ein ZIP wird gebaut (zum Pruefen mit "unzip -t").
 // Aufruf (nach mvn -Pweb package):  node web/test/smoke.mjs target/site target/web-referenz.jsonl
@@ -58,25 +58,29 @@ for (const zeile of readFileSync(referenz, "utf8").split("\n")) {
   const t0 = performance.now();
   let aus;
   try {
-    aus = f.probelauf
-      ? gen.ausfuehren(f.quelle, f.sprache, f.schritte, f.streng ?? "")
-      : gen.erzeugen(f.vorlage, f.kette, "", f.seed);
+    aus = f.fsm
+      ? (f.fsm === "katalog" ? gen.fsmKatalog() : gen.fsmPruefen(f.befehl, f.eingabe))
+      : f.probelauf
+        ? gen.ausfuehren(f.quelle, f.sprache, f.schritte, f.streng ?? "")
+        : gen.erzeugen(f.vorlage, f.kette, "", f.seed);
   } catch (e) {
     aus = JSON.stringify({ ok: false, fehler: "Ausnahme in JS: " + e });
   }
-  const name = f.probelauf ? "probelauf" : f.vorlage || f.kette;
-  const fall = f.probelauf
-    ? `${f.probelauf} (Sprache ${f.sprache || "erkannt"}${f.schritte ? ", Schritte" : ""}${f.streng ? ", streng" : ""})`
-    : `Seed ${f.seed}`;
+  const name = f.fsm ? "automat" : f.probelauf ? "probelauf" : f.vorlage || f.kette;
+  const fall = f.fsm
+    ? (f.fsm === "katalog" ? "Katalog" : `${f.befehl}: ${JSON.stringify(f.eingabe)}`)
+    : f.probelauf
+      ? `${f.probelauf} (Sprache ${f.sprache || "erkannt"}${f.schritte ? ", Schritte" : ""}${f.streng ? ", streng" : ""})`
+      : `Seed ${f.seed}`;
   const z = zeiten.get(name) ?? [];
   z.push(performance.now() - t0);
   zeiten.set(name, z);
   if (aus === f.ausgabe) ok++;
   else {
     // Probelauf: je Beispielprogramm eine Gruppe, damit jede Abweichung im Log steht
-    const gruppe = f.probelauf ? `probelauf ${f.probelauf}` : name;
+    const gruppe = f.probelauf ? `probelauf ${f.probelauf}` : f.fsm ? `automat ${f.befehl ?? "katalog"}` : name;
     fehler.push({ name: gruppe, text: `${name} ${fall}: ${unterschied(f.ausgabe, aus)}` });
-    if (!ersterFehlerFall && aus.startsWith('{"ok":false')) ersterFehlerFall = { ...f, fall };
+    if (!ersterFehlerFall && !f.fsm && aus.startsWith('{"ok":false')) ersterFehlerFall = { ...f, fall };
   }
 }
 

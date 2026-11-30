@@ -54,6 +54,7 @@ class WebReferenzTest {
                     faelle += fall(w, "", typ, seed(i, typ));
                 }
             }
+            faelle += automat(w);
             for (Path datei : probelaufDateien()) {
                 String quelle = Files.readString(datei, StandardCharsets.UTF_8);
                 String name = datei.getFileName().toString();
@@ -76,6 +77,43 @@ class WebReferenzTest {
         } catch (java.net.URISyntaxException e) {
             throw new IOException(e);
         }
+    }
+
+    /** Automat ueben: Katalog, je Befehl die Loesung und veraenderte/fehlerhafte Eingaben (fester Zufall). */
+    private static int automat(Writer w) throws IOException {
+        int faelle = 0;
+        w.write("{\"fsm\":\"katalog\",\"ausgabe\":" + WebApi.json(WebApi.fsmKatalog()) + "}\n");
+        faelle++;
+        java.util.Random r = new java.util.Random(20261128);
+        List<String> vorschlaege = de.ro.testat.exercise.cpu.FsmTrainer.vorschlaege();
+        for (de.ro.testat.exercise.cpu.FsmTrainer.Befehl b : de.ro.testat.exercise.cpu.FsmTrainer.befehle()) {
+            List<List<String>> loesung = de.ro.testat.exercise.cpu.FsmTrainer.eineLoesung(b);
+            for (int v = 0; v < 6; v++) {
+                StringBuilder eingabe = new StringBuilder();
+                for (int z = 0; z < loesung.size(); z++) {
+                    List<String> felder = new java.util.ArrayList<>(loesung.get(z));
+                    if (v > 0 && r.nextInt(2) == 0 && !felder.isEmpty()) {
+                        felder.remove(r.nextInt(felder.size()));
+                    }
+                    if (v > 0 && r.nextInt(2) == 0) {
+                        felder.add(vorschlaege.get(r.nextInt(vorschlaege.size())));
+                    }
+                    if (v == 5 && z == 0) {
+                        felder.add("ALUSrc = 11"); // Eingabefehler
+                    }
+                    while (felder.size() > de.ro.testat.exercise.cpu.FsmTrainer.FELDER) {
+                        felder.remove(0);
+                    }
+                    eingabe.append(z > 0 ? "\n" : "").append(String.join("\t", felder));
+                }
+                String aus = WebApi.fsmPruefen(b.id(), eingabe.toString());
+                assertTrue(aus.startsWith("{\"ok\":true"), b.id() + ": " + aus);
+                w.write("{\"fsm\":\"pruefen\",\"befehl\":" + WebApi.json(b.id()) + ",\"eingabe\":"
+                        + WebApi.json(eingabe.toString()) + ",\"ausgabe\":" + WebApi.json(aus) + "}\n");
+                faelle++;
+            }
+        }
+        return faelle;
     }
 
     private static int probelauf(Writer w, String name, String quelle, String sprache, String schritte, String streng)

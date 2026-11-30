@@ -1,10 +1,10 @@
 // Verbindung von einer Seite zum Generator (generator-kern.js). Normal laeuft der Kern in einem
 // Web Worker, damit die Seite beim Rechnen nicht stockt; ohne Module-Worker direkt auf der Seite.
-// Benutzt von app.js (Uebungsblaetter) und probelauf.js (Code ausprobieren).
+// Benutzt von app.js (Uebungsblaetter), probelauf.js (Code ausprobieren) und automat.js (Automat ueben).
 
 /**
  * Startet den Worker und liefert eine Funktion (typ, auftrag) => Promise<Antwort>.
- * typ: "katalog", "erzeugen" oder "ausfuehren" (siehe generator-kern.js, bearbeiten).
+ * typ: "katalog", "erzeugen", "ausfuehren", "fsmKatalog" oder "fsmPruefen" (siehe generator-kern.js, bearbeiten).
  */
 export function generatorStarten() {
   let direkt = null;

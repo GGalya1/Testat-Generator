@@ -55,7 +55,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
 /* Umschalten zwischen den beiden Seiten */
 .reiter {
   display: flex;
-  gap: 1.4rem;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
   margin-bottom: 2rem;
   border-bottom: 1px solid var(--linie);
 }
@@ -66,6 +67,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   color: var(--grau);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 .reiter a:hover { color: var(--tinte); }
 .reiter a[aria-current="page"] { color: var(--tinte); border-bottom-color: var(--rs1); }
@@ -364,3 +366,96 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---------------------------------------------------------------- Automat üben */
+
+.befehl-wahl { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; }
+.befehl-wahl select { flex: 1 1 18rem; max-width: 26rem; font-family: var(--mono); font-size: 0.95rem; }
+.befehl-info {
+  margin-top: 0.9rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--rs1);
+  background: #fff;
+}
+.b-syntax code { font-size: 1.02rem; font-weight: 700; }
+.b-format { margin-left: 0.4rem; color: var(--grau); font-size: 0.9rem; }
+.b-wirkung { margin-top: 0.25rem; font-family: var(--mono); font-size: 0.95rem; }
+.b-label { font-family: var(--sans); color: var(--grau); }
+
+.automat { margin-top: 1.8rem; }
+.zustaende {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fsm-pfeil { color: var(--grau); font-size: 1.15rem; line-height: 1.6; }
+.fsm-zustand {
+  width: min(100%, 36rem);
+  padding: 0.75rem 1.1rem 0.85rem;
+  border: 2px solid #b9c2cb;
+  border-radius: 1.6rem;
+  background: #fff;
+}
+.fsm-zustand.gegeben { border-style: dashed; background: #f3f5f7; }
+.fsm-zustand.fehlerhaft { border-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 4%, #fff); }
+.fsm-zustand.richtig { border-color: var(--rs2); }
+.z-kopf { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; }
+.z-name {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.3rem;
+  height: 2.3rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--tinte);
+  color: #fff;
+  font: 700 0.9rem var(--mono);
+}
+.gegeben .z-name { background: var(--grau); }
+.fehlerhaft .z-name { background: var(--fehler); }
+.richtig .z-name { background: var(--rs2); }
+.z-titel { color: var(--grau); font-weight: 600; }
+.z-signale { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.z-signale li {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+  background: #fff;
+  font: 0.86rem var(--mono);
+}
+.z-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.45rem; }
+.z-felder input { width: 100%; font-family: var(--mono); font-size: 0.86rem; padding: 0.38rem 0.45rem; }
+@media (max-width: 30rem) {
+  .fsm-zustand { padding: 0.7rem 0.75rem 0.8rem; border-radius: 1.2rem; }
+}
+.z-felder input.falsch { border-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 6%, #fff); }
+.z-eingabefehler { margin-top: 0.45rem; color: var(--fehler); font-size: 0.9rem; }
+.z-wirkung {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0.5rem 0 0;
+  border-top: 1px dashed var(--linie);
+  font: 0.88rem/1.5 var(--mono);
+}
+.z-wirkung::before { content: "Was passiert:"; display: block; font: 600 0.82rem var(--sans); color: var(--grau); }
+.fsm-zurueck {
+  padding: 0.3rem 0.9rem;
+  border: 1px dashed #b9c2cb;
+  border-radius: 999px;
+  color: var(--grau);
+  font-size: 0.92rem;
+}
+.fsm-ergebnis {
+  padding: 0.9rem 1rem 1rem;
+  background: #fff;
+  border: 1px solid var(--linie);
+  border-top: 0;
+}
+.fsm-ergebnis:not(:has(:not([hidden]))) { display: none; }
+.fsm-fehlertext { font-weight: 650; }
+.fsm-hinweise, .fsm-folge { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+.fsm-hinweise li + li, .fsm-folge li + li { margin-top: 0.25rem; }
+.fsm-ergebnis h3 { margin-top: 0.9rem; font-size: 0.95rem; }

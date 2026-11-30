@@ -143,8 +143,8 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`probelauf.html
 
 Statische Seite, auf der Studierende Übungsblätter (ganzes Testat 1–4 oder eigene Auswahl, 1–10 Blätter
 mit zufälligem Seed, oder ein Blatt zu einem eingegebenen Seed, um Blätter untereinander zu teilen)
-als ZIP für Overleaf erzeugen und unter „Code ausprobieren“ eigenen Assembler- oder C-Code im
-Probelauf ausführen. Die vier Testate entsprechen den Vorlagen `grundlagen`, `funktionen`,
+als ZIP für Overleaf erzeugen, unter „Code ausprobieren“ eigenen Assembler- oder C-Code im
+Probelauf ausführen und unter „Automat üben“ das Mehrtakt-Steuerwerk üben (siehe unten). Die vier Testate entsprechen den Vorlagen `grundlagen`, `funktionen`,
 `prozessor` und `speicherhierarchie` (Zuordnung in `web/app.js`, `TESTATE`). Der Generator wird mit [TeaVM](https://teavm.org) nach JavaScript
 übersetzt und läuft **komplett im Browser** – kein Server rechnet, nichts wird gesendet.
 Nur Übungsblätter mit zufälligen Seeds, Lösungen inklusive. Schlüssel, `.werk`-Dateien und
@@ -157,19 +157,26 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
 ```
 
 - `de.ro.testat.web.WebApi` – Schnittstelle für JavaScript (`katalog`, `setzeRessource`, `erzeugen`,
-  `ausfuehren` für den Probelauf), nur Strings/JSON über die Grenze. Läuft auch auf der JVM (`WebApiTest`).
+  `ausfuehren` für den Probelauf, `fsmKatalog`/`fsmPruefen` für „Automat üben“), nur Strings/JSON über die Grenze. Läuft auch auf der JVM (`WebApiTest`).
   Im Browser gilt für C eine Rekursionsgrenze von 500 Aufrufen (`WebApi.MAX_TIEFE_WEB`, Kommandozeile: 2000),
   weil der JavaScript-Stack nicht mehr hergibt.
 - `web/` – die Seite: `index.html` + `app.js` (Übungsblätter), `probelauf.html` + `probelauf.js`
-  (Code ausprobieren), `style.css` (eigenes CSS, ohne Framework), `verbindung.js` (Verbindung zum
+  (Code ausprobieren), `automat.html` + `automat.js` (Automat üben), `style.css` (eigenes CSS, ohne Framework), `verbindung.js` (Verbindung zum
   Worker) und `seite.js` (Statuszeile, localStorage) für beide Seiten, `generator-worker.js` + `generator-kern.js` (Generator im Web Worker),
   `zip.js` (ZIP ohne Bibliothek). Die LaTeX-Dateien aus `src/main/resources/latex` werden nach `target/site/latex` kopiert und von der Seite geladen.
 - Kontrolle: `WebReferenzTest` schreibt mit `-Pweb` die JVM-Ausgabe für feste Seeds (alle Vorlagen und
-  Aufgabentypen) und für die Probelauf-Beispiele in `src/test/resources/probelauf`, `web/test/smoke.mjs` lässt dieselben Fälle durch `generator.js` laufen und
+  Aufgabentypen), für die Probelauf-Beispiele in `src/test/resources/probelauf` und für „Automat üben“ (Katalog,
+  je Befehl eine Lösung und veränderte/fehlerhafte Eingaben), `web/test/smoke.mjs` lässt dieselben Fälle durch `generator.js` laufen und
   vergleicht Zeichen für Zeichen.
 - Veröffentlichung: `.github/workflows/webseite.yml` baut bei jedem Push auf `main`, vergleicht und
   stellt `target/site` auf GitHub Pages (einmalig: Settings → Pages → Source: „GitHub Actions“).
   Weicht das JavaScript von der JVM ab, wird nichts veröffentlicht.
+- **Automat üben** (`automat.html`, `exercise.cpu.FsmTrainer`): Befehl wählen (Vorlesung: lw, sw, R-Typ,
+  I-Typ, beq, jal; neu: Katalog von `mehrtakt-neu`, auch zufällig), S0/S1 sind gegeben, die übrigen Zustände
+  sind gezeichnet und haben je 5 Felder für Signale. Prüfen nennt den ersten Zustand, ab dem die Wirkung
+  nicht mehr erreichbar ist oder eine Regel verletzt wird, Hinweise (welches Signal was auswählt, z. B.
+  „Das Immediate (imm) aus dem Befehl wird nicht verwendet.“) und die Folge am Ende. Anders als der
+  Probelauf bewertet diese Seite – sie ist zum Üben gedacht. Details unter „Prozessor“.
 - Im Browser gibt es keine Threads: Der C-Interpreter läuft dort direkt (`CInterpreter.setAusfuehrung`).
   Die Kommandozeile schaltet mit `GrosserStack.aktivieren()` auf den Thread mit 512 MB Stack um
   (nur für tiefe Rekursion im Probelauf nötig, der Generator kommt mit 256 KB aus).
@@ -343,6 +350,19 @@ Modell (bitte mit der Vorlesung abgleichen, Änderungen jeweils an einer Stelle)
   mit direkt folgendem Verbraucher (auch `sw`). Der Generator nimmt nur Programme mit
   ≥ 2 Konflikten ohne Forwarding, ≥ 1 Load-Use-Stall und einer Umordnung ohne Stall.
   Zulässige Umordnung: keine RAW/WAR/WAW-Abhängigkeit umgedreht, `sw` nicht über `lw`/`sw`.
+
+- **Automat üben** (`FsmTrainer`, `FsmWert`; nur für die Webseite, die Aufgaben benutzen es nicht):
+  eigenes symbolisches Modell des Mehrtakt-Datenpfads mit **allen** Signalen der Vorlesung (AdrSrc,
+  IRWrite, ALUSrcA/B, ALUOp mit ALU-Decoder für funct3/funct7, ResultSrc, PCUpdate, Branch mit Zero,
+  RegWrite, MemWrite) und den Befehlsformaten (im I-Typ ist WriteData ein beliebiges Register, im
+  S-/B-Typ gibt es kein rd). Regeln wie in `Datapath`, Verstöße werden gemeldet statt verworfen.
+  Zahl der Zustände = kleinste, mit der die Wirkung erreichbar ist. Erster Fehler = erster Zustand, der
+  eine Regel verletzt, etwas Falsches schreibt oder nach dem die Wirkung in den übrigen Zuständen nicht
+  mehr erreichbar ist (Suche wie in `Datapath`); Hinweise aus dem Vergleich mit dem ähnlichsten
+  passenden Zustand. Kontrolle (`FsmTrainerTest`): Zustandszahl = Vorlesung (S0–S10) bzw.
+  `mehrtakt-neu`, deren Lösungen gelten als richtig, und über 10 000 veränderte Lösungen werden mit
+  einer unabhängigen Simulation mit Zahlen gegengeprüft. Neuer Befehl im Katalog von
+  `NewInstructionFsm` erscheint automatisch auch hier.
 
 Selbstkontrolle (`CpuTest`): Pipeline-Takte gegen eine taktgenaue Simulation mit
 Hazard-Einheit, `nop`s ausreichend und minimal, jede zulässige Umordnung liefert dieselben
