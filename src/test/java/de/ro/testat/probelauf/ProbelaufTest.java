@@ -446,4 +446,253 @@ class ProbelaufTest {
         String t = streng("addi t0, zero, 1\nadd t1, t0, t0\n").text();
         assertTrue(t.contains("kein Funktionsaufruf (jal/jalr/call mit ra) - nichts zu pruefen."), t);
     }
+    // ------------------------------------------------------------------ Fehler aus dem Code-Review 30.11.2026
+
+    /** Marke vor .word hinter einem .asciz: rueckt wie in RARS mit auf die ausgerichtete Adresse. */
+    @Test
+    void datenmarkeRuecktBeimAusrichtenMit() {
+        RiscvMaschine.Ergebnis e = asm("""
+                .data
+                msg: .asciz "hi"
+                arr: .word 7, -3
+                h:
+                .byte 1
+                .half 5
+                .text
+                la t0, arr
+                lw a0, 0(t0)
+                lw a1, 4(t0)
+                la t1, h
+                lb a2, 0(t1)
+                lh a3, 2(t1)
+                """);
+        assertFalse(e.abgebrochen(), e.meldungen().toString());
+        assertEquals(RiscvParser.DATA_BASE + 4, e.ende()[5]);
+        assertEquals(7, e.ende()[10]);
+        assertEquals(-3, e.ende()[11]);
+        assertEquals(1, e.ende()[12]);
+        assertEquals(5, e.ende()[13]);
+    }
+
+    /** Zeile nur aus Kommas: frueher ArrayIndexOutOfBoundsException ("Interner Fehler"), jetzt eine Meldung mit Zeile. */
+    @Test
+    void zeileNurAusKommasIstSyntaxfehler() {
+        for (String z : List.of(",", "x: ,", ",,\n")) {
+            List<Meldung> m = asmFehler("nop\n" + z + "\nnop\n");
+            assertEquals(1, m.size(), z + " " + m);
+            assertEquals(2, m.get(0).zeile());
+            assertTrue(m.get(0).text().contains("Befehl erwartet"), m.toString());
+        }
+    }
+
+    /** Escapes in Zeichenketten Zeichen fuer Zeichen; '#' als Zeichenkonstante ist kein Kommentar. */
+    @Test
+    void zeichenkettenUndZeichenkonstanten() {
+        assertEquals("a\\n", RiscvParser.zeichenkette("\"a\\\\n\""));      // Backslash + n, kein Zeilenumbruch
+        assertEquals("x\ty\n\"\\", RiscvParser.zeichenkette("\"x\\ty\\n\\\"\\\\\""));
+        RiscvMaschine.Ergebnis e = asm("li t0, '#'   # Kommentar\n");
+        assertEquals('#', e.ende()[5]);
+    }
+
+    /** Division durch 0 in einer Schleife: ein Hinweis, nicht einer je Durchlauf. */
+    @Test
+    void hinweisNullDivisionNurEinmal() {
+        RiscvMaschine.Ergebnis e = RiscvMaschine.run(RiscvParser.parse("""
+                addi t0, zero, 5
+                addi t3, zero, 100
+                loop: div t2, t0, zero
+                addi t3, t3, -1
+                bne t3, zero, loop
+                """), 100_000, 0);
+        assertEquals(1, e.meldungen().size(), e.meldungen().toString());
+    }
+
+    /** Endlosschleife mit printf bzw. viele geschriebene Woerter: Bericht bleibt klein (Webseite). */
+    @Test
+    void berichtWirdGekuerzt() {
+        Probelauf.Bericht c = Probelauf.c("int i = 0;\nwhile (1) { printf(\"i = %d\\n\", i); i++; }\n", Probelauf.MAX_SCHRITTE_C);
+        assertTrue(c.text().length() < 30_000, "Laenge " + c.text().length());
+        assertTrue(c.text().contains("Ausgabe gekuerzt"), c.text());
+        Probelauf.Bericht a = Probelauf.assembler("""
+                lui t1, 0x10010
+                loop: sw zero, 0(t1)
+                addi t1, t1, 4
+                jal zero, loop
+                """, Probelauf.MAX_SCHRITTE_ASM, 0);
+        assertTrue(a.text().length() < 30_000, "Laenge " + a.text().length());
+        assertTrue(a.text().contains("weitere Woerter nicht gezeigt"), a.text());
+        assertEquals("  a\n  b", Probelauf.einruecken("a\nb\n"));
+    }
+
+    /** a[i++]++ und a[i++] += x werten den Index nur einmal aus (wie in C). */
+    @Test
+    void cZielWirdNurEinmalAusgewertet() {
+        CInterpreter.Ergebnis e = c("""
+                int a[3] = {0, 0, 0};
+                int i = 0;
+                a[i++]++;
+                a[i++] += 5;
+                ++a[i++];
+                """);
+        assertFalse(e.abgebrochen(), e.meldungen().toString());
+        assertEquals("{1, 5, 1}", e.variablen().get("a"));
+        assertEquals("3", e.variablen().get("i"));
+        assertLaufzeit("int a[2];\na[0] += 1;\n", 2, "a[0] wird gelesen, bevor es einen Wert hat");
+        assertLaufzeit("int x;\nx++;\n", 2, "'x' wird gelesen, bevor sie einen Wert hat");
+        assertLaufzeit("y += 1;\n", 1, "'y' ist nicht deklariert");
+    }
+
+    /** Ohne main: Variablen der Hauptebene sind global, auch Funktionen sehen sie. */
+    @Test
+    void cHauptebeneIstGlobal() {
+        CInterpreter.Ergebnis e = c("""
+                int n = 5;
+                int a[2] = {1, 2};
+                int f(int x) { a[1] = 7; return x + n; }
+                int y = f(1);
+                """);
+        assertFalse(e.abgebrochen(), e.meldungen().toString());
+        assertEquals("6", e.variablen().get("y"));
+        assertEquals("{1, 7}", e.variablen().get("a"));
+    }
+
+    /** Hinweise in Schleifen nur einmal je Zeile. */
+    @Test
+    void cHinweiseNurEinmal() {
+        CInterpreter.Ergebnis e = c("int s = 0;\nfor (int k = 0; k < 50; k++) {\n    s;\n    printf(\"x\", k);\n}\n");
+        assertEquals(2, e.meldungen().size(), e.meldungen().toString());
+    }
+
+    /** Pfeil unter der Fehlerstelle auch bei Einrueckung mit Tabulator. */
+    @Test
+    void pfeilBeiTabulator() {
+        String quelle = "int main() {\n\tint x = 1\n\treturn x;\n}\n";
+        String t = Probelauf.c(quelle, 1000).text();
+        String[] z = t.split("\n");
+        for (int i = 0; i < z.length - 1; i++) {
+            if (z[i].endsWith("int x = 1")) {
+                assertEquals(z[i].length(), z[i + 1].indexOf('^'), t);
+                return;
+            }
+        }
+        throw new AssertionError(t);
+    }
+    // ------------------------------------------------------------------ C aus Sicht von Anfaengern (30.11.2026)
+
+    /** Bericht wie auf der Webseite (C, Rekursionsgrenze des Browsers). */
+    private static String cBericht(String code) {
+        return Probelauf.c(code, Probelauf.MAX_SCHRITTE_C, 500).text();
+    }
+
+    private static void enthaelt(String code, String... teile) {
+        String t = cBericht(code);
+        for (String teil : teile) {
+            assertTrue(t.contains(teil), "erwartet '" + teil + "' in:\n" + t);
+        }
+    }
+
+    /** Typische Syntaxfehler: verstaendliche Meldung an der richtigen Stelle (frueher oft nur "';' fehlt"). */
+    @Test
+    void cAnfaengerSyntaxfehler() {
+        // fehlende } vor der naechsten Funktion
+        assertSyntax("int f(int x) {\n    if (x > 0) {\n        return 1;\n}\nint main() {\n    return f(3);\n}\n",
+                5, "fehlt davor eine schliessende '}'");
+        assertSyntax("Int x = 5;", 1, "meinten Sie 'int'? (C unterscheidet Gross- und Kleinschreibung)");
+        assertSyntax("int x = 5;\nretrun x;", 2, "meinten Sie 'return'?");
+        assertSyntax("int x = 5;\nint *p = x;", 2, "Zeiger werden nicht unterstuetzt");
+        assertSyntax("int x = 1;\nswitch (x) { case 1: x = 2; }", 2, "bitte if / else if");
+        assertSyntax("int x = 0;\noben:\nx++;", 2, "Sprungmarken");
+        assertSyntax("int x;\nscanf(\"%d\", &x);", 2, "scanf");
+        assertSyntax("int a[4];\nint n = sizeof(a);", 2, "sizeof");
+        assertSyntax("float f = 1.5;", 1, "Kommazahl '1.5'");
+        assertSyntax("int s = 0;\nfor (int i = 0, i < 5, i++) s += i;", 2, "mit ';', nicht mit ','");
+        assertSyntax("int x = 1;\nif (x) {\n    break;\n}", 3, "break steht in keiner Schleife");
+        assertSyntax("continue;", 1, "continue steht in keiner Schleife");
+        assertSyntax("void f() {\n    return 5;\n}\nf();", 2, "void-Funktion 'f' kann keinen Wert");
+        assertSyntax("int f() {\n    return;\n}\nint x = f();", 2, "muss einen Wert zurueckgeben");
+        assertSyntax("#ifdef DEBUG\nint x;\n#endif", 1, "#ifdef wird nicht unterstuetzt");
+        assertSyntax("# Kommentar wie in Assembler\nint x;", 1, "Kommentare schreibt man in C mit //");
+        assertSyntax("#define SQ(x) ((x) * (x))\nint y = SQ(2);", 1, "Makros mit Parametern");
+        // break in einer Schleife innerhalb einer Funktion bleibt erlaubt, auch nach einer anderen Funktion
+        enthaelt("int f() { while (1) { break; } return 1; }\nint x = f();\n", "x          = 1");
+    }
+
+    /** Aus PDF/Word kopiert: unsichtbare Leerzeichen gehen, typografische Zeichen werden erklaert. */
+    @Test
+    void cKopiertAusPdf() {
+        enthaelt("int\u00a0x = 5;\u200b\n", "x          = 5");
+        assertSyntax("printf(\u201ehallo\u201c);", 1, "Typografisches Anfuehrungszeichen");
+        assertSyntax("int x = 5 \u2013 3;", 1, "ist kein Minus");
+    }
+
+    /** #define NAME Wert wird ersetzt, auch verschachtelt; #include wird ignoriert. */
+    @Test
+    void cDefine() {
+        enthaelt("#include <stdio.h>\n#define N 3\n#define M (N * 2)\nint a[N];\nfor (int i = 0; i < N; i++) a[i] = M + i;\n",
+                "a          = {6, 7, 8}");
+    }
+
+    /** main(int argc, char *argv[]) und int *a als Array-Parameter. */
+    @Test
+    void cParameterWieImLehrbuch() {
+        enthaelt("int summe(int *a, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += a[i];\n    return s;\n}\n"
+                + "int main(int argc, char *argv[]) {\n    int b[3] = {1, 2, 3};\n    return summe(b, 3);\n}\n",
+                "Rueckgabewert: 6", "Hinweis in Zeile 6: Parameter von main werden ignoriert");
+    }
+
+    /** Warnungen wie gcc -Wall: das Programm laeuft, aber der Hinweis erklaert das unerwartete Ergebnis. */
+    @Test
+    void cWarnungen() {
+        enthaelt("int x = 5;\nint y = 0;\nif (x = 0) {\n    y = 1;\n}\n", "Hinweis in Zeile 3: Zuweisung '=' in der Bedingung");
+        enthaelt("int x = 5;\nint y = 0;\nif (x > 10); {\n    y = 1;\n}\n", "';' direkt nach if (...)");
+        enthaelt("int s = 0;\nint i;\nfor (i = 0; i < 5; i++); {\n    s += i;\n}\n", "';' direkt nach for (...)");
+        enthaelt("int x = 5;\nint y = 1 < x < 3;\n", "vergleicht nicht wie in der Mathematik");
+        enthaelt("int x = 1;\nx == 5;\n", "'==' vergleicht nur");
+        enthaelt("// nur ein Kommentar\n/* noch einer */\n", "keinen Code zum Ausfuehren");
+    }
+
+    /** Laufzeit: void-Wert, Variable statt Funktion, Tippfehler im Funktionsnamen, Array zuweisen. */
+    @Test
+    void cAnfaengerLaufzeitfehler() {
+        assertLaufzeit("void f() { }\nint x = f() + 1;\n", 2, "void-Funktion und liefert keinen Wert");
+        assertLaufzeit("int f = 3;\nint x = f(2);\n", 2, "ist eine Variable, keine Funktion");
+        assertLaufzeit("int x = 5;\nprintff(\"%d\", x);\n", 2, "meinten Sie 'printf'?");
+        assertLaufzeit("int a[3] = {1, 2, 3};\nint b[3];\nb = a;\n", 3, "Einem ganzen Array kann nichts zugewiesen werden");
+        // void-Funktion als eigene Anweisung bleibt erlaubt
+        enthaelt("int z = 0;\nvoid f() { z = 7; }\nf();\n", "z          = 7");
+    }
+
+    /** Endlosschleife und zu grosse Eingabe: der Grund steht oben in "Ablauf" und unterscheidet beide Faelle. */
+    @Test
+    void cSchrittlimitErklaertDenGrund() {
+        String schleife = cBericht("int i = 0;\nwhile (i < 10) {\n    printf(\"%d\\n\", i);\n}\n");
+        assertTrue(schleife.contains("Ablauf: Laufzeitfehler in Zeile 2 (Schrittlimit (1000000) erreicht)"), schleife);
+        assertTrue(schleife.contains("Endlosschleife?"), schleife);
+        String fib = cBericht("int fib(int n) {\n    if (n < 2) return n;\n    return fib(n - 1) + fib(n - 2);\n}\nint x = fib(30);\n");
+        assertTrue(fib.contains("sehr viele Funktionsaufrufe") && !fib.contains("Endlosschleife?"), fib);
+        String rek = cBericht("int f(int n) {\n    return f(n - 1);\n}\nint x = f(5);\n");
+        assertTrue(rek.contains("(Rekursion zu tief)") && rek.contains("fehlt der Abbruchfall"), rek);
+    }
+
+    /** printf mit Breite/Flags/%s und puts. */
+    @Test
+    void cPrintfBreiteUndPuts() {
+        enthaelt("printf(\"%5d|%-4d|%04d|%05d|%x|%3c|%s|%ld|%i\\n\", 42, 7, 9, -42, 255, 65, \"ok\", 3, 8);\nputs(\"Ende\");\n",
+                "     42|7   |0009|-0042|ff|  A|ok|3|8\n  Ende");
+        assertLaufzeit("int x = 1;\nprintf(\"%s\", x);\n", 2, "%s braucht eine Zeichenkette");
+    }
+
+    /** C-Code mit fehlendem ';' wird trotzdem als C erkannt (sonst Assembler-Fehler "Unbekannter Befehl 'int'"). */
+    @Test
+    void spracheErkenntKaputtesC() {
+        for (String c : List.of("int x = 5\nint y = x + 1\n", "x = 5\n", "printf(\"hallo\")\n", "return 5\n",
+                "while (x < 3) x++\n", "// Aufgabe\n/* TODO */\n", "a[i] += 2\n")) {
+            assertEquals(Probelauf.Sprache.C, Probelauf.erkenneAmInhalt(c), c);
+        }
+        for (String asm : List.of("addi t0, zero, 5\nadd a0, t0, t0\n", "lw t0, 0(sp)\n", "loop: beq t0, t1, ende\nj loop\nende:\n",
+                ".data\nx: .word 5\n.text\nla t0, x\n", "for:\n  j for\n", "addi t0, zero, 5 // Kommentar\n")) {
+            assertEquals(Probelauf.Sprache.ASM, Probelauf.erkenneAmInhalt(asm), asm);
+        }
+        assertTrue(cBericht("addi t0, zero, 5\n").contains("sieht nach RISC-V-Assembler aus"));
+    }
 }

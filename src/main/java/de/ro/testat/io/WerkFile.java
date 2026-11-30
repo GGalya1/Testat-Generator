@@ -36,8 +36,20 @@ public record WerkFile(Optional<String> key, List<String> matrikel, List<String>
     /** Matrikelnummer mit Kommentar dahinter, z. B. "1234567  # Erika Mustermann". */
     private static final Pattern MATRIKEL_MIT_KOMMENTAR = Pattern.compile("(\\d{6,7})\\s+#.*");
 
+    /**
+     * Liest UTF-8; ist die Datei kein gueltiges UTF-8 (alter Windows-Editor, "ANSI", z. B. ein Umlaut im Kommentar),
+     * dann als ISO-8859-1 wie im Probelauf. Frueher brach das Programm dann mit MalformedInputException ab.
+     */
     public static WerkFile read(Path path) throws IOException {
-        return parse(Files.readAllLines(path, StandardCharsets.UTF_8));
+        try {
+            return parse(Files.readAllLines(path, StandardCharsets.UTF_8));
+        } catch (java.nio.charset.MalformedInputException e) {
+            WerkFile wf = parse(Files.readAllLines(path, StandardCharsets.ISO_8859_1));
+            List<String> warnungen = new ArrayList<>(wf.warnings());
+            warnungen.add(0, "Datei ist nicht in UTF-8 gespeichert, sie wird als ISO-8859-1 (ANSI) gelesen."
+                    + (wf.key().isPresent() ? " Enthaelt der Schluessel Umlaute, die Datei besser als UTF-8 speichern." : ""));
+            return new WerkFile(wf.key(), wf.matrikel(), List.copyOf(warnungen));
+        }
     }
 
     public static WerkFile parse(List<String> lines) {

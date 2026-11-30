@@ -35,6 +35,9 @@ public final class Auswahl {
         List<T> out = new ArrayList<>();
         for (String teil : a.split(",")) {
             String n = schluessel(teil);
+            if (n.isEmpty()) {
+                continue; // "B,,J" oder ",B": ein leerer Teil passte als Praefix sonst auf das erste Element
+            }
             T treffer = katalog.stream().filter(x -> schluessel(name.apply(x)).equals(n)).findFirst()
                     .or(() -> praefix ? katalog.stream().filter(x -> schluessel(name.apply(x)).startsWith(n)).findFirst()
                             : java.util.Optional.empty())
@@ -42,6 +45,11 @@ public final class Auswahl {
                             + " (erlaubt: " + katalog.stream().map(x -> name.apply(x).toLowerCase(Locale.ROOT))
                             .collect(Collectors.joining(", ")) + " oder zufall)"));
             out.add(treffer);
+        }
+        if (out.isEmpty()) {
+            // z. B. nur "," - frueher leere Liste und spaeter ein interner Fehler
+            throw new IllegalArgumentException("Keine Auswahl fuer " + aufgabe + " (erlaubt: " + katalog.stream()
+                    .map(x -> name.apply(x).toLowerCase(Locale.ROOT)).collect(Collectors.joining(", ")) + " oder zufall)");
         }
         return List.copyOf(out);
     }

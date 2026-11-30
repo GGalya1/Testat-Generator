@@ -117,16 +117,26 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`probelauf.html
 - **Assembler:** RV32I + M-Extension, Pseudobefehle (`li`, `la`, `mv`, `j`, `call`, `ret`, `beqz`,
   `bgt`, `ble`, …), `.text`/`.data` (`.word`, `.byte`, `.asciz`, …), `ecall` (1, 4, 11, 34, 10).
   Start wie in RARS: `sp = 0x7FFFEFFC`, `gp = 0x10008000`, sonst 0. Adressen ebenfalls wie in RARS
-  (`la`, `call`, `tail` und `li` mit mehr als 12 Bit belegen zwei Befehle). Ausgabe: geänderte Register,
+  (`la`, `call`, `tail` und `li` mit mehr als 12 Bit belegen zwei Befehle; `.word`/`.half` richten aus,
+  eine Marke davor rückt mit). Ausgabe: geänderte Register,
   geschriebener Speicher, ecall-Ausgabe. Fehler: unbekannte Befehle/Register, falsche Operanden,
   Immediate außerhalb des Bereichs, fehlende/doppelte Marken (alle auf einmal, mit Zeile);
   nicht ausgerichteter Zugriff, ungültiger Sprung, Schrittlimit (Endlosschleife).
 - **C:** `int`-Variablen und -Arrays, Funktionen (auch rekursiv, Arrays als Parameter),
   if/else if/else, while, do-while, for, break/continue, return, alle int-Operatoren, `printf`
-  (`%d %u %x %c`), `putchar`. Anweisungen ohne `main` und ohne Deklaration sind erlaubt (wie in den
-  Testat-Aufgaben; es gibt einen Hinweis). Fehler: erster Syntaxfehler mit Zeile/Spalte; zur
+  (`%d %i %u %x %X %c %s`, mit Breite/Flags wie `%5d`, `%-3d`, `%04x`), `putchar`, `puts`, `#define NAME Wert`
+  (`#include` wird ignoriert), `int *a` als Array-Parameter. Anweisungen ohne `main` und ohne Deklaration sind erlaubt (wie in den
+  Testat-Aufgaben; es gibt einen Hinweis); Variablen dieser Hauptebene sind global. Fehler: erster Syntaxfehler mit Zeile/Spalte; zur
   Laufzeit Lesen ohne Wert, nicht deklarierte Variable, Division durch 0, Index außerhalb,
   Endlosschleife, zu tiefe Rekursion.
+- C für Anfänger: verständliche Meldungen für typische Fehler (fehlende `}` vor der nächsten Funktion,
+  `Int`/`retrun` mit „meinten Sie …?“, `break` außerhalb einer Schleife, `return` mit/ohne Wert, Zeiger,
+  `switch`, `scanf`, `sizeof`, aus PDF kopierte Anführungszeichen/Striche) und Hinweise wie `gcc -Wall`
+  (`if (x = 0)`, `;` direkt nach `if (...)`/`for (...)`, `1 < x < 3`). Schrittlimit und zu tiefe Rekursion
+  unterscheiden Endlosschleife und „richtig, aber Eingabe zu groß“; der Grund steht auch in der Zeile „Ablauf“.
+  C-Code mit fehlendem `;` wird trotzdem als C erkannt.
+- Gleiche Hinweise (z. B. Division durch 0 in einer Schleife) erscheinen je Zeile nur einmal; sehr lange
+  Ausgaben (über 500 Zeilen bzw. 20 000 Zeichen) und mehr als 256 geschriebene Speicherwörter werden gekürzt.
 - **Strenger Modus** (`--streng`, auf der Webseite eine Option; nur Assembler): prüft zusätzlich die
   Aufrufkonvention und meldet jeden Verstoß als FEHLER mit Zeile:
   `sp` oder `s0`–`s11` beim Rücksprung anders als beim Aufruf; Rücksprung landet nicht hinter dem Aufruf
@@ -195,6 +205,7 @@ mvn test             # nur Tests
 Vor einem Refactoring `de.ro.testat.Fingerabdruck` (in `src/test/java`, per `main` starten) laufen
 lassen und die Ausgabe speichern, danach wieder: Die Prüfsummen aller Vorlagen, Aufgabentypen und
 Probelauf-Beispiele dürfen sich nur dort ändern, wo man absichtlich etwas geändert hat.
+Meldet die WebApi dabei einen Fehler (`ok:false`), bricht `Fingerabdruck` ab, statt die Fehlermeldung zu hashen.
 
 `EncoderLlvmTest` vergleicht die Kodierung von ~2200 zufälligen Befehlen mit `llvm-mc`
 (LLVM-Assembler). Ist `llvm-mc` nicht installiert, wird der Test übersprungen.

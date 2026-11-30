@@ -66,6 +66,9 @@
                             <classifier>probelauf</classifier>
                             <includes>
                                 <include>de/ro/testat/probelauf/**</include>
+                                <!-- RiscvMaschine (strenger Modus) braucht sie; ohne sie: NoClassDefFoundError bei
+                                     jedem Assemblerprogramm. ProbelaufJarTest prueft, dass hier nichts fehlt. -->
+                                <include>de/ro/testat/testat/JdkRandom*.class</include>
                             </includes>
                             <archive>
                                 <manifest>

@@ -26,6 +26,14 @@ public final class Probelauf {
     public static final int MAX_SCHRITTE_C = 1_000_000;
     public static final int SCHRITTE_ANZEIGEN = 300;
 
+    /**
+     * Hoechstens so viel Ausgabe (printf/ecall) und so viele Speicherwoerter im Bericht. Eine Endlosschleife mit
+     * printf erzeugte sonst Megabytes Text, an denen die Webseite haengen bleibt.
+     */
+    static final int MAX_AUSGABE_ZEICHEN = 20_000;
+    static final int MAX_AUSGABE_ZEILEN = 500;
+    static final int MAX_SPEICHERWORTE = 256;
+
     public static final String USAGE = """
             Probelauf (eigenen Code ausfuehren, ohne Bewertung):
               java -jar testat-generator-probelauf.jar <datei> [--asm | --c] [--schritte] [--streng] [--max <n>]
@@ -127,7 +135,18 @@ public final class Probelauf {
         return erkenne("", quelle);
     }
 
-    /** Sprache nach Dateiendung, sonst nach Inhalt (C: Zeilen mit ';' am Ende oder geschweifte Klammern). */
+    /**
+     * Typisch fuer C, in RISC-V-Assembler nie: Schluesselwort am Zeilenanfang (int x, if (, for (, return ...),
+     * Zuweisung (x = 5, a[i] += 2), ++/--, Aufruf am Zeilenanfang (printf(...)). So wird auch C-Code mit
+     * fehlendem ';' als C erkannt - sonst kaemen Assembler-Fehler wie "Unbekannter Befehl 'int'".
+     */
+    private static final java.util.regex.Pattern C_ZEILE = java.util.regex.Pattern.compile(
+            "^(?:(?:int|void|if|else|while|for|do|return|printf|putchar|puts|break|continue)(?:[\\s(;{]|$)"
+            + "|[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\]\\s*)?(?:[-+*/%&|^]|<<|>>)?=(?:[^=]|$)"
+            + "|[A-Za-z_]\\w*\\s*(?:\\+\\+|--)|(?:\\+\\+|--)[A-Za-z_]"
+            + "|[A-Za-z_]\\w*\\s*\\()");
+
+    /** Sprache nach Dateiendung, sonst nach Inhalt (C: Zeilen mit ';' am Ende, geschweifte Klammern, s. C_ZEILE). */
     static Sprache erkenne(String name, String quelle) {
         String n = name.toLowerCase(Locale.ROOT);
         if (n.endsWith(".s") || n.endsWith(".asm")) {
@@ -136,9 +155,12 @@ public final class Probelauf {
         if (n.endsWith(".c") || n.endsWith(".h")) {
             return Sprache.C;
         }
+        if (quelle.contains("/*")) {
+            return Sprache.C; // Blockkommentar gibt es nur in C
+        }
         for (String z : quelle.split("\n")) {
             String t = z.replaceAll("//.*", "").replaceAll("#.*", "").trim();
-            if (t.endsWith(";") || t.contains("{") || t.contains("}")) {
+            if (t.endsWith(";") || t.contains("{") || t.contains("}") || C_ZEILE.matcher(t).find()) {
                 return Sprache.C;
             }
         }
@@ -197,8 +219,16 @@ public final class Probelauf {
         }
         if (!e.geschrieben().isEmpty()) {
             sb.append("\nSpeicher (geschriebene Woerter):\n");
-            e.geschrieben().forEach((a, v) -> sb.append("  0x").append(hex8(a)).append(" = ")
-                    .append(rechts(Integer.toString(v), 11)).append("   (0x").append(hex8(v)).append(")\n"));
+            int n = 0;
+            for (java.util.Map.Entry<Integer, Integer> w : e.geschrieben().entrySet()) {
+                if (n++ == MAX_SPEICHERWORTE) {
+                    sb.append("  ... (").append(e.geschrieben().size() - MAX_SPEICHERWORTE)
+                            .append(" weitere Woerter nicht gezeigt)\n");
+                    break;
+                }
+                sb.append("  0x").append(hex8(w.getKey())).append(" = ").append(rechts(Integer.toString(w.getValue()), 11))
+                        .append("   (0x").append(hex8(w.getValue())).append(")\n");
+            }
         }
         if (!e.ausgabe().isEmpty()) {
             sb.append("\nAusgabe (ecall):\n").append(einruecken(e.ausgabe())).append("\n");
@@ -228,10 +258,17 @@ public final class Probelauf {
         } catch (CParser.SyntaxFehler f) {
             sb.append("Syntax: Fehler - das Programm wurde nicht ausgefuehrt.\n\n");
             sb.append(f.meldung().format(zeilen)).append("\n\n");
+            if (erkenne("", quelle) == Sprache.ASM) {
+                sb.append("Hinweis: Der Code sieht nach RISC-V-Assembler aus - ist die richtige Sprache gewaehlt?\n\n");
+            }
             sb.append("(Es wird nur der erste Syntaxfehler gezeigt.)\n");
             return new Bericht(sb.toString(), true);
         }
         sb.append("Syntax: keine Fehler.\n");
+        List<Meldung> hinweise = new java.util.ArrayList<>(prog.hinweise());
+        if (prog.funktionen().isEmpty() && prog.oben().stream().allMatch(x -> x instanceof CParser.Empty)) {
+            hinweise.add(Meldung.hinweis(0, "Es gibt keinen Code zum Ausfuehren (nur Kommentare oder #include?)"));
+        }
         CInterpreter.Ergebnis e = CInterpreter.run(prog, maxSchritte, maxTiefe);
         sb.append("Ablauf: ").append(e.endeGrund()).append(", ").append(e.schritte()).append(" Schritte.\n");
         if (e.rueckgabe() != null) {
@@ -245,7 +282,7 @@ public final class Probelauf {
         if (!e.ausgabe().isEmpty()) {
             sb.append("\nAusgabe (printf):\n").append(einruecken(e.ausgabe())).append("\n");
         }
-        meldungen(sb, List.of(), e.meldungen(), zeilen);
+        meldungen(sb, hinweise, e.meldungen(), zeilen);
         return new Bericht(sb.toString(), e.abgebrochen());
     }
 
@@ -279,8 +316,19 @@ public final class Probelauf {
         return "0".repeat(8 - h.length()) + h;
     }
 
-    private static String einruecken(String s) {
+    /** Ausgabe eingerueckt; sehr lange Ausgaben (Endlosschleife mit printf) werden gekuerzt. */
+    static String einruecken(String s) {
         String t = s.endsWith("\n") ? s.substring(0, s.length() - 1) : s;
-        return "  " + t.replace("\n", "\n  ");
+        int ende = Math.min(t.length(), MAX_AUSGABE_ZEICHEN);
+        int zeilen = 0;
+        for (int i = 0; i < ende; i++) {
+            if (t.charAt(i) == '\n' && ++zeilen == MAX_AUSGABE_ZEILEN) {
+                ende = i;
+                break;
+            }
+        }
+        String kurz = t.substring(0, ende);
+        String rest = ende < t.length() ? "\n... (Ausgabe gekuerzt: " + t.length() + " Zeichen insgesamt)" : "";
+        return "  " + (kurz + rest).replace("\n", "\n  ");
     }
 }

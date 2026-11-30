@@ -187,6 +187,9 @@ public final class RiscvParser {
      */
     private static int groesse(String z) {
         String[] teile = z.trim().split("[,\\s]+");
+        if (teile.length == 0) {
+            return 1; // nur Kommas: Fehler meldet der 2. Durchgang
+        }
         switch (teile[0].toLowerCase(Locale.ROOT)) {
             case "la", "call", "tail":
                 return 2;
@@ -209,6 +212,10 @@ public final class RiscvParser {
         boolean str = false;
         for (int i = 0; i < z.length(); i++) {
             char c = z.charAt(i);
+            if (!str && c == '\'' && i + 2 < z.length() && z.charAt(i + 2) == '\'') {
+                i += 2; // Zeichenkonstante wie '#': kein Kommentar
+                continue;
+            }
             if (c == '"' && (i == 0 || z.charAt(i - 1) != '\\')) {
                 str = !str;
             }
@@ -227,14 +234,14 @@ public final class RiscvParser {
         try {
             switch (dir) {
                 case ".word" -> {
-                    ausrichten(4);
+                    ausrichtenMitMarken(4);
                     for (String w : liste(arg)) {
                         schreibe(datenAdresse, (int) zahl(w, Integer.MIN_VALUE, 0xFFFF_FFFFL), 4);
                         datenAdresse += 4;
                     }
                 }
                 case ".half" -> {
-                    ausrichten(2);
+                    ausrichtenMitMarken(2);
                     for (String w : liste(arg)) {
                         schreibe(datenAdresse, (int) zahl(w, -32768, 65535), 2);
                         datenAdresse += 2;
@@ -272,6 +279,23 @@ public final class RiscvParser {
         }
     }
 
+    /**
+     * Automatisches Ausrichten bei .word/.half wie in RARS: Marken, die auf die alte (nicht ausgerichtete)
+     * Adresse zeigen, gehoeren zu diesen Daten und ruecken mit. Sonst zeigt z. B. "arr: .word 1, 2" hinter
+     * einem .asciz auf eine ungerade Adresse, und lw meldet einen nicht ausgerichteten Zugriff.
+     */
+    private void ausrichtenMitMarken(int n) {
+        int alt = datenAdresse;
+        ausrichten(n);
+        if (datenAdresse != alt) {
+            for (String name : new ArrayList<>(marken.keySet())) {
+                if (marken.get(name) == alt) {
+                    marken.put(name, datenAdresse);
+                }
+            }
+        }
+    }
+
     private void schreibe(int adr, int wert, int bytes) {
         for (int i = 0; i < bytes; i++) {
             daten.put(adr + i, (byte) (wert >>> (8 * i)));
@@ -296,8 +320,25 @@ public final class RiscvParser {
         if (a.length() < 2 || !a.startsWith("\"") || !a.endsWith("\"")) {
             throw new Fehler("Zeichenkette in \"...\" erwartet");
         }
-        return a.substring(1, a.length() - 1).replace("\\n", "\n").replace("\\t", "\t")
-                .replace("\\\"", "\"").replace("\\0", "\0").replace("\\\\", "\\");
+        // Zeichen fuer Zeichen: mit replace() nacheinander wurde aus "a\\n" (Backslash, n) ein Zeilenumbruch
+        String innen = a.substring(1, a.length() - 1);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < innen.length(); i++) {
+            char c = innen.charAt(i);
+            if (c != '\\' || i + 1 == innen.length()) {
+                sb.append(c);
+                continue;
+            }
+            char e = innen.charAt(++i);
+            sb.append(switch (e) {
+                case 'n' -> '\n';
+                case 't' -> '\t';
+                case 'r' -> '\r';
+                case '0' -> '\0';
+                default -> e; // \" \\ \'
+            });
+        }
+        return sb.toString();
     }
 
     // ------------------------------------------------------------------
@@ -314,6 +355,10 @@ public final class RiscvParser {
     private void befehl(String z) {
         String norm = z.replaceAll("\\s*\\(\\s*", "(").replaceAll("\\s*\\)", ")");
         String[] teile = norm.trim().split("[,\\s]+");
+        if (teile.length == 0 || teile[0].isEmpty()) {
+            // z. B. eine Zeile nur aus Kommas: split liefert dann kein einziges Teil
+            throw new Fehler("Befehl erwartet, gefunden '" + z.trim() + "'");
+        }
         String mn = teile[0].toLowerCase(Locale.ROOT);
         String[] a = new String[teile.length - 1];
         System.arraycopy(teile, 1, a, 0, a.length);

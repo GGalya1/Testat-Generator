@@ -1,7 +1,10 @@
 package de.ro.testat.probelauf;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -98,8 +101,11 @@ public final class CParser {
     record Func(String name, boolean istVoid, List<Param> params, Block rumpf, Pos pos) {
     }
 
-    /** Programm: Funktionen und Anweisungen/Deklarationen auf oberster Ebene. */
-    public record Programm(List<Func> funktionen, List<Stmt> oben) {
+    /**
+     * Programm: Funktionen und Anweisungen/Deklarationen auf oberster Ebene; hinweise = Warnungen beim Lesen
+     * (wie gcc -Wall: if (x = 0), ';' nach if (...), 1 < x < 3 ...), das Programm laeuft trotzdem.
+     */
+    public record Programm(List<Func> funktionen, List<Stmt> oben, List<Meldung> hinweise) {
     }
 
     /** Syntaxfehler mit Stelle. */
@@ -132,7 +138,38 @@ public final class CParser {
     static final Set<String> NICHT_UNTERSTUETZT = Set.of("long", "short", "char", "float", "double", "unsigned",
             "signed", "bool", "_Bool", "string", "String", "struct", "auto", "var", "const", "static");
 
+    /** Zeichen, die wie ein Leerzeichen aussehen (aus PDF/Word kopiert): geschuetzte, schmale, unsichtbare. */
+    private static boolean unsichtbaresLeerzeichen(char c) {
+        return c == '\u00A0' || c == '\u2007' || c == '\u202F' || c == '\u2009' || c == '\u200A' || c == '\u2002'
+                || c == '\u2003' || c == '\u200B' || c == '\u2060' || c == '\uFEFF' || c == '\u3000';
+    }
+
+    /** Erklaerung fuer typografische Zeichen, die beim Kopieren aus PDF/Word/Folien entstehen; null sonst. */
+    private static String typografisch(char c) {
+        if ("\u201C\u201D\u201E\u201F\u00AB\u00BB\u2033".indexOf(c) >= 0) {
+            return "Typografisches Anfuehrungszeichen '" + c + "' (aus PDF/Word kopiert?) - in C fuer Zeichenketten nur \"";
+        }
+        if ("\u2018\u2019\u201A\u201B\u2032\u00B4\u0060".indexOf(c) >= 0) {
+            return "Typografisches Hochkomma '" + c + "' (aus PDF/Word kopiert?) - in C fuer Zeichen nur '";
+        }
+        if ("\u2013\u2014\u2212".indexOf(c) >= 0) {
+            return "Strich '" + c + "' ist kein Minus (aus PDF/Word kopiert?) - bitte '-' verwenden";
+        }
+        if (c == '\u00D7') {
+            return "'\u00D7' ist kein Mal-Zeichen in C - bitte '*' verwenden";
+        }
+        return null;
+    }
+
     static List<Tok> lex(String q) {
+        return lex(q, new HashMap<>());
+    }
+
+    /**
+     * Zerlegt den Quelltext in Tokens. makros: mit #define definierte Namen (nur ohne Parameter, z. B.
+     * "#define N 10"); jedes Vorkommen wird durch die Tokens des Werts ersetzt, an der Stelle des Namens.
+     */
+    private static List<Tok> lex(String q, Map<String, List<Tok>> makros) {
         List<Tok> out = new ArrayList<>();
         int i = 0, zeile = 1, sp = 1;
         int n = q.length();
@@ -144,15 +181,19 @@ public final class CParser {
                 sp = 1;
                 continue;
             }
-            if (Character.isWhitespace(c)) {
+            if (Character.isWhitespace(c) || unsichtbaresLeerzeichen(c)) {
                 i++;
                 sp++;
                 continue;
             }
-            if (c == '#' && (out.isEmpty() || out.get(out.size() - 1).zeile() < zeile)) { // #include ...
-                while (i < n && q.charAt(i) != '\n') {
-                    i++;
+            if (c == '#' && (out.isEmpty() || out.get(out.size() - 1).zeile() < zeile)) { // #include, #define ...
+                int ende = i;
+                while (ende < n && q.charAt(ende) != '\n') {
+                    ende++;
                 }
+                direktive(q.substring(i + 1, ende), zeile, sp, makros);
+                sp += ende - i;
+                i = ende;
                 continue;
             }
             if (c == '/' && i + 1 < n && q.charAt(i + 1) == '/') {
@@ -199,7 +240,15 @@ public final class CParser {
                         j++;
                     }
                 }
-                if (j < n && (Character.isLetter(q.charAt(j)) || q.charAt(j) == '.')) {
+                if (j < n && q.charAt(j) == '.') {
+                    int e = j + 1;
+                    while (e < n && (Character.isLetterOrDigit(q.charAt(e)))) {
+                        e++;
+                    }
+                    throw new SyntaxFehler(zeile, s0, "Kommazahl '" + q.substring(i, e) + "' wird nicht unterstuetzt"
+                            + " (nur ganze Zahlen vom Typ int)");
+                }
+                if (j < n && Character.isLetter(q.charAt(j))) {
                     throw new SyntaxFehler(zeile, s0, "Ungueltige Zahl '" + q.substring(i, Math.min(n, j + 1))
                             + "' (nur ganze Zahlen vom Typ int)");
                 }
@@ -228,7 +277,15 @@ public final class CParser {
                 while (j < n && (Character.isLetterOrDigit(q.charAt(j)) || q.charAt(j) == '_')) {
                     j++;
                 }
-                out.add(new Tok(T.ID, q.substring(i, j), 0, zeile, s0, s0 + (j - i)));
+                String name = q.substring(i, j);
+                List<Tok> makro = makros.get(name);
+                if (makro == null) {
+                    out.add(new Tok(T.ID, name, 0, zeile, s0, s0 + (j - i)));
+                } else {
+                    for (Tok m : makro) { // Wert des #define an der Stelle des Namens
+                        out.add(new Tok(m.typ(), m.text(), m.wert(), zeile, s0, s0 + (j - i)));
+                    }
+                }
                 sp += j - i;
                 i = j;
                 continue;
@@ -293,7 +350,8 @@ public final class CParser {
                 }
             }
             if (op == null) {
-                throw new SyntaxFehler(zeile, s0, "Unerwartetes Zeichen '" + c + "'");
+                String t = typografisch(c);
+                throw new SyntaxFehler(zeile, s0, t != null ? t : "Unerwartetes Zeichen '" + c + "'");
             }
             out.add(new Tok(T.OP, op, 0, zeile, s0, s0 + op.length()));
             sp += op.length();
@@ -303,10 +361,112 @@ public final class CParser {
         return out;
     }
 
+    private static final Set<String> NICHT_UNTERSTUETZTE_DIREKTIVEN = Set.of("if", "ifdef", "ifndef", "elif", "else",
+            "endif", "error", "line", "elifdef", "elifndef", "warning");
+
+    /** Eine Zeile mit # am Anfang (ohne das #). */
+    private static void direktive(String zeile, int nr, int spalte, Map<String, List<Tok>> makros) {
+        String t = zeile.trim();
+        int j = 0;
+        while (j < t.length() && Character.isLetter(t.charAt(j))) {
+            j++;
+        }
+        String wort = t.substring(0, j);
+        String rest = t.substring(j);
+        switch (wort) {
+            case "", "include", "pragma" -> {
+                // #include <stdio.h> usw.: nichts zu tun
+            }
+            case "define" -> {
+                String r = rest.trim();
+                int e = 0;
+                while (e < r.length() && (Character.isLetterOrDigit(r.charAt(e)) || r.charAt(e) == '_')) {
+                    e++;
+                }
+                if (e == 0 || Character.isDigit(r.charAt(0))) {
+                    throw new SyntaxFehler(nr, spalte, "#define: Name erwartet (z. B. #define N 10)");
+                }
+                if (e < r.length() && r.charAt(e) == '(') {
+                    throw new SyntaxFehler(nr, spalte, "Makros mit Parametern (#define " + r.substring(0, e)
+                            + "(...)) werden nicht unterstuetzt - bitte eine Funktion schreiben");
+                }
+                List<Tok> wert;
+                try {
+                    wert = new ArrayList<>(lex(r.substring(e), makros));
+                } catch (SyntaxFehler f) {
+                    throw new SyntaxFehler(nr, spalte, "#define " + r.substring(0, e) + ": " + f.getMessage());
+                }
+                wert.remove(wert.size() - 1); // EOF
+                makros.put(r.substring(0, e), wert);
+            }
+            case "undef" -> makros.remove(rest.trim());
+            default -> throw new SyntaxFehler(nr, spalte, NICHT_UNTERSTUETZTE_DIREKTIVEN.contains(wort)
+                    ? "#" + wort + " wird nicht unterstuetzt (nur #include und #define NAME Wert)"
+                    : "'#" + wort + "' ist keine Praeprozessor-Anweisung - Kommentare schreibt man in C mit // oder /* */");
+        }
+    }
+
     // ------------------------------------------------------------------ Parser
 
     private final List<Tok> toks;
     private int k;
+    private final List<Meldung> hinweise = new ArrayList<>();
+    /** Tiefe verschachtelter Schleifen an der aktuellen Stelle (fuer break/continue). */
+    private int schleifen;
+    /** Funktion, deren Rumpf gerade gelesen wird (null: oberste Ebene). */
+    private String funktion;
+    private boolean funktionVoid;
+
+    static final Set<String> SCHLUESSELWOERTER = Set.of("int", "void", "if", "else", "while", "do", "for", "return",
+            "break", "continue");
+
+    /** Woerter, die Anfaenger oft vertippen (fuer "meinten Sie ...?"). */
+    private static final List<String> BEKANNTE_WOERTER = List.of("int", "void", "if", "else", "while", "do", "for",
+            "return", "break", "continue", "printf", "putchar", "puts", "main");
+
+    /** Aehnliches bekanntes Wort (Gross-/Kleinschreibung oder 1-2 Tippfehler), sonst null. */
+    static String aehnlich(String wort, List<String> kandidaten) {
+        String w = wort.toLowerCase(Locale.ROOT);
+        String best = null;
+        int bestAbstand = Integer.MAX_VALUE;
+        for (String k : kandidaten) {
+            if (k.equals(wort)) {
+                return null;
+            }
+            int d = w.equals(k.toLowerCase(Locale.ROOT)) ? 0 : abstand(w, k.toLowerCase(Locale.ROOT));
+            int erlaubt = k.length() <= 3 ? 1 : 2;
+            if (d <= erlaubt && d < bestAbstand) {
+                best = k;
+                bestAbstand = d;
+            }
+        }
+        return best;
+    }
+
+    /** Levenshtein-Abstand (Einfuegen, Loeschen, Ersetzen, Vertauschen benachbarter Zeichen). */
+    private static int abstand(String a, String b) {
+        int[][] d = new int[a.length() + 1][b.length() + 1];
+        for (int i = 0; i <= a.length(); i++) {
+            d[i][0] = i;
+        }
+        for (int j = 0; j <= b.length(); j++) {
+            d[0][j] = j;
+        }
+        for (int i = 1; i <= a.length(); i++) {
+            for (int j = 1; j <= b.length(); j++) {
+                int kosten = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                d[i][j] = Math.min(Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1), d[i - 1][j - 1] + kosten);
+                if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) {
+                    d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+                }
+            }
+        }
+        return d[a.length()][b.length()];
+    }
+
+    private void hinweis(Pos p, String text) {
+        hinweise.add(Meldung.hinweis(p.zeile(), p.spalte(), text));
+    }
 
     private CParser(List<Tok> toks) {
         this.toks = toks;
@@ -360,6 +520,11 @@ public final class CParser {
                 : ", gefunden '" + t.text() + "'"));
     }
 
+    /** Fehler an der aktuellen Stelle, ohne ", gefunden ..." (wenn der Text das Wort schon nennt). */
+    private SyntaxFehler fehlerHier(String text) {
+        return new SyntaxFehler(cur().zeile(), cur().spalte(), text);
+    }
+
     private Pos pos() {
         return new Pos(cur().zeile(), cur().spalte());
     }
@@ -369,8 +534,8 @@ public final class CParser {
         if (t.typ() != T.ID) {
             throw fehler("Name erwartet " + wofuer);
         }
-        if (Set.of("int", "void", "if", "else", "while", "do", "for", "return", "break", "continue").contains(t.text())) {
-            throw fehler("Name erwartet " + wofuer + " ('" + t.text() + "' ist ein Schluesselwort)");
+        if (SCHLUESSELWOERTER.contains(t.text())) {
+            throw fehler("Name erwartet" + (wofuer.isEmpty() ? "" : " " + wofuer) + " ('" + t.text() + "' ist ein Schluesselwort)");
         }
         k++;
         return t.text();
@@ -392,7 +557,7 @@ public final class CParser {
                 oben.add(stmt());
             }
         }
-        return new Programm(funcs, oben);
+        return new Programm(funcs, oben, List.copyOf(hinweise));
     }
 
     /** Funktionsdefinition; null bei reiner Deklaration (Prototyp). */
@@ -403,12 +568,25 @@ public final class CParser {
         String name = ident("fuer die Funktion");
         expect("(", "");
         List<Param> params = new ArrayList<>();
-        if (!(is("void") && peek(1).text().equals(")")) && !is(")")) {
+        if (name.equals("main") && !is(")") && !(is("void") && peek(1).text().equals(")"))) {
+            // int main(int argc, char *argv[]) usw.: Parameter werden ohnehin nicht benutzt
+            Pos pp = pos();
+            for (int tiefe = 0; tiefe > 0 || !is(")"); k++) {
+                if (cur().typ() == T.EOF) {
+                    throw new SyntaxFehler(pp.zeile(), pp.spalte(), "')' fehlt nach den Parametern von main");
+                }
+                tiefe += is("(") ? 1 : is(")") ? -1 : 0;
+            }
+            hinweis(pp, "Parameter von main werden ignoriert");
+        } else if (!(is("void") && peek(1).text().equals(")")) && !is(")")) {
             do {
                 typ("fuer den Parameter");
+                boolean arr = accept("*"); // int *a als Parameter: wie int a[]
                 String pn = ident("fuer den Parameter");
-                boolean arr = false;
                 if (accept("[")) {
+                    if (!is("]")) {
+                        expr(); // int a[10]: Groesse wird bei Parametern ignoriert (wie in C)
+                    }
                     expect("]", "beim Array-Parameter");
                     arr = true;
                 }
@@ -424,7 +602,17 @@ public final class CParser {
         if (!is("{")) {
             throw fehler("'{' fuer den Funktionsrumpf erwartet");
         }
-        return new Func(name, istVoid, params, block(), p);
+        String alteFunktion = funktion;
+        boolean altVoid = funktionVoid;
+        int alteSchleifen = schleifen;
+        funktion = name;
+        funktionVoid = istVoid;
+        schleifen = 0;
+        Block rumpf = block();
+        funktion = alteFunktion;
+        funktionVoid = altVoid;
+        schleifen = alteSchleifen;
+        return new Func(name, istVoid, params, rumpf, p);
     }
 
     private void typ(String wofuer) {
@@ -454,8 +642,32 @@ public final class CParser {
     private Stmt stmt() {
         Pos p = pos();
         Tok t = cur();
-        if (t.typ() == T.ID && NICHT_UNTERSTUETZT.contains(t.text()) && peek(1).typ() == T.ID) {
+        if (t.typ() == T.ID && NICHT_UNTERSTUETZT.contains(t.text()) && (peek(1).typ() == T.ID || peek(1).text().equals("*"))) {
             throw fehler("Typ '" + t.text() + "' wird nicht unterstuetzt (nur int)");
+        }
+        if (t.typ() == T.ID) {
+            switch (t.text()) {
+                case "switch", "case", "default" -> throw fehlerHier("'" + t.text() + "': switch/case wird nicht unterstuetzt - bitte if / else if verwenden");
+                case "goto" -> throw fehlerHier("goto wird nicht unterstuetzt - bitte eine Schleife verwenden");
+                case "void" -> {
+                    if (peek(1).typ() == T.ID && peek(2).text().equals("(")) {
+                        throw verschachtelteFunktion(peek(1));
+                    }
+                    throw fehlerHier("void gibt es nur als Rueckgabetyp einer Funktion");
+                }
+                default -> {
+                }
+            }
+            if (peek(1).typ() == T.OP && peek(1).text().equals(":")) {
+                throw fehlerHier("Sprungmarken ('" + t.text() + ":') und goto werden nicht unterstuetzt");
+            }
+            if (!SCHLUESSELWOERTER.contains(t.text()) && (peek(1).typ() == T.ID || peek(1).typ() == T.NUM)) {
+                // "Int x = 5;", "retrun x;", "x y = 3;"
+                String v = aehnlich(t.text(), BEKANNTE_WOERTER);
+                throw new SyntaxFehler(t.zeile(), t.spalte(), "Unbekanntes Wort '" + t.text() + "' vor '" + peek(1).text() + "'"
+                        + (v == null ? " - Tippfehler? (Typen: nur int)" : " - meinten Sie '" + v + "'?"
+                        + (v.equalsIgnoreCase(t.text()) ? " (C unterscheidet Gross- und Kleinschreibung)" : "")));
+            }
         }
         if (is("{")) {
             return block();
@@ -470,58 +682,72 @@ public final class CParser {
         }
         if (accept("if")) {
             expect("(", "nach if");
-            Expr c = expr();
+            Expr c = bedingung();
             expect(")", "nach der Bedingung");
+            leererRumpf("if (...) - die if-Anweisung endet hier, der Block danach wird immer ausgefuehrt");
             Stmt dann = stmt();
             Stmt sonst = accept("else") ? stmt() : null;
             return new If(c, dann, sonst, p);
         }
         if (accept("while")) {
             expect("(", "nach while");
-            Expr c = expr();
+            Expr c = bedingung();
             expect(")", "nach der Bedingung");
-            return new While(c, stmt(), p);
+            leererRumpf("while (...) - die Schleife hat keinen Rumpf (Endlosschleife?), der Block danach gehoert nicht dazu");
+            return new While(c, schleifenRumpf(), p);
         }
         if (accept("do")) {
-            Stmt r = stmt();
+            Stmt r = schleifenRumpf();
             if (!is("while")) {
                 throw fehler("'while' nach dem do-Rumpf erwartet");
             }
             k++;
             expect("(", "nach while");
-            Expr c = expr();
+            Expr c = bedingung();
             expect(")", "nach der Bedingung");
             expect(";", "nach do-while");
             return new DoWhile(r, c, p);
         }
         if (accept("for")) {
             expect("(", "nach for");
-            Stmt init;
-            if (is(";")) {
-                init = new Empty(pos());
-            } else if (is("int")) {
-                init = decl();
-            } else {
-                Pos ip = pos();
-                init = new ExprStmt(expr(), ip);
+            int kopf = k;
+            try {
+                return forRest(p);
+            } catch (SyntaxFehler f) {
+                if (kommaImForKopf(kopf) && !f.getMessage().contains("'for'")) {
+                    throw new SyntaxFehler(f.zeile, f.spalte, f.getMessage()
+                            + " - im for-Kopf trennt man die drei Teile mit ';', nicht mit ','");
+                }
+                throw f;
             }
-            expect(";", "nach der Initialisierung der for-Schleife");
-            Expr c = is(";") ? null : expr();
-            expect(";", "nach der Bedingung der for-Schleife");
-            Expr s = is(")") ? null : expr();
-            expect(")", "am Ende des for-Kopfes");
-            return new For(init, c, s, stmt(), p);
         }
         if (accept("return")) {
             Expr e = is(";") ? null : expr();
             expect(";", "nach return");
+            if (funktion != null && !funktion.equals("main")) {
+                if (funktionVoid && e != null) {
+                    throw new SyntaxFehler(p.zeile(), p.spalte(), "void-Funktion '" + funktion
+                            + "' kann keinen Wert zurueckgeben (nur return;) - oder soll sie int sein?");
+                }
+                if (!funktionVoid && e == null) {
+                    throw new SyntaxFehler(p.zeile(), p.spalte(), "Funktion '" + funktion
+                            + "' ist int und muss einen Wert zurueckgeben: return <Ausdruck>;");
+                }
+            }
             return new Return(e, p);
         }
         if (accept("break")) {
+            if (schleifen == 0) {
+                throw new SyntaxFehler(p.zeile(), p.spalte(), "break steht in keiner Schleife (break beendet nur "
+                        + "while/do/for, nicht if)");
+            }
             expect(";", "nach break");
             return new Break(p);
         }
         if (accept("continue")) {
+            if (schleifen == 0) {
+                throw new SyntaxFehler(p.zeile(), p.spalte(), "continue steht in keiner Schleife (nur in while/do/for)");
+            }
             expect(";", "nach continue");
             return new Continue(p);
         }
@@ -536,13 +762,91 @@ public final class CParser {
         return new ExprStmt(e, p);
     }
 
+    /** Ab "for (": Initialisierung; Bedingung; Schritt) Rumpf. */
+    private Stmt forRest(Pos p) {
+        Stmt init;
+        if (is(";")) {
+            init = new Empty(pos());
+        } else if (is("int")) {
+            init = decl();
+        } else {
+            Pos ip = pos();
+            init = new ExprStmt(expr(), ip);
+        }
+        expect(";", "nach der Initialisierung der for-Schleife");
+        Expr c = is(";") ? null : bedingung();
+        expect(";", "nach der Bedingung der for-Schleife");
+        Expr s = is(")") ? null : expr();
+        expect(")", "am Ende des for-Kopfes");
+        leererRumpf("for (...) - die Schleife hat keinen Rumpf, der Block danach gehoert nicht dazu");
+        return new For(init, c, s, schleifenRumpf(), p);
+    }
+
+    /** Steht im for-Kopf ab Token kopf ein ',' vor der schliessenden ')' (statt ';')? */
+    private boolean kommaImForKopf(int kopf) {
+        int tiefe = 0;
+        for (int i = kopf; i < toks.size(); i++) {
+            Tok t = toks.get(i);
+            if (t.typ() == T.EOF || t.typ() == T.OP && t.text().equals(";")) {
+                return false;
+            }
+            if (t.typ() == T.OP && t.text().equals("(")) {
+                tiefe++;
+            } else if (t.typ() == T.OP && t.text().equals(")") && tiefe-- == 0) {
+                return false;
+            } else if (tiefe == 0 && t.typ() == T.OP && t.text().equals(",")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+
+    /** Rumpf einer Schleife: darin sind break/continue erlaubt. */
+    private Stmt schleifenRumpf() {
+        schleifen++;
+        Stmt s = stmt();
+        schleifen--;
+        return s;
+    }
+
+    /** Bedingung von if/while/for; Hinweis bei "=" statt "==". */
+    private Expr bedingung() {
+        Expr c = expr();
+        if (c instanceof Assign a && a.op().equals("=")) {
+            hinweis(a.pos(), "Zuweisung '=' in der Bedingung - ein Vergleich wird mit '==' geschrieben");
+        }
+        return c;
+    }
+
+    /** Hinweis, wenn nach if(...)/while(...)/for(...) direkt ein ';' steht. */
+    private void leererRumpf(String text) {
+        if (is(";")) {
+            hinweis(pos(), "';' direkt nach " + text);
+        }
+    }
+
+    private SyntaxFehler verschachtelteFunktion(Tok name) {
+        return new SyntaxFehler(name.zeile(), name.spalte(), funktion != null
+                ? "Funktion '" + name.text() + "' steht innerhalb der Funktion '" + funktion
+                + "' - fehlt davor eine schliessende '}'?"
+                : "Funktionen koennen nur ausserhalb von Bloecken { } definiert werden");
+    }
+
     private Decl decl() {
         Pos p = pos();
         expect("int", "");
         List<DeclItem> items = new ArrayList<>();
         do {
             Pos ip = pos();
+            if (is("*")) {
+                throw fehlerHier("Zeiger werden nicht unterstuetzt (nur int-Variablen und int-Arrays)");
+            }
+            Tok nameTok = cur();
             String name = ident("fuer die Variable");
+            if (is("(")) {
+                throw verschachtelteFunktion(nameTok);
+            }
             Expr groesse = null;
             Expr init = null;
             List<Expr> arrInit = null;
@@ -615,6 +919,8 @@ public final class CParser {
     private static final String[][] STUFEN = {{"||"}, {"&&"}, {"|"}, {"^"}, {"&"}, {"==", "!="},
             {"<", "<=", ">", ">="}, {"<<", ">>"}, {"+", "-"}, {"*", "/", "%"}};
 
+    private static final Set<String> VERGLEICH = Set.of("<", "<=", ">", ">=", "==", "!=");
+
     private Expr binary(int stufe) {
         if (stufe == STUFEN.length) {
             return unary();
@@ -631,6 +937,10 @@ public final class CParser {
                 return l;
             }
             Tok t = toks.get(k++);
+            if (VERGLEICH.contains(op) && l instanceof Binary b && VERGLEICH.contains(b.op())) {
+                hinweis(new Pos(t.zeile(), t.spalte()), "'a " + b.op() + " b " + op + " c' vergleicht nicht wie in der "
+                        + "Mathematik (a " + b.op() + " b ergibt 0 oder 1) - gemeint ist wohl (a " + b.op() + " b && b " + op + " c)");
+            }
             l = new Binary(op, l, binary(stufe + 1), new Pos(t.zeile(), t.spalte()));
         }
     }
@@ -696,6 +1006,12 @@ public final class CParser {
             Expr e = expr();
             expect(")", "");
             return e;
+        }
+        if (t.typ() == T.ID && t.text().equals("sizeof")) {
+            throw fehlerHier("sizeof wird nicht unterstuetzt - Groesse bzw. Laenge des Arrays direkt als Zahl angeben");
+        }
+        if (t.typ() == T.ID && t.text().equals("scanf")) {
+            throw fehlerHier("scanf (Eingabe) gibt es im Probelauf nicht - Werte direkt zuweisen, z. B. int x = 5;");
         }
         if (t.typ() == T.ID) {
             String name = ident("");

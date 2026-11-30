@@ -55,6 +55,9 @@ public final class Main {
               danach eine Matrikelnummer (6 oder 7 Ziffern) pro Zeile. # leitet Kommentare ein.
             """;
 
+    /** Erlaubte Optionen mit Wert. Ein Tippfehler (--vorlag) wurde frueher still ignoriert - mit der Standardvorlage. */
+    private static final java.util.Set<String> OPTIONEN = java.util.Set.of("vorlage", "aufgaben", "titel", "out", "seed", "matrikel");
+
     public static void main(String[] args) {
         de.ro.testat.probelauf.GrosserStack.aktivieren(); // tiefe Rekursion im C-Interpreter (nur JVM)
         try {
@@ -85,6 +88,10 @@ public final class Main {
                 return 0;
             }
             if (a.startsWith("--")) {
+                if (!OPTIONEN.contains(a.substring(2))) {
+                    throw new IllegalArgumentException("Unbekannte Option: " + a + " (moeglich: --vorlage, --aufgaben, "
+                            + "--titel, --out, --seed, --matrikel, --liste, --help)");
+                }
                 if (i + 1 >= args.length) {
                     throw new IllegalArgumentException("Option " + a + " braucht einen Wert.");
                 }
@@ -96,6 +103,12 @@ public final class Main {
             }
         }
 
+        if (opt.containsKey("titel") && !opt.containsKey("aufgaben")) {
+            System.out.println("Warnung: --titel gilt nur zusammen mit --aufgaben (Vorlagen haben einen festen Titel).");
+        }
+        if (opt.containsKey("seed") && werkArg != null) {
+            throw new IllegalArgumentException("--seed erzeugt ein einzelnes Blatt; bitte nicht zusammen mit einer .werk-Datei.");
+        }
         Testat testat = buildTestat(opt);
         Eingabe ein = opt.containsKey("seed") ? einzelnesBlatt(opt) : werkDatei(opt, werkArg);
         if (ein == null) {

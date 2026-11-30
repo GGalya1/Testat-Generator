@@ -71,4 +71,17 @@ class WerkFileTest {
         WerkFile w = WerkFile.parse(List.of("mein # schluessel 42", "123456"));
         assertEquals("mein # schluessel 42", w.key().orElseThrow());
     }
+    /** Datei im alten Windows-Format (ANSI) mit Umlaut im Kommentar: frueher MalformedInputException. */
+    @Test
+    void ansiDateiWirdGelesen() throws Exception {
+        java.nio.file.Path p = java.nio.file.Files.createTempFile("ansi", ".werk");
+        try {
+            java.nio.file.Files.write(p, "1234567  # M\u00fcller\n2345678\n".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+            WerkFile w = WerkFile.read(p);
+            assertEquals(List.of("1234567", "2345678"), w.matrikel());
+            assertTrue(w.warnings().get(0).contains("nicht in UTF-8"), w.warnings().toString());
+        } finally {
+            java.nio.file.Files.delete(p);
+        }
+    }
 }

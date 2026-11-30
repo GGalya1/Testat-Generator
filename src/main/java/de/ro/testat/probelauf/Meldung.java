@@ -19,6 +19,10 @@ public record Meldung(Art art, int zeile, int spalte, String text) {
         return new Meldung(Art.HINWEIS, zeile, 0, text);
     }
 
+    public static Meldung hinweis(int zeile, int spalte, String text) {
+        return new Meldung(Art.HINWEIS, zeile, spalte, text);
+    }
+
     /** Formatiert mit der betroffenen Quelltextzeile und (falls bekannt) einem Pfeil auf die Spalte. */
     public String format(String[] quelle) {
         StringBuilder sb = new StringBuilder();
@@ -28,10 +32,19 @@ public record Meldung(Art art, int zeile, int spalte, String text) {
         }
         sb.append(": ").append(text);
         if (zeile > 0 && zeile <= quelle.length) {
-            String z = quelle[zeile - 1].replace("\t", "    ");
+            String roh = quelle[zeile - 1];
+            String z = roh.replace("\t", "    ");
             sb.append("\n    ").append(z.stripTrailing());
             if (spalte > 0) {
-                sb.append("\n    ").append(" ".repeat(Math.max(0, spalte - 1))).append("^");
+                // spalte zaehlt einen Tabulator als ein Zeichen, angezeigt wird er als 4 Leerzeichen
+                int bis = Math.min(spalte - 1, roh.length());
+                int tabs = 0;
+                for (int i = 0; i < bis; i++) {
+                    if (roh.charAt(i) == '\t') {
+                        tabs++;
+                    }
+                }
+                sb.append("\n    ").append(" ".repeat(Math.max(0, spalte - 1 + 3 * tabs))).append("^");
             }
         }
         return sb.toString();

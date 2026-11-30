@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MainTest {
 
@@ -37,5 +38,12 @@ class MainTest {
         IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> Main.hexSeed("12g4"));
         org.junit.jupiter.api.Assertions.assertTrue(e.getMessage().contains("Hexzahl"), e.getMessage());
+    }
+    /** Tippfehler in einer Option: frueher still ignoriert, dann kam die Standardvorlage heraus. */
+    @Test
+    void unbekannteOptionIstEinFehler() {
+        IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> Main.run(new String[]{"x.werk", "--vorlag", "spruenge"}));
+        assertTrue(e.getMessage().contains("--vorlag"), e.getMessage());
     }
 }

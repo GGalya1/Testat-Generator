@@ -32,6 +32,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,6 +55,15 @@ public final class CInterpreter {
     static final class Slot {
         Integer wert;
         Integer[] arr;
+
+        /** index = -1: die Variable selbst, sonst ein Array-Element. */
+        void schreiben(int index, int v) {
+            if (index < 0) {
+                wert = v;
+            } else {
+                arr[index] = v;
+            }
+        }
     }
 
     static final class Laufzeitfehler extends RuntimeException {
@@ -103,9 +113,15 @@ public final class CInterpreter {
     private final StringBuilder ausgabe = new StringBuilder();
     private final List<Meldung> meldungen = new ArrayList<>();
     private final Set<String> automatisch = new LinkedHashSet<>();
+    /** Schon gegebene Hinweise (Zeile + Text): in einer Schleife sonst bei jedem Durchlauf einer. */
+    private final Set<String> hinweise = new HashSet<>();
     private final int maxSchritte;
     private final int maxTiefe;
     private int schritte;
+    /** Anzahl aller Funktionsaufrufe (um beim Schrittlimit "Endlosschleife" von "sehr viele Aufrufe" zu trennen). */
+    private long aufrufe;
+    /** Groesste erreichte Tiefe des Aufrufstapels (Rekursion, wenn > 2). */
+    private int tiefsterStapel;
 
     /** Standard-Grenze fuer Rekursion (Kommandozeile, Thread mit grossem Stack). */
     public static final int MAX_TIEFE = 2000;
@@ -165,7 +181,7 @@ public final class CInterpreter {
                     }
                 }
                 if (!main.params().isEmpty()) {
-                    meldungen.add(Meldung.hinweis(main.pos().zeile(), "Parameter von main werden ignoriert"));
+                    hinweis(main.pos().zeile(), "Parameter von main werden ignoriert");
                 }
                 Rahmen r = new Rahmen("main");
                 stapel.push(r);
@@ -178,7 +194,10 @@ public final class CInterpreter {
                 }
                 sicht = r.bloecke.peekLast();
             } else {
+                // Variablen der Hauptebene sind global: auch Funktionen sehen sie (wie in C)
                 Rahmen r = new Rahmen("(Hauptebene)");
+                r.bloecke.clear();
+                r.bloecke.push(global);
                 stapel.push(r);
                 try {
                     ausfuehren(p.oben(), r);
@@ -191,7 +210,8 @@ public final class CInterpreter {
             }
         } catch (Laufzeitfehler f) {
             meldungen.add(Meldung.fehler(f.pos.zeile(), f.pos.spalte(), f.getMessage()));
-            grund = "Laufzeitfehler in Zeile " + f.pos.zeile();
+            // Der Grund steht auch oben im Bericht: bei langer Ausgabe ist die FEHLER-Zeile sonst weit unten
+            grund = "Laufzeitfehler in Zeile " + f.pos.zeile() + " (" + kurz(f.getMessage()) + ")";
             abbruch = true;
             sicht = stapel.isEmpty() ? global : stapel.peekLast().bloecke.peekLast();
         } catch (BreakSignal | ContinueSignal s) {
@@ -217,6 +237,20 @@ public final class CInterpreter {
         return new Ergebnis(vars, ausgabe.toString(), rueck, schritte, grund, abbruch, meldungen);
     }
 
+    /** Erster Teil einer Meldung, fuer die Zeile "Ablauf:" oben im Bericht. */
+    private static String kurz(String text) {
+        int i = text.indexOf(" - ");
+        String t = i > 0 ? text.substring(0, i) : text;
+        int k = t.indexOf(" (");
+        return k > 0 && t.endsWith(")") ? t.substring(0, k) : t; // Erklaerung in Klammern nur unten beim FEHLER
+    }
+
+    private void hinweis(int zeile, String text) {
+        if (hinweise.add(zeile + ":" + text)) {
+            meldungen.add(Meldung.hinweis(zeile, text));
+        }
+    }
+
     private static String text(Slot s) {
         if (s.arr != null) {
             StringBuilder sb = new StringBuilder("{");
@@ -236,7 +270,12 @@ public final class CInterpreter {
 
     private void zaehle(Pos p) {
         if (++schritte > maxSchritte) {
-            throw new Laufzeitfehler(p, "Schrittlimit (" + maxSchritte + ") erreicht - vermutlich Endlosschleife, zuletzt hier");
+            throw new Laufzeitfehler(p, aufrufe > maxSchritte / 10 && tiefsterStapel > 2
+                    ? "Schrittlimit (" + maxSchritte + ") erreicht - sehr viele Funktionsaufrufe (" + aufrufe + "): "
+                    + "endet die Rekursion? Wenn ja, ist die Eingabe fuer den Probelauf zu gross (z. B. fib(30) "
+                    + "braucht Millionen Aufrufe) - kleinere Werte probieren. Zuletzt hier"
+                    : "Schrittlimit (" + maxSchritte + ") erreicht - Endlosschleife? (Aendert sich die Bedingung "
+                    + "in der Schleife? Sonst sind es fuer den Probelauf zu viele Durchlaeufe.) Zuletzt hier");
         }
     }
 
@@ -252,10 +291,16 @@ public final class CInterpreter {
             deklariere(d, r.bloecke.peek(), false);
         } else if (s instanceof ExprStmt e) {
             Expr x = e.e();
-            if (!(x instanceof Assign) && !(x instanceof IncDec) && !(x instanceof Call)) {
-                meldungen.add(Meldung.hinweis(e.pos().zeile(), "Ausdruck ohne Wirkung (fehlt eine Zuweisung?)"));
+            if (x instanceof Binary b && b.op().equals("==")) {
+                hinweis(e.pos().zeile(), "'==' vergleicht nur und aendert nichts - fuer eine Zuweisung '=' schreiben");
+            } else if (!(x instanceof Assign) && !(x instanceof IncDec) && !(x instanceof Call)) {
+                hinweis(e.pos().zeile(), "Ausdruck ohne Wirkung (fehlt eine Zuweisung?)");
             }
-            wert(x, r);
+            if (x instanceof Call c) {
+                aufruf(c, r, false); // Rueckgabewert wird nicht gebraucht: auch void-Funktionen erlaubt
+            } else {
+                wert(x, r);
+            }
         } else if (s instanceof If i) {
             if (wahr(i.bed(), r)) {
                 unterblock(i.dann(), r);
@@ -449,9 +494,10 @@ public final class CInterpreter {
             return zuweisen(a, r);
         }
         if (e instanceof IncDec d) {
-            int alt = wert(d.ziel(), r);
+            Ort o = ort(d.ziel(), r, true);
+            int alt = lies(o);
             int neu = d.plus() ? alt + 1 : alt - 1;
-            schreibe(d.ziel(), neu, r);
+            o.slot().schreiben(o.index(), neu);
             return d.prefix() ? neu : alt;
         }
         if (e instanceof Unary u) {
@@ -468,7 +514,7 @@ public final class CInterpreter {
         if (e instanceof Binary b) {
             return binaer(b, r);
         }
-        return aufruf((Call) e, r);
+        return aufruf((Call) e, r, true);
     }
 
     private int index(Slot s, Index i, Rahmen r) {
@@ -483,28 +529,54 @@ public final class CInterpreter {
     }
 
     private int zuweisen(Assign a, Rahmen r) {
-        int v = wert(a.wert(), r);
-        if (!a.op().equals("=")) {
-            int alt = wert(a.ziel(), r);
-            v = rechne(a.op().substring(0, a.op().length() - 1), alt, v, a.pos());
+        if (a.ziel() instanceof Var var && suche(var.name(), r) != null && suche(var.name(), r).arr != null) {
+            throw new Laufzeitfehler(var.pos(), "Einem ganzen Array kann nichts zugewiesen werden (b = a kopiert "
+                    + "in C kein Array) - Element fuer Element mit einer Schleife: " + var.name() + "[i] = ...");
         }
-        schreibe(a.ziel(), v, r);
+        int v = wert(a.wert(), r);
+        boolean zusammengesetzt = !a.op().equals("=");
+        Ort o = ort(a.ziel(), r, zusammengesetzt);
+        if (zusammengesetzt) {
+            v = rechne(a.op().substring(0, a.op().length() - 1), lies(o), v, a.pos());
+        }
+        o.slot().schreiben(o.index(), v);
         return v;
     }
 
-    private void schreibe(Expr ziel, int v, Rahmen r) {
+    /**
+     * Ziel einer Zuweisung oder von ++/--, genau einmal ausgewertet: Bei a[i++] += 1 und a[i++]++ wird i nur
+     * einmal erhoeht (frueher zweimal - einmal zum Lesen, einmal zum Schreiben). index = -1 bei einer Variablen.
+     */
+    private record Ort(Slot slot, int index, Expr ziel) {
+    }
+
+    /** @param lesen true, wenn der alte Wert gebraucht wird (+=, ++): dann muss die Variable schon existieren */
+    private Ort ort(Expr ziel, Rahmen r, boolean lesen) {
         if (ziel instanceof Var var) {
-            Slot s = slotFuerZuweisung(var.name(), var.pos(), r);
+            Slot s = lesen ? slotZumLesen(var.name(), var.pos(), r) : slotFuerZuweisung(var.name(), var.pos(), r);
             if (s.arr != null) {
-                throw new Laufzeitfehler(var.pos(), "Einem ganzen Array kann nichts zugewiesen werden; Element mit "
-                        + var.name() + "[i] = ...");
+                throw new Laufzeitfehler(var.pos(), lesen
+                        ? "'" + var.name() + "' ist ein Array; Element mit " + var.name() + "[i] lesen"
+                        : "Einem ganzen Array kann nichts zugewiesen werden; Element mit " + var.name() + "[i] = ...");
             }
-            s.wert = v;
-        } else {
-            Index i = (Index) ziel;
-            Slot s = slotZumLesen(i.name(), i.pos(), r);
-            s.arr[index(s, i, r)] = v;
+            return new Ort(s, -1, ziel);
         }
+        Index i = (Index) ziel;
+        Slot s = slotZumLesen(i.name(), i.pos(), r);
+        return new Ort(s, index(s, i, r), ziel);
+    }
+
+    /** Alter Wert am Ort; Fehler, wenn er noch keinen Wert hat (wie beim Lesen einer Variablen). */
+    private static int lies(Ort o) {
+        Integer v = o.index() < 0 ? o.slot().wert : o.slot().arr[o.index()];
+        if (v == null) {
+            if (o.ziel() instanceof Var var) {
+                throw new Laufzeitfehler(var.pos(), "Variable '" + var.name() + "' wird gelesen, bevor sie einen Wert hat");
+            }
+            Index i = (Index) o.ziel();
+            throw new Laufzeitfehler(i.pos(), i.name() + "[" + o.index() + "] wird gelesen, bevor es einen Wert hat");
+        }
+        return v;
     }
 
     private int binaer(Binary b, Rahmen r) {
@@ -551,10 +623,18 @@ public final class CInterpreter {
 
     // ------------------------------------------------------------------ Aufrufe
 
-    private int aufruf(Call c, Rahmen r) {
+    /** @param wertGebraucht false bei f(...); als eigene Anweisung - dann darf f void sein */
+    private int aufruf(Call c, Rahmen r, boolean wertGebraucht) {
         switch (c.name()) {
             case "printf" -> {
                 return printf(c, r);
+            }
+            case "puts" -> {
+                if (c.args().size() != 1 || !(c.args().get(0) instanceof Str s)) {
+                    throw new Laufzeitfehler(c.pos(), "puts erwartet genau eine Zeichenkette \"...\"");
+                }
+                ausgabe.append(s.text()).append('\n');
+                return s.text().length() + 1;
             }
             case "putchar" -> {
                 if (c.args().size() != 1) {
@@ -569,16 +649,21 @@ public final class CInterpreter {
         }
         Func f = funktionen.get(c.name());
         if (f == null) {
-            throw new Laufzeitfehler(c.pos(), "Funktion '" + c.name() + "' ist nicht definiert"
-                    + (Set.of("scanf", "malloc", "free", "strlen", "abs", "pow").contains(c.name())
-                    ? " (Bibliotheksfunktionen ausser printf/putchar gibt es hier nicht)" : ""));
+            throw new Laufzeitfehler(c.pos(), "Funktion '" + c.name() + "' ist nicht definiert" + warumNichtDefiniert(c.name(), r));
         }
+        if (wertGebraucht && f.istVoid()) {
+            throw new Laufzeitfehler(c.pos(), "'" + f.name() + "' ist eine void-Funktion und liefert keinen Wert"
+                    + " - als eigene Anweisung aufrufen oder int zurueckgeben");
+        }
+        aufrufe++;
         if (f.params().size() != c.args().size()) {
             throw new Laufzeitfehler(c.pos(), "'" + f.name() + "' erwartet " + f.params().size() + " Argument(e), uebergeben: "
                     + c.args().size());
         }
         if (stapel.size() > maxTiefe) {
-            throw new Laufzeitfehler(c.pos(), "Rekursion zu tief (mehr als " + maxTiefe + " Aufrufe) - endet die Rekursion?");
+            throw new Laufzeitfehler(c.pos(), "Rekursion zu tief (mehr als " + maxTiefe + " Aufrufe ineinander) - "
+                    + "fehlt der Abbruchfall oder wird er nie erreicht? Ist er richtig, ist die Eingabe fuer den "
+                    + "Probelauf zu gross - kleinere Werte probieren");
         }
         Rahmen neu = new Rahmen(f.name());
         for (int i = 0; i < f.params().size(); i++) {
@@ -596,10 +681,11 @@ public final class CInterpreter {
             neu.bloecke.peek().put(par.name(), s);
         }
         stapel.push(neu);
+        tiefsterStapel = Math.max(tiefsterStapel, stapel.size());
         try {
             ausfuehren(f.rumpf().stmts(), neu);
             if (!f.istVoid()) {
-                meldungen.add(Meldung.hinweis(f.pos().zeile(), "Funktion '" + f.name() + "' endet ohne return (Wert 0 angenommen)"));
+                hinweis(f.pos().zeile(), "Funktion '" + f.name() + "' endet ohne return (Wert 0 angenommen)");
             }
             return 0;
         } catch (ReturnSignal ret) {
@@ -615,6 +701,30 @@ public final class CInterpreter {
         } finally {
             stapel.pop();
         }
+    }
+
+    private static final Set<String> MATHE = Set.of("abs", "pow", "sqrt", "max", "min", "rand", "srand", "exit");
+    private static final Set<String> SPEICHER = Set.of("malloc", "calloc", "realloc", "free");
+    private static final Set<String> TEXT = Set.of("strlen", "strcpy", "strcmp", "strcat", "gets", "fgets", "getchar", "atoi");
+
+    /** Zusatz zu "Funktion ... ist nicht definiert": Tippfehler, Variable, Bibliotheksfunktion. */
+    private String warumNichtDefiniert(String name, Rahmen r) {
+        if (suche(name, r) != null) {
+            return " ('" + name + "' ist eine Variable, keine Funktion)";
+        }
+        if (SPEICHER.contains(name)) {
+            return " (dynamischer Speicher wird nicht unterstuetzt - ein Array fester Groesse verwenden)";
+        }
+        if (TEXT.contains(name)) {
+            return " (Zeichenketten und Eingaben gibt es im Probelauf nicht)";
+        }
+        if (MATHE.contains(name)) {
+            return " (Bibliotheksfunktionen ausser printf/putchar/puts gibt es hier nicht - selbst schreiben)";
+        }
+        List<String> kandidaten = new ArrayList<>(funktionen.keySet());
+        kandidaten.addAll(List.of("printf", "putchar", "puts"));
+        String v = CParser.aehnlich(name, kandidaten);
+        return v != null ? " - meinten Sie '" + v + "'?" : "";
     }
 
     private int printf(Call c, Rahmen r) {
@@ -633,26 +743,69 @@ public final class CInterpreter {
             if (i + 1 >= f.length()) {
                 throw new Laufzeitfehler(c.pos(), "Unvollstaendiges Format am Ende der printf-Zeichenkette");
             }
+            // %[-0][Breite][l]Typ, z. B. %5d, %-3d, %08x, %ld
+            int start = i;
+            boolean linksbuendig = false;
+            boolean nullen = false;
+            while (i + 1 < f.length() && (f.charAt(i + 1) == '-' || f.charAt(i + 1) == '0')) {
+                linksbuendig |= f.charAt(++i) == '-';
+                nullen |= f.charAt(i) == '0';
+            }
+            int breite = 0;
+            while (i + 1 < f.length() && Character.isDigit(f.charAt(i + 1))) {
+                breite = Math.min(breite * 10 + (f.charAt(++i) - '0'), 1000);
+            }
+            while (i + 1 < f.length() && f.charAt(i + 1) == 'l') {
+                i++; // long: hier ist alles int
+            }
+            if (i + 1 >= f.length()) {
+                throw new Laufzeitfehler(c.pos(), "Unvollstaendiges Format am Ende der printf-Zeichenkette");
+            }
             char spec = f.charAt(++i);
+            String format = f.substring(start, i + 1);
             if (spec == '%') {
                 sb.append('%');
                 continue;
             }
             if (arg >= c.args().size()) {
-                throw new Laufzeitfehler(c.pos(), "printf: zu wenige Argumente fuer %" + spec);
+                throw new Laufzeitfehler(c.pos(), "printf: zu wenige Argumente fuer " + format);
             }
-            int v = wert(c.args().get(arg++), r);
-            switch (spec) {
-                case 'd', 'i' -> sb.append(v);
-                case 'u' -> sb.append(Integer.toUnsignedString(v));
-                case 'x' -> sb.append(Integer.toHexString(v));
-                case 'X' -> sb.append(Integer.toHexString(v).toUpperCase());
-                case 'c' -> sb.append((char) (v & 0xFF));
-                default -> throw new Laufzeitfehler(c.pos(), "printf: Format %" + spec + " wird nicht unterstuetzt (%d %u %x %c)");
+            Expr a = c.args().get(arg++);
+            String text;
+            if (spec == 's') {
+                if (!(a instanceof Str str)) {
+                    throw new Laufzeitfehler(a.pos(), "printf: %s braucht eine Zeichenkette \"...\" (Zeichenketten-Variablen gibt es nicht)");
+                }
+                text = str.text();
+            } else {
+                if (a instanceof Str) {
+                    throw new Laufzeitfehler(a.pos(), "printf: zu " + format + " passt keine Zeichenkette (dafuer %s)");
+                }
+                int v = wert(a, r);
+                text = switch (spec) {
+                    case 'd', 'i' -> Integer.toString(v);
+                    case 'u' -> Integer.toUnsignedString(v);
+                    case 'x' -> Integer.toHexString(v);
+                    case 'X' -> Integer.toHexString(v).toUpperCase();
+                    case 'c' -> String.valueOf((char) (v & 0xFF));
+                    default -> throw new Laufzeitfehler(c.pos(), "printf: Format " + format
+                            + " wird nicht unterstuetzt (%d %i %u %x %X %c %s, mit Breite wie %5d)");
+                };
             }
+            if (text.length() < breite) {
+                String fuell = (nullen && !linksbuendig && spec != 's' && spec != 'c' ? "0" : " ").repeat(breite - text.length());
+                if (linksbuendig) {
+                    text = text + fuell;
+                } else if (fuell.startsWith("0") && text.startsWith("-")) {
+                    text = "-" + fuell + text.substring(1); // %05d mit -42: -0042
+                } else {
+                    text = fuell + text;
+                }
+            }
+            sb.append(text);
         }
         if (arg < c.args().size()) {
-            meldungen.add(Meldung.hinweis(c.pos().zeile(), "printf: mehr Argumente als Formatangaben"));
+            hinweis(c.pos().zeile(), "printf: mehr Argumente als Formatangaben");
         }
         ausgabe.append(sb);
         return sb.length();

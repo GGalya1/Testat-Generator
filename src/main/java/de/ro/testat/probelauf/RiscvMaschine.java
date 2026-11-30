@@ -5,6 +5,7 @@ import de.ro.testat.probelauf.RiscvParser.Programm;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -372,8 +373,13 @@ public final class RiscvMaschine {
         meldungen.add(Meldung.hinweis(aktuelleZeile, String.format("Lesen von Adresse 0x%08X, an die nie geschrieben wurde (Wert 0)", adr)));
     }
 
+    /** Zeilen, fuer die der Hinweis auf Division durch 0 schon da ist (in einer Schleife sonst bei jedem Durchlauf). */
+    private final Set<Integer> nullDivisionGemeldet = new HashSet<>();
+
     private void hinweisNullDivision(Befehl i) {
-        meldungen.add(Meldung.hinweis(i.zeile(), "Division durch 0 (RISC-V liefert dabei -1 bzw. den Dividenden als Rest)"));
+        if (nullDivisionGemeldet.add(i.zeile())) {
+            meldungen.add(Meldung.hinweis(i.zeile(), "Division durch 0 (RISC-V liefert dabei -1 bzw. den Dividenden als Rest)"));
+        }
     }
 
     private void speichere(int adr, int v, int bytes) {

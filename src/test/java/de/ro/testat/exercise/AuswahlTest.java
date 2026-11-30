@@ -45,4 +45,14 @@ class AuswahlTest {
         assertEquals("b", Auswahl.variante(" B ", "t", "a", "b"));
         assertThrows(IllegalArgumentException.class, () -> Auswahl.variante("c", "t", "a", "b"));
     }
+    /** Leere Teile ("B,,J", ",B") werden uebersprungen; nur Kommas ist ein Fehler mit erlaubten Werten. */
+    @Test
+    void leereTeileUndNurKommas() {
+        assertEquals(List.of(Farbe.BLAU), Auswahl.formen(",blau,", Farbe.class, true, "test"));
+        assertEquals(List.of(Farbe.ROT, Farbe.BLAU), Auswahl.formen("rot,,blau", Farbe.class, true, "test"));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Auswahl.formen(",", Farbe.class, false, "test"));
+        assertTrue(e.getMessage().contains("rot, gruen_hell, gruen, blau"), e.getMessage());
+        // ueber den Katalog: frueher "Interner Fehler" (leere Liste)
+        assertThrows(IllegalArgumentException.class, () -> Exercises.create("mehrtakt-neu", ","));
+    }
 }
