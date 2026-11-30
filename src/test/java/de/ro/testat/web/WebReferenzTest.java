@@ -1,6 +1,10 @@
 package de.ro.testat.web;
 
 import de.ro.testat.exercise.Exercises;
+import de.ro.testat.exercise.cpu.FsmBefehl;
+import de.ro.testat.exercise.cpu.FsmKatalog;
+import de.ro.testat.exercise.cpu.FsmSignale;
+import de.ro.testat.exercise.cpu.FsmSuche;
 import de.ro.testat.latex.DocumentBuilder;
 import de.ro.testat.testat.Templates;
 import org.junit.jupiter.api.Test;
@@ -11,7 +15,9 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,24 +90,44 @@ class WebReferenzTest {
         int faelle = 0;
         w.write("{\"fsm\":\"katalog\",\"ausgabe\":" + WebApi.json(WebApi.fsmKatalog()) + "}\n");
         faelle++;
-        java.util.Random r = new java.util.Random(20261128);
-        List<String> vorschlaege = de.ro.testat.exercise.cpu.FsmTrainer.vorschlaege();
-        for (de.ro.testat.exercise.cpu.FsmTrainer.Befehl b : de.ro.testat.exercise.cpu.FsmTrainer.befehle()) {
-            List<List<String>> loesung = de.ro.testat.exercise.cpu.FsmTrainer.eineLoesung(b);
+        Random r = new Random(20261128);
+        List<String> vorschlaege = FsmSignale.vorschlaege();
+        List<FsmBefehl> befehle = new ArrayList<>(FsmKatalog.befehle());
+        // eigene Befehle: alle Kombinationen fuer fsmBefehl (auch die abgelehnten), jede vierte gueltige auch pruefen
+        int gueltig = 0;
+        for (FsmKatalog.Baustein rd : FsmKatalog.rdBausteine()) {
+            for (FsmKatalog.Baustein pc : FsmKatalog.pcBausteine()) {
+                for (FsmKatalog.Baustein m : FsmKatalog.memBausteine()) {
+                    String id = "eigen:" + rd.id() + "," + pc.id() + "," + m.id();
+                    String aus = WebApi.fsmBefehl(id);
+                    w.write("{\"fsm\":\"befehl\",\"befehl\":" + WebApi.json(id) + ",\"ausgabe\":" + WebApi.json(aus) + "}\n");
+                    faelle++;
+                    if (aus.startsWith("{\"ok\":true") && gueltig++ % 4 == 0) {
+                        befehle.add(FsmKatalog.befehlOderFehler(id));
+                    }
+                }
+            }
+        }
+        w.write("{\"fsm\":\"befehl\",\"befehl\":\"lw\",\"ausgabe\":" + WebApi.json(WebApi.fsmBefehl("lw")) + "}\n");
+        faelle++;
+        for (FsmBefehl b : befehle) {
+            List<List<String>> loesung = FsmSuche.eineLoesung(b);
             for (int v = 0; v < 6; v++) {
                 StringBuilder eingabe = new StringBuilder();
-                for (int z = 0; z < loesung.size(); z++) {
-                    List<String> felder = new java.util.ArrayList<>(loesung.get(z));
-                    if (v > 0 && r.nextInt(2) == 0 && !felder.isEmpty()) {
+                // Zahl der Zustaende: v = 1 einer weniger (falls moeglich), v = 2 ein leerer mehr
+                int anzahl = v == 1 && loesung.size() > 1 ? loesung.size() - 1 : v == 2 ? loesung.size() + 1 : loesung.size();
+                for (int z = 0; z < anzahl; z++) {
+                    List<String> felder = new ArrayList<>(z < loesung.size() ? loesung.get(z) : List.of());
+                    if (v > 2 && r.nextInt(2) == 0 && !felder.isEmpty()) {
                         felder.remove(r.nextInt(felder.size()));
                     }
-                    if (v > 0 && r.nextInt(2) == 0) {
+                    if (v > 2 && r.nextInt(2) == 0) {
                         felder.add(vorschlaege.get(r.nextInt(vorschlaege.size())));
                     }
                     if (v == 5 && z == 0) {
                         felder.add("ALUSrc = 11"); // Eingabefehler
                     }
-                    while (felder.size() > de.ro.testat.exercise.cpu.FsmTrainer.FELDER) {
+                    while (felder.size() > FsmSignale.FELDER) {
                         felder.remove(0);
                     }
                     eingabe.append(z > 0 ? "\n" : "").append(String.join("\t", felder));

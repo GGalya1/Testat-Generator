@@ -2,7 +2,6 @@ package de.ro.testat.web;
 
 import de.ro.testat.exercise.Exercise;
 import de.ro.testat.exercise.Exercises;
-import de.ro.testat.exercise.cpu.FsmTrainer;
 import de.ro.testat.latex.DocumentBuilder;
 import de.ro.testat.probelauf.Probelauf;
 import de.ro.testat.testat.Templates;
@@ -242,87 +241,43 @@ public final class WebApi {
 
     // ------------------------------------------------------------------ Hilfen
 
-    // ------------------------------------------------------------------ Automat ueben (FsmTrainer)
+    // ------------------------------------------------------------------ Automat ueben (AutomatJson, exercise.cpu.FsmTrainer)
 
-    /**
-     * Fuer die Seite "Automat üben":
-     * {@code {"felder":5,"vorschlaege":[...],"gegeben":[{"name","titel","signale":[...]}],
-     * "befehle":[{"id","gruppe","syntax","format","wirkung","zustaende"}]}}
-     */
+    /** Befehle, Bausteine und Signale fuer die Seite "Automat üben" (siehe {@link AutomatJson#katalog()}). */
     @JSExport
     public static String fsmKatalog() {
-        try {
-            StringBuilder sb = new StringBuilder("{\"ok\":true,\"felder\":").append(FsmTrainer.FELDER)
-                    .append(",\"vorschlaege\":").append(jsonListe(FsmTrainer.vorschlaege()))
-                    .append(",\"gegeben\":[{\"name\":\"S0\",\"titel\":\"Fetch\",\"signale\":")
-                    .append(jsonListe(FsmTrainer.fetchSignale()))
-                    .append("},{\"name\":\"S1\",\"titel\":\"Decode\",\"signale\":")
-                    .append(jsonListe(FsmTrainer.decodeSignale())).append("}],\"befehle\":[");
-            boolean erstes = true;
-            for (FsmTrainer.Befehl b : FsmTrainer.befehle()) {
-                sb.append(erstes ? "" : ",").append("{\"id\":").append(json(b.id()))
-                        .append(",\"gruppe\":").append(json(b.gruppe()))
-                        .append(",\"syntax\":").append(json(b.syntax()))
-                        .append(",\"format\":").append(json(b.format()))
-                        .append(",\"wirkung\":").append(json(b.wirkung()))
-                        .append(",\"zustaende\":").append(b.zustaende()).append('}');
-                erstes = false;
-            }
-            return sb.append("]}").toString();
-        } catch (Throwable e) {
-            return fehler("Interner Fehler: " + e);
-        }
+        return mitFehlern(AutomatJson::katalog);
     }
 
     /**
-     * Prueft die Zustaende fuer einen Befehl.
+     * Ein Befehl, auch ein eigener ("eigen:rd,pc,mem"): {@code {"ok":true,"id","gruppe","syntax","format","wirkung"}}
+     * oder {@code {"ok":false,"fehler":"..."}} (z. B. "Kein RISC-V-Format hat rd, rs2 und ein Immediate ...").
+     */
+    @JSExport
+    public static String fsmBefehl(String id) {
+        return mitFehlern(() -> AutomatJson.befehl(leer(id)));
+    }
+
+    /**
+     * Prueft die Zustaende fuer einen Befehl (siehe {@link AutomatJson#pruefen}).
      *
-     * @param befehl  id aus {@link #fsmKatalog()}, z. B. "lw" oder "jalm"
+     * @param befehl  id aus {@link #fsmKatalog()}, z. B. "lw" oder "jalm", oder ein eigener ("eigen:rd,pc,mem")
      * @param eingabe Zustaende durch Zeilenumbruch getrennt, die Felder eines Zustands durch Tabulator
-     * @return {@code {"ok":true,"richtig":..,"eingabefehler":[{"zustand","feld","text"}],"ablauf":[[...]],
-     *         "fehler":{"zustand","text","hinweise":[...]} oder null,"folge":[...]}} oder {@code {"ok":false,"fehler":"..."}}
      */
     @JSExport
     public static String fsmPruefen(String befehl, String eingabe) {
+        return mitFehlern(() -> AutomatJson.pruefen(leer(befehl), eingabe));
+    }
+
+    /** IllegalArgumentException = Meldung fuer Studierende, alles andere = interner Fehler; beides als {ok:false}. */
+    private static String mitFehlern(java.util.function.Supplier<String> aufruf) {
         try {
-            FsmTrainer.Befehl b = FsmTrainer.befehl(leer(befehl)).orElse(null);
-            if (b == null) {
-                return fehler("Unbekannter Befehl: " + leer(befehl));
-            }
-            List<List<String>> felder = new ArrayList<>();
-            for (String zustand : leer(eingabe).split("\n", -1)) {
-                felder.add(List.of(zustand.split("\t", -1)));
-            }
-            FsmTrainer.Bewertung r = FsmTrainer.pruefen(b, felder);
-            StringBuilder sb = new StringBuilder("{\"ok\":true,\"richtig\":").append(r.richtig()).append(",\"eingabefehler\":[");
-            for (int i = 0; i < r.eingabefehler().size(); i++) {
-                FsmTrainer.Eingabefehler f = r.eingabefehler().get(i);
-                sb.append(i > 0 ? "," : "").append("{\"zustand\":").append(f.zustand()).append(",\"feld\":").append(f.feld())
-                        .append(",\"text\":").append(json(f.text())).append('}');
-            }
-            sb.append("],\"ablauf\":[");
-            for (int i = 0; i < r.ablauf().size(); i++) {
-                sb.append(i > 0 ? "," : "").append(jsonListe(r.ablauf().get(i)));
-            }
-            sb.append("],\"fehler\":");
-            if (r.fehler() == null) {
-                sb.append("null");
-            } else {
-                sb.append("{\"zustand\":").append(r.fehler().zustand()).append(",\"text\":").append(json(r.fehler().text()))
-                        .append(",\"hinweise\":").append(jsonListe(r.fehler().hinweise())).append('}');
-            }
-            return sb.append(",\"folge\":").append(jsonListe(r.folge())).append('}').toString();
+            return aufruf.get();
+        } catch (IllegalArgumentException e) {
+            return fehler(e.getMessage());
         } catch (Throwable e) {
             return fehler("Interner Fehler: " + e);
         }
-    }
-
-    private static String jsonListe(List<String> liste) {
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < liste.size(); i++) {
-            sb.append(i > 0 ? "," : "").append(json(liste.get(i)));
-        }
-        return sb.append(']').toString();
     }
 
     private static String leer(String s) {

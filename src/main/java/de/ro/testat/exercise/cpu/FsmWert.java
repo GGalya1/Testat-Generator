@@ -13,7 +13,7 @@ import java.util.Set;
  * PC bei Branch ("wenn(sub(rs1,rs2),pc+imm,pc+4)"). {@link #key} ist die kanonische Form zum
  * Vergleichen, {@link #text} die Anzeige fuer Studierende ("Mem[rs1 + imm]").
  */
-final class FsmWert {
+public final class FsmWert {
 
     /** Reihenfolge der Atome in Summen (wie in der Vorlesung: PC + imm, rs1 + imm). */
     static final List<String> ATOME = List.of("pc", "rs1", "rs2", "imm", "4");

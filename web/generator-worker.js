@@ -5,7 +5,8 @@ self.onmessage = async (e) => {
   const { id, typ, auftrag } = e.data;
   try {
     const r = await bearbeiten(typ, auftrag);
-    self.postMessage({ id, ...r }, r.ok && r.zip ? [r.zip.buffer] : []);
+    // id zuletzt: ein Feld "id" in der Antwort darf die Anfrage-id nicht ueberschreiben
+    self.postMessage({ ...r, id }, r.ok && r.zip ? [r.zip.buffer] : []);
   } catch (err) {
     self.postMessage({ id, ok: false, fehler: String(err && err.message ? err.message : err) });
   }

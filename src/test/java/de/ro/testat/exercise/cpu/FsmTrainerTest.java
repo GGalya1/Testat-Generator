@@ -1,6 +1,5 @@
 package de.ro.testat.exercise.cpu;
 
-import de.ro.testat.exercise.cpu.FsmTrainer.Befehl;
 import de.ro.testat.exercise.cpu.FsmTrainer.Bewertung;
 import de.ro.testat.exercise.cpu.MulticycleFsm.Kind;
 import de.ro.testat.exercise.cpu.MulticycleFsm.State;
@@ -15,16 +14,19 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FsmTrainerTest {
 
-    private static Befehl befehl(String id) {
-        return FsmTrainer.befehl(id).orElseThrow();
+    private static FsmBefehl befehl(String id) {
+        return FsmKatalog.befehl(id).orElseThrow();
     }
 
     /** Zustaende der Vorlesung (S0-S10) fuer einen Standardbefehl, ohne Fetch und Decode. */
-    private static List<State> pfad(Befehl b) {
+    private static List<State> pfad(FsmBefehl b) {
         Kind k = switch (b.id()) {
             case "lw" -> Kind.LW;
             case "sw" -> Kind.SW;
@@ -35,10 +37,13 @@ class FsmTrainerTest {
         return k.path.subList(2, k.path.size());
     }
 
-    /** Musterloesung: Vorlesung bzw. mehrtakt-neu (NewInstructionFsm). */
-    private static List<List<String>> muster(Befehl b) {
+    /** Musterloesung: Vorlesung bzw. mehrtakt-neu (NewInstructionFsm), fuer eigene Befehle die gefundene. */
+    private static List<List<String>> muster(FsmBefehl b) {
         List<List<String>> felder = new ArrayList<>();
-        if (b.gruppe().equals("standard")) {
+        if (b.gruppe() == FsmBefehl.Gruppe.EIGEN) {
+            return FsmSuche.eineLoesung(b);
+        }
+        if (b.gruppe() == FsmBefehl.Gruppe.STANDARD) {
             for (State s : pfad(b)) {
                 felder.add(s.signals);
             }
@@ -53,8 +58,8 @@ class FsmTrainerTest {
 
     @Test
     void alleBefehleDa() {
-        assertEquals(14, FsmTrainer.befehle().stream().filter(b -> b.gruppe().equals("standard")).count());
-        assertEquals(NewInstructionFsm.CATALOG.size(), FsmTrainer.befehle().stream().filter(b -> b.gruppe().equals("neu")).count());
+        assertEquals(14, FsmKatalog.befehle().stream().filter(b -> b.gruppe() == FsmBefehl.Gruppe.STANDARD).count());
+        assertEquals(NewInstructionFsm.CATALOG.size(), FsmKatalog.befehle().stream().filter(b -> b.gruppe() == FsmBefehl.Gruppe.NEU).count());
         assertEquals("rd ← Mem[rs1 + imm]; PC ← PC + 4 (schon in Fetch)", befehl("lw").wirkung());
         assertEquals("falls rs1 = rs2: PC ← PC + imm, sonst PC ← PC + 4", befehl("beq").wirkung());
         assertEquals("rd ← rs1 AND imm; PC ← PC + 4 (schon in Fetch)", befehl("andi").wirkung());
@@ -63,7 +68,7 @@ class FsmTrainerTest {
     /** Zahl der Zustaende wie im Steuerwerk der Vorlesung bzw. wie in mehrtakt-neu, und die Musterloesung ist richtig. */
     @Test
     void musterloesungenRichtig() {
-        for (Befehl b : FsmTrainer.befehle()) {
+        for (FsmBefehl b : FsmKatalog.befehle()) {
             List<List<String>> m = muster(b);
             assertEquals(m.size(), b.zustaende(), b.id());
             Bewertung r = FsmTrainer.pruefen(b, m);
@@ -75,12 +80,96 @@ class FsmTrainerTest {
     /** Die gefundene Loesung passt in 5 Felder je Zustand und ist richtig. */
     @Test
     void eineLoesungIstRichtig() {
-        for (Befehl b : FsmTrainer.befehle()) {
-            List<List<String>> l = FsmTrainer.eineLoesung(b);
+        for (FsmBefehl b : FsmKatalog.befehle()) {
+            List<List<String>> l = FsmSuche.eineLoesung(b);
             assertEquals(b.zustaende(), l.size(), b.id());
-            assertTrue(l.stream().allMatch(z -> z.size() <= FsmTrainer.FELDER), b.id() + " " + l);
+            assertTrue(l.stream().allMatch(z -> z.size() <= FsmSignale.FELDER), b.id() + " " + l);
             assertTrue(FsmTrainer.pruefen(b, l).richtig(), b.id() + " " + l);
         }
+    }
+
+    /** Mehr Zustaende als noetig: richtig, mit Hinweis. */
+    @Test
+    void mehrZustaendeAlsNoetig() {
+        Bewertung r = FsmTrainer.pruefen(befehl("lw"), List.of(State.S2.signals, State.S3.signals, State.S4.signals, List.of()));
+        assertTrue(r.richtig(), r.toString());
+        assertEquals("Richtig – es geht aber auch mit 3 Zuständen nach Decode. Im Testat ist die kürzeste Folge gefragt.", r.hinweis());
+        // umweg: erst rechnen, dann lesen ueber zwei Zustaende
+        Bewertung umweg = FsmTrainer.pruefen(befehl("addi"), List.of(State.S8.signals, List.of("ALUSrcA = 10", "ALUSrcB = 01",
+                "ALUOp = 10"), State.S7.signals));
+        assertTrue(umweg.richtig(), umweg.toString());
+        assertNull(FsmTrainer.pruefen(befehl("addi"), List.of(State.S8.signals, State.S7.signals)).hinweis());
+    }
+
+    /** Zu wenige Zustaende: bis hierher richtig, es fehlt etwas. */
+    @Test
+    void zuWenigeZustaende() {
+        Bewertung r = FsmTrainer.pruefen(befehl("lw"), List.of(State.S2.signals, State.S3.signals));
+        assertFalse(r.richtig());
+        assertEquals(2, r.fehler().zustand());
+        assertTrue(r.fehler().text().startsWith("Bis hierher passt alles, aber nach Z2 ist die Wirkung von lw noch nicht vollständig."),
+                r.fehler().text());
+        assertEquals(List.of("rd wird nicht geschrieben (gewünscht: rd ← Mem[rs1 + imm])."), r.folge());
+        // nicht mehr zu retten: das ist ein Fehler in Z1, auch mit weiteren Zustaenden
+        Bewertung kaputt = FsmTrainer.pruefen(befehl("jal"), List.of(List.of("ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 00",
+                "ResultSrc = 00", "RegWrite")));
+        assertEquals(0, kaputt.fehler().zustand());
+        assertTrue(kaputt.fehler().text().contains("rd erhält PC + imm statt PC + 4"), kaputt.fehler().text());
+    }
+
+    @Test
+    void eigenerBefehl() {
+        FsmBefehl lw = FsmKatalog.eigenerBefehl("m_rs1imm", "pc4", "-");
+        assertEquals("neu rd, imm(rs1)", lw.syntax());
+        assertEquals("I-Typ", lw.format());
+        assertEquals(3, lw.zustaende());
+        assertEquals("rd ← Mem[rs1 + imm]; PC ← PC + 4 (schon in Fetch)", lw.wirkung());
+        assertTrue(FsmTrainer.pruefen(lw, List.of(State.S2.signals, State.S3.signals, State.S4.signals)).richtig());
+        Bewertung falsch = FsmTrainer.pruefen(lw, List.of(State.S2.signals, State.S3.signals, State.S7.signals));
+        assertTrue(falsch.fehler().text().contains("rd erhält unbestimmt (?) statt Mem[rs1 + imm]"), falsch.fehler().text());
+        assertSame(lw, FsmKatalog.befehlOderFehler("eigen:m_rs1imm,pc4,-"));
+
+        FsmBefehl jalm = FsmKatalog.eigenerBefehl("pc4", "m_rs1imm", "-");
+        assertEquals(befehl("jalm").zustaende(), jalm.zustaende());
+        assertEquals("neu rd, imm(rs1)", jalm.syntax());
+        FsmBefehl beqm = FsmKatalog.eigenerBefehl("-", "beq", "rs1imm");
+        assertEquals("B-Typ", beqm.format());
+        assertEquals("neu rs1, rs2, label", beqm.syntax());
+        FsmBefehl swpc = FsmKatalog.eigenerBefehl("-", "pc4", "pcimm");
+        assertEquals("S-Typ", swpc.format());
+        assertEquals("neu rs2, imm", swpc.syntax());
+        assertEquals("R-Typ", FsmKatalog.eigenerBefehl("-", "rs1rs2", "-").format());
+
+        assertEquals("Ein bedingter Sprung hat das B-Format – darin gibt es kein rd.",
+                assertThrows(IllegalArgumentException.class, () -> FsmKatalog.eigenerBefehl("pc4", "beq", "-")).getMessage());
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> FsmKatalog.eigenerBefehl("rs1imm", "pc4", "rs1imm"))
+                .getMessage().startsWith("Kein RISC-V-Format hat rd, rs2 und ein Immediate"));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> FsmKatalog.eigenerBefehl("-", "beq", "pcimm"))
+                .getMessage().startsWith("Diese Kombination bräuchte in einem Zustand mehr als 5 Steuersignale"));
+        assertEquals("Wählen Sie mindestens eine Wirkung (rd, PC oder Speicher).",
+                assertThrows(IllegalArgumentException.class, () -> FsmKatalog.eigenerBefehl("-", "pc4", "-")).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> FsmKatalog.befehlOderFehler("eigen:x,pc4,-"));
+        assertThrows(IllegalArgumentException.class, () -> FsmKatalog.befehlOderFehler("gibtsnicht"));
+        // Meldungen sprechen von "der Befehl", nicht von der Kennung
+        Bewertung rw = FsmTrainer.pruefen(swpc, List.of(List.of("ResultSrc = 00", "AdrSrc = 1", "MemWrite"), List.of("RegWrite")));
+        assertFalse(rw.fehler().text().contains("eigen:"), rw.fehler().text());
+    }
+
+    /** Alle umsetzbaren eigenen Befehle (fuer die Gegenprobe). */
+    private static List<FsmBefehl> eigene() {
+        List<FsmBefehl> out = new ArrayList<>();
+        for (FsmKatalog.Baustein rd : FsmKatalog.rdBausteine()) {
+            for (FsmKatalog.Baustein pc : FsmKatalog.pcBausteine()) {
+                for (FsmKatalog.Baustein m : FsmKatalog.memBausteine()) {
+                    try {
+                        out.add(FsmKatalog.eigenerBefehl(rd.id(), pc.id(), m.id()));
+                    } catch (IllegalArgumentException e) {
+                        // kein Format oder nichts gewaehlt
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     @Test
@@ -168,15 +257,20 @@ class FsmTrainerTest {
         Bewertung r = FsmTrainer.pruefen(befehl("add"), List.of(
                 List.of("ALUSrc = 10", "ALUSrcA = 11", "AdrSrc", "ALUOp=10", "aluop = 01"), List.of("RegWrite = 2")));
         assertFalse(r.richtig());
-        List<String> texte = r.eingabefehler().stream().map(FsmTrainer.Eingabefehler::text).toList();
+        List<String> texte = r.eingabefehler().stream().map(FsmSignale.Eingabefehler::text).toList();
         assertEquals(5, texte.size(), texte.toString());
         assertTrue(texte.get(0).startsWith("Unbekanntes Signal „ALUSrc“"), texte.toString());
         assertEquals("ALUSrcA = 11 gibt es im Datenpfad nicht.", texte.get(1));
         assertEquals("AdrSrc braucht einen Wert, z. B. „AdrSrc = 1“.", texte.get(2));
         assertEquals("ALUOp steht mit zwei verschiedenen Werten im Zustand.", texte.get(3));
         assertEquals(1, r.eingabefehler().get(4).zustand());
-        Bewertung anzahl = FsmTrainer.pruefen(befehl("add"), List.of(List.of()));
-        assertTrue(anzahl.eingabefehler().get(0).text().contains("2 Zustände"), anzahl.eingabefehler().toString());
+        Bewertung keiner = FsmTrainer.pruefen(befehl("add"), List.of());
+        assertEquals("Nach Decode sind 1 bis 6 Zustände möglich, nicht 0.", keiner.eingabefehler().get(0).text());
+        List<List<String>> sieben = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            sieben.add(List.of());
+        }
+        assertEquals(1, FsmTrainer.pruefen(befehl("add"), sieben).eingabefehler().size());
         // Gross-/Kleinschreibung und Leerzeichen egal
         assertTrue(FsmTrainer.pruefen(befehl("add"), List.of(List.of("alusrca=10", " ALUSRCB = 00 ", "aluop = 10"),
                 List.of("resultsrc=00", "regwrite=1", "", "MemWrite = 0"))).richtig());
@@ -197,8 +291,15 @@ class FsmTrainerTest {
     void gegenprobeMitZahlen() {
         Random r = new Random(4711);
         int geprueft = 0, richtig = 0;
-        for (Befehl b : FsmTrainer.befehle()) {
-            for (int v = 0; v < 400; v++) {
+        List<FsmBefehl> alle = new ArrayList<>(FsmKatalog.befehle());
+        List<FsmBefehl> eigene = eigene();
+        assertEquals(61, eigene.size());
+        for (FsmBefehl b : eigene) {
+            assertTrue(FsmSuche.eineLoesung(b).stream().allMatch(z -> z.size() <= FsmSignale.FELDER), b.id());
+        }
+        alle.addAll(eigene);
+        for (FsmBefehl b : alle) {
+            for (int v = 0; v < (b.gruppe() == FsmBefehl.Gruppe.EIGEN ? 120 : 400); v++) {
                 List<List<String>> felder = new ArrayList<>();
                 for (List<String> z : muster(b)) {
                     felder.add(new ArrayList<>(z));
@@ -206,6 +307,17 @@ class FsmTrainerTest {
                 int aenderungen = v == 0 ? 0 : 1 + r.nextInt(2);
                 for (int a = 0; a < aenderungen; a++) {
                     veraendern(felder.get(r.nextInt(felder.size())), r);
+                }
+                // Zahl der Zustaende veraendern: letzten weglassen oder einen (leer/zufaellig) anhaengen
+                int z = v == 0 ? 0 : r.nextInt(5);
+                if (z == 1 && felder.size() > 1) {
+                    felder.remove(felder.size() - 1);
+                } else if (z == 2 && felder.size() < 6) {
+                    List<String> neu = new ArrayList<>();
+                    if (r.nextBoolean()) {
+                        veraendern(neu, r);
+                    }
+                    felder.add(neu);
                 }
                 Bewertung bew = FsmTrainer.pruefen(b, felder);
                 assertTrue(bew.eingabefehler().isEmpty(), bew.eingabefehler().toString());
@@ -232,8 +344,8 @@ class FsmTrainerTest {
                 richtig += bew.richtig() ? 1 : 0;
             }
         }
-        assertTrue(richtig > FsmTrainer.befehle().size(), "auch veraenderte Loesungen koennen richtig sein: " + richtig);
-        assertTrue(geprueft > 10_000);
+        assertTrue(richtig > FsmKatalog.befehle().size(), "auch veraenderte Loesungen koennen richtig sein: " + richtig);
+        assertTrue(geprueft > 15_000, "geprueft: " + geprueft);
     }
 
     private static void veraendern(List<String> z, Random r) {
@@ -251,14 +363,20 @@ class FsmTrainerTest {
         }
         String name = neu.split(" ")[0];
         z.removeIf(s -> s.split(" ")[0].equals(name));
-        if (z.size() < FsmTrainer.FELDER) {
+        if (z.size() < FsmSignale.FELDER) {
             z.add(neu);
         }
     }
 
     /** Faelle, in denen nur eine Regel der Vorlesung verletzt ist, die Zahlen aber trotzdem stimmen koennen. */
-    private static boolean regelSache(Befehl b, List<List<String>> felder) {
+    private static boolean regelSache(FsmBefehl b, List<List<String>> felder) {
+        boolean geschrieben = false;
         for (List<String> z : felder) {
+            // nach einem Schreibzugriff gelesen: symbolisch unbestimmt (Adressen koennten gleich sein), konkret fast nie gleich
+            if (geschrieben && z.contains("AdrSrc = 1")) {
+                return true;
+            }
+            geschrieben |= z.contains("MemWrite");
             boolean res10 = z.contains("ResultSrc = 10");
             if ((res10 && (z.contains("RegWrite") || z.contains("AdrSrc = 1"))) || (z.contains("RegWrite") && !b.hatRd())) {
                 return true;
@@ -274,7 +392,7 @@ class FsmTrainerTest {
     }
 
     /** Konkreter Lauf mit Zufallszahlen; stimmt die Wirkung? Nicht angegebene Signale = zufaellig. */
-    private static boolean konkret(Befehl b, List<List<String>> felder, long seed) {
+    private static boolean konkret(FsmBefehl b, List<List<String>> felder, long seed) {
         Random r = new Random(seed * 7919 + b.id().hashCode());
         int pc = 4 * r.nextInt(1 << 16), rs1 = r.nextInt(), rs2 = r.nextInt();
         int imm = b.hatImm() ? r.nextInt(4096) - 2048 : r.nextInt();
@@ -353,7 +471,7 @@ class FsmTrainerTest {
             wd = neuWd;
         }
         Map<String, Integer> atome = Map.of("pc", pc, "rs1", rs1, "rs2", rs2, "imm", imm, "4", 4);
-        FsmTrainer.Ziel ziel = b.ziel();
+        FsmBefehl.Ziel ziel = b.ziel();
         Integer rdSoll = ziel.rd() == null ? null : wert(ziel.rd(), atome, anfang);
         int pcSoll = ziel.pc() == null ? pc + 4 : wert(ziel.pc(), atome, anfang);
         Map<Integer, Integer> memSoll = ziel.memAdr() == null ? Map.of()
@@ -361,7 +479,7 @@ class FsmTrainerTest {
         return java.util.Objects.equals(rdSoll, rd) && pcSoll == pcReg && memSoll.equals(geschrieben);
     }
 
-    private static FsmTrainer.Ziel ziel(Befehl b) {
+    private static FsmBefehl.Ziel ziel(FsmBefehl b) {
         return b.ziel();
     }
 

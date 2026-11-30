@@ -20,8 +20,8 @@
       <h1>Automat üben</h1>
       <p class="einleitung">
         Steuerwerk des Mehrtakt-Prozessors (Harris &amp; Harris): Fetch und Decode sind gegeben, die
-        weiteren Zustände füllen Sie mit Steuersignalen. Beim Prüfen sehen Sie, in welchem Zustand der
-        erste Fehler liegt und was er am Ende bewirkt.
+        weiteren Zustände legen Sie selbst an und füllen sie mit Steuersignalen. Beim Prüfen sehen Sie, in
+        welchem Zustand der erste Fehler liegt und was er am Ende bewirkt.
       </p>
     </header>
 
@@ -34,6 +34,14 @@
           </select>
           <button type="button" class="leise" id="zufall" disabled>Zufälliger neuer Befehl</button>
         </div>
+        <div id="eigen" class="eigen" hidden>
+          <p class="eigen-hilfe">Wie in Testat 3: ein neuer Befehl aus bekannten Bausteinen. Das Format ergibt sich
+            aus den benutzten Feldern.</p>
+          <label>rd ← <select id="eigen-rd"></select></label>
+          <label>PC ← <select id="eigen-pc"></select></label>
+          <label>Speicher: <select id="eigen-mem"></select></label>
+        </div>
+        <p id="eigen-fehler" class="eigen-fehler" role="alert" hidden></p>
         <div id="befehl-info" class="befehl-info" hidden>
           <p class="b-syntax"><code id="b-syntax"></code> <span id="b-format" class="b-format"></span></p>
           <p class="b-wirkung"><span class="b-label">Wirkung:</span> <span id="b-wirkung"></span></p>
@@ -43,6 +51,10 @@
       <section class="automat" aria-labelledby="automat-titel">
         <h2 id="automat-titel" class="sr">Zustände</h2>
         <ol id="zustaende" class="zustaende"></ol>
+        <div class="zustand-knoepfe">
+          <button type="button" class="leise" id="dazu" disabled>+ Zustand hinzufügen</button>
+          <button type="button" class="leise" id="weg" disabled>Letzten Zustand entfernen</button>
+        </div>
         <datalist id="signale"></datalist>
       </section>
 
@@ -59,6 +71,7 @@
         <span id="ergebnis-info" class="bericht-info"></span>
       </div>
       <div class="fsm-ergebnis">
+        <p id="ergebnis-hinweis" class="fsm-hinweis" hidden></p>
         <p id="ergebnis-fehler" class="fsm-fehlertext" hidden></p>
         <ul id="ergebnis-hinweise" class="fsm-hinweise" hidden></ul>
         <div id="ergebnis-folge" hidden>
@@ -75,15 +88,18 @@
           <code>AdrSrc = 1</code>; Schreibsignale einfach mit Namen: <code>RegWrite</code>, <code>MemWrite</code>,
           <code>PCUpdate</code>, <code>Branch</code>. Nicht genannte Schreibsignale sind 0, nicht genannte
           Multiplexer beliebig.</li>
-        <li>Die Zahl der Zustände ist die kleinste, mit der der Befehl auskommt (für die Befehle der Vorlesung wie
-          im Steuerwerk S0–S10). Nach dem letzten Zustand geht es zurück zu S0.</li>
+        <li>Zustände nach Decode legen Sie selbst an (1 bis 6). Nach dem letzten Zustand geht es zurück zu S0.
+          Mehr Zustände als nötig zählen als richtig, mit Hinweis – im Testat ist die kürzeste Folge gefragt.
+          Fehlen nur noch Zustände, steht das beim Prüfen dabei.</li>
         <li><strong>PC</strong> in der Wirkung ist die Adresse des Befehls (OldPC); im PC-Register steht nach Fetch
           schon PC + 4. <strong>?</strong> heißt unbestimmt, z.&nbsp;B. weil ein Signal fehlt oder es das Feld im
           Befehlsformat nicht gibt.</li>
         <li>Regeln wie in der Vorlesung: Die Register ALUOut, Data, A und WriteData übernehmen in jedem Takt einen
           neuen Wert; ALUResult darf im selben Takt nur in den PC, nicht ins Registerfeld und nicht als
           Speicheradresse.</li>
-        <li>„Neue Befehle“ sind ausgedachte Befehle wie in Testat 3 (aus bekannten Bausteinen zusammengesetzt).</li>
+        <li>„Neue Befehle“ sind ausgedachte Befehle wie in Testat 3 (aus bekannten Bausteinen zusammengesetzt).
+          Unter „Eigener Befehl“ stellen Sie selbst einen zusammen: was in rd landet, wohin der PC springt und
+          was in den Speicher geschrieben wird.</li>
       </ul>
     </section>
   </main>

@@ -1,7 +1,7 @@
 // Kern: ruft den mit TeaVM nach JavaScript uebersetzten Java-Code auf
 // (generator.js = de.ro.testat.web.WebApi): Uebungsblaetter als ZIP, den Probelauf und den Automaten-Trainer.
 // Wird im Web Worker benutzt, notfalls auch direkt auf der Seite.
-import { katalog, setzeRessource, erzeugen, ausfuehren, fsmKatalog, fsmPruefen } from "./generator.js";
+import { katalog, setzeRessource, erzeugen, ausfuehren, fsmKatalog, fsmBefehl, fsmPruefen } from "./generator.js";
 import { zipErstellen } from "./zip.js";
 
 let bereit = null;
@@ -74,13 +74,18 @@ function antwort(text) {
 
 /**
  * Eine Anfrage von der Seite: "katalog", "erzeugen", "ausfuehren" (Probelauf),
- * "fsmKatalog" oder "fsmPruefen" ({befehl, zustaende: [[feld, ...], ...]}, Automat ueben).
+ * "fsmKatalog", "fsmBefehl" ({id}) oder "fsmPruefen" ({befehl, zustaende: [[feld, ...], ...]}, Automat ueben).
  */
 export async function bearbeiten(typ, auftrag) {
   if (typ === "katalog") return { ok: true, katalog: await katalogLaden() };
   if (typ === "erzeugen") return zipErzeugen(auftrag);
   if (typ === "ausfuehren") return probelauf(auftrag);
   if (typ === "fsmKatalog") return antwort(fsmKatalog());
+  if (typ === "fsmBefehl") {
+    // verschachtelt: ein Feld "id" auf oberster Ebene wuerde die Anfrage-id des Workers ueberschreiben
+    const r = antwort(fsmBefehl(auftrag.id ?? ""));
+    return r.ok ? { ok: true, befehl: r } : r;
+  }
   if (typ === "fsmPruefen") {
     // Felder enthalten weder Tabulator noch Zeilenumbruch (einzeilige Eingabefelder)
     const eingabe = auftrag.zustaende.map((z) => z.map((f) => String(f).replace(/[\t\n\r]/g, " ")).join("\t")).join("\n");

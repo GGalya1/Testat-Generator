@@ -59,7 +59,7 @@ for (const zeile of readFileSync(referenz, "utf8").split("\n")) {
   let aus;
   try {
     aus = f.fsm
-      ? (f.fsm === "katalog" ? gen.fsmKatalog() : gen.fsmPruefen(f.befehl, f.eingabe))
+      ? (f.fsm === "katalog" ? gen.fsmKatalog() : f.fsm === "befehl" ? gen.fsmBefehl(f.befehl) : gen.fsmPruefen(f.befehl, f.eingabe))
       : f.probelauf
         ? gen.ausfuehren(f.quelle, f.sprache, f.schritte, f.streng ?? "")
         : gen.erzeugen(f.vorlage, f.kette, "", f.seed);
@@ -68,7 +68,7 @@ for (const zeile of readFileSync(referenz, "utf8").split("\n")) {
   }
   const name = f.fsm ? "automat" : f.probelauf ? "probelauf" : f.vorlage || f.kette;
   const fall = f.fsm
-    ? (f.fsm === "katalog" ? "Katalog" : `${f.befehl}: ${JSON.stringify(f.eingabe)}`)
+    ? (f.fsm === "katalog" ? "Katalog" : f.fsm === "befehl" ? `Befehl ${f.befehl}` : `${f.befehl}: ${JSON.stringify(f.eingabe)}`)
     : f.probelauf
       ? `${f.probelauf} (Sprache ${f.sprache || "erkannt"}${f.schritte ? ", Schritte" : ""}${f.streng ? ", streng" : ""})`
       : `Seed ${f.seed}`;

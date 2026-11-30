@@ -459,3 +459,22 @@ textarea {
 .fsm-hinweise, .fsm-folge { margin: 0.5rem 0 0; padding-left: 1.2rem; }
 .fsm-hinweise li + li, .fsm-folge li + li { margin-top: 0.25rem; }
 .fsm-ergebnis h3 { margin-top: 0.9rem; font-size: 0.95rem; }
+
+.eigen {
+  margin-top: 0.9rem;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  background: #fff;
+}
+.eigen label { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.5rem; font-family: var(--mono); font-weight: 600; }
+.eigen select { width: 100%; font-family: var(--mono); font-size: 0.9rem; }
+.eigen-hilfe { color: var(--grau); font-size: 0.9rem; }
+.eigen-fehler { margin-top: 0.6rem; color: var(--fehler); font-weight: 600; }
+.zustand-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1rem; margin-top: 0.8rem; }
+.zustand-knoepfe button:disabled { color: var(--grau); cursor: default; }
+.fsm-zurueck.fehlerhaft { border-color: var(--fehler); border-style: solid; color: var(--fehler); font-weight: 600; }
+.fsm-hinweis { color: #92400e; font-weight: 600; }
+.fsm-hinweis + .fsm-fehlertext { margin-top: 0.4rem; }

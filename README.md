@@ -134,7 +134,7 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`probelauf.html
   die aufgerufene Funktion liest `t0`–`t6` des Aufrufers. Aufruf = `jal`/`jalr` mit `rd = ra` (also auch `call`),
   Rücksprung = `jalr zero, 0(ra)`/`ret`; `tail` wird richtig behandelt. Jede Stelle wird nur einmal gemeldet.
   Anders als `runStreng` (Generator, siehe unten) werden keine Register überschrieben: Die Werte am Ende
-  sind dieselben wie ohne `--streng`. Umgesetzt in `RiscvMaschine.runMitKonvention`.
+  sind dieselben wie ohne `--streng`. Umgesetzt in `Aufrufkonvention` (aufgerufen von `RiscvMaschine.runMitKonvention`).
 - Beispiele: `beispiel/probelauf_beispiel.s`, `beispiel/probelauf_beispiel.c`.
 - Kontrolle: `ProbelaufTest` führt alle vom Generator erzeugten Assembler- und C-Programme
   (6 Formen × 400 Seeds) im Probelauf aus und vergleicht mit dem Interpreter des Generators.
@@ -166,17 +166,21 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   `zip.js` (ZIP ohne Bibliothek). Die LaTeX-Dateien aus `src/main/resources/latex` werden nach `target/site/latex` kopiert und von der Seite geladen.
 - Kontrolle: `WebReferenzTest` schreibt mit `-Pweb` die JVM-Ausgabe für feste Seeds (alle Vorlagen und
   Aufgabentypen), für die Probelauf-Beispiele in `src/test/resources/probelauf` und für „Automat üben“ (Katalog,
-  je Befehl eine Lösung und veränderte/fehlerhafte Eingaben), `web/test/smoke.mjs` lässt dieselben Fälle durch `generator.js` laufen und
+  alle eigenen Kombinationen, je Befehl eine Lösung, veränderte/fehlerhafte Eingaben, Zustände zu viel/zu wenig), `web/test/smoke.mjs` lässt dieselben Fälle durch `generator.js` laufen und
   vergleicht Zeichen für Zeichen.
 - Veröffentlichung: `.github/workflows/webseite.yml` baut bei jedem Push auf `main`, vergleicht und
   stellt `target/site` auf GitHub Pages (einmalig: Settings → Pages → Source: „GitHub Actions“).
   Weicht das JavaScript von der JVM ab, wird nichts veröffentlicht.
 - **Automat üben** (`automat.html`, `exercise.cpu.FsmTrainer`): Befehl wählen (Vorlesung: lw, sw, R-Typ,
-  I-Typ, beq, jal; neu: Katalog von `mehrtakt-neu`, auch zufällig), S0/S1 sind gegeben, die übrigen Zustände
-  sind gezeichnet und haben je 5 Felder für Signale. Prüfen nennt den ersten Zustand, ab dem die Wirkung
-  nicht mehr erreichbar ist oder eine Regel verletzt wird, Hinweise (welches Signal was auswählt, z. B.
-  „Das Immediate (imm) aus dem Befehl wird nicht verwendet.“) und die Folge am Ende. Anders als der
-  Probelauf bewertet diese Seite – sie ist zum Üben gedacht. Details unter „Prozessor“.
+  I-Typ, beq, jal; neu: Katalog von `mehrtakt-neu`, auch zufällig; oder ein **eigener Befehl** aus Bausteinen:
+  was in rd landet, wohin der PC springt, was in den Speicher kommt – das Format ergibt sich daraus, Kombinationen
+  ohne passendes Format werden mit Begründung abgelehnt). S0/S1 sind gegeben, die übrigen Zustände legen
+  Studierende selbst an (1–6, je 5 Felder für Signale; nach dem letzten geht es zurück zu S0). Prüfen nennt den
+  ersten Zustand, ab dem die Wirkung nicht mehr erreichbar ist oder eine Regel verletzt wird, Hinweise (welches
+  Signal was auswählt, z. B. „Das Immediate (imm) aus dem Befehl wird nicht verwendet.“) und die Folge am Ende;
+  „Bis hierher passt alles, es fehlen Zustände“, wenn nur Zustände fehlen; mehr Zustände als nötig sind richtig,
+  mit Hinweis auf die kürzeste Folge. Anders als der Probelauf bewertet diese Seite – sie ist zum Üben gedacht.
+  Details unter „Prozessor“.
 - Im Browser gibt es keine Threads: Der C-Interpreter läuft dort direkt (`CInterpreter.setAusfuehrung`).
   Die Kommandozeile schaltet mit `GrosserStack.aktivieren()` auf den Thread mit 512 MB Stack um
   (nur für tiefe Rekursion im Probelauf nötig, der Generator kommt mit 256 KB aus).
@@ -351,17 +355,26 @@ Modell (bitte mit der Vorlesung abgleichen, Änderungen jeweils an einer Stelle)
   ≥ 2 Konflikten ohne Forwarding, ≥ 1 Load-Use-Stall und einer Umordnung ohne Stall.
   Zulässige Umordnung: keine RAW/WAR/WAW-Abhängigkeit umgedreht, `sw` nicht über `lw`/`sw`.
 
-- **Automat üben** (`FsmTrainer`, `FsmWert`; nur für die Webseite, die Aufgaben benutzen es nicht):
+- **Automat üben** (nur für die Webseite, die Aufgaben benutzen es nicht). Klassen: `FsmTrainer` (Prüfen, erste
+  Fehlerstelle), `FsmKatalog` (Befehle der Vorlesung, Katalog von mehrtakt-neu, eigene Befehle aus Bausteinen),
+  `FsmBefehl` (Format, Wirkung), `FsmSignale` (Eingabe lesen), `FsmDatenpfad` (ein Takt, symbolisch), `FsmSuche`
+  (noch erreichbar? kleinste Zahl, eine Lösung), `FsmRueckmeldung` (Hinweise, Folge), `FsmWert` (symbolische Werte);
+  JSON für die Seite: `web.AutomatJson`.
   eigenes symbolisches Modell des Mehrtakt-Datenpfads mit **allen** Signalen der Vorlesung (AdrSrc,
   IRWrite, ALUSrcA/B, ALUOp mit ALU-Decoder für funct3/funct7, ResultSrc, PCUpdate, Branch mit Zero,
   RegWrite, MemWrite) und den Befehlsformaten (im I-Typ ist WriteData ein beliebiges Register, im
   S-/B-Typ gibt es kein rd). Regeln wie in `Datapath`, Verstöße werden gemeldet statt verworfen.
-  Zahl der Zustände = kleinste, mit der die Wirkung erreichbar ist. Erster Fehler = erster Zustand, der
-  eine Regel verletzt, etwas Falsches schreibt oder nach dem die Wirkung in den übrigen Zuständen nicht
-  mehr erreichbar ist (Suche wie in `Datapath`); Hinweise aus dem Vergleich mit dem ähnlichsten
-  passenden Zustand. Kontrolle (`FsmTrainerTest`): Zustandszahl = Vorlesung (S0–S10) bzw.
-  `mehrtakt-neu`, deren Lösungen gelten als richtig, und über 10 000 veränderte Lösungen werden mit
-  einer unabhängigen Simulation mit Zahlen gegengeprüft. Neuer Befehl im Katalog von
+  Studierende wählen die Zahl der Zustände selbst (1–6). Erster Fehler = erster Zustand, der eine Regel
+  verletzt, etwas Falsches schreibt oder nach dem die Wirkung nicht mehr erreichbar ist (Suche wie in `Datapath`,
+  bis 6 Zustände); gibt es einen solchen, wird die Ursache auf dem kürzesten Weg gesucht (insgesamt
+  max(eigene Zahl, kleinste Zahl) Zustände), damit z. B. ein vergessenes imm in Z1 gemeldet wird und nicht erst das
+  Schreiben in Z2. Ohne Fehler, aber unvollständig: „es fehlen Zustände“. Hinweise aus dem Vergleich mit dem
+  ähnlichsten passenden Zustand. Speicher: Data übernimmt den alten Inhalt; was nach einem Schreibzugriff gelesen
+  wird, ist unbestimmt (Adressen könnten gleich sein). Eigene Befehle: Bausteine in `FsmKatalog.rdBausteine`/`pcBausteine`/
+  `memBausteine`; abgelehnt, wenn kein Format passt (rd + rs2 + imm; bedingter Sprung mit rd) oder ein Zustand mehr
+  als 5 Signale bräuchte. Kontrolle (`FsmTrainerTest`): Zustandszahl = Vorlesung (S0–S10) bzw.
+  `mehrtakt-neu`, deren Lösungen gelten als richtig, und über 15 000 veränderte Lösungen (auch eigene Befehle,
+  auch mit Zuständen zu viel oder zu wenig) werden mit einer unabhängigen Simulation mit Zahlen gegengeprüft. Neuer Befehl im Katalog von
   `NewInstructionFsm` erscheint automatisch auch hier.
 
 Selbstkontrolle (`CpuTest`): Pipeline-Takte gegen eine taktgenaue Simulation mit

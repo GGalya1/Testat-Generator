@@ -143,4 +143,25 @@ class WebApiTest {
         assertEquals("00000000000000ff", WebApi.hex16(255));
         assertEquals("\"a\\\"b\\\\c\\nd\\u0001\"", WebApi.json("a\"b\\c\nd\u0001"));
     }
+
+    @Test
+    void automatUeben() {
+        String k = WebApi.fsmKatalog();
+        assertTrue(k.startsWith("{\"ok\":true,\"felder\":5,\"maxZustaende\":6,"), k);
+        assertTrue(k.contains("{\"id\":\"lw\",\"gruppe\":\"standard\",\"syntax\":\"lw rd, imm(rs1)\""), k);
+        assertTrue(k.contains("\"eigen\":{\"rd\":[{\"id\":\"-\",\"text\":\"nichts\"}"), k);
+        assertEquals("{\"ok\":true,\"id\":\"eigen:pc4,m_rs1imm,-\",\"gruppe\":\"eigen\",\"syntax\":\"neu rd, imm(rs1)\","
+                + "\"format\":\"I-Typ\",\"wirkung\":\"rd ← PC + 4; PC ← Mem[rs1 + imm]\"}", WebApi.fsmBefehl("eigen:pc4,m_rs1imm,-"));
+        assertEquals("{\"ok\":false,\"fehler\":\"Ein bedingter Sprung hat das B-Format – darin gibt es kein rd.\"}",
+                WebApi.fsmBefehl("eigen:pc4,beq,-"));
+        String richtig = WebApi.fsmPruefen("addi", "ALUSrcA = 10\tALUSrcB = 01\tALUOp = 10\nResultSrc = 00\tRegWrite");
+        assertTrue(richtig.startsWith("{\"ok\":true,\"richtig\":true,\"hinweis\":null,"), richtig);
+        String fehlt = WebApi.fsmPruefen("addi", "ALUSrcA = 10\tALUSrcB = 01\tALUOp = 10");
+        assertTrue(fehlt.contains("\"fehler\":{\"zustand\":1,\"text\":\"Bis hierher passt alles"), fehlt);
+        assertTrue(WebApi.fsmPruefen("gibtsnicht", "").startsWith("{\"ok\":false,\"fehler\":\"Unbekannter Befehl"));
+        // leere Zustaende am Anfang und am Ende bleiben erhalten (nicht getrimmt)
+        String mitLeeren = WebApi.fsmPruefen("addi", "\t\t\t\t\nALUSrcA = 10\tALUSrcB = 01\tALUOp = 10\nResultSrc = 00\tRegWrite\n\t\t\t\t");
+        assertTrue(mitLeeren.contains("\"ablauf\":[[\"keine Wirkung\"],[\"ALUOut ← rs1 + imm\"],[\"rd ← rs1 + imm\"],[\"keine Wirkung\"]]"), mitLeeren);
+        assertTrue(mitLeeren.contains("\"hinweis\":\"Richtig – es geht aber auch mit 2 Zuständen"), mitLeeren);
+    }
 }

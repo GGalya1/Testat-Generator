@@ -4,7 +4,7 @@
 
 /**
  * Startet den Worker und liefert eine Funktion (typ, auftrag) => Promise<Antwort>.
- * typ: "katalog", "erzeugen", "ausfuehren", "fsmKatalog" oder "fsmPruefen" (siehe generator-kern.js, bearbeiten).
+ * typ: "katalog", "erzeugen", "ausfuehren", "fsmKatalog", "fsmBefehl" oder "fsmPruefen" (siehe generator-kern.js, bearbeiten).
  */
 export function generatorStarten() {
   let direkt = null;
