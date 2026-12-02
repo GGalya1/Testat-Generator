@@ -17,13 +17,12 @@
       <a href="./">Übungsblätter</a>
       <a href="probelauf.html" aria-current="page">Code ausprobieren</a>
       <a href="automat.html">Automat üben</a>
-      <button type="button" id="thema" class="thema-knopf" aria-label="Dunkles Design" title="Hell/Dunkel">☾</button>
+      <button type="button" id="thema" class="thema-knopf" aria-label="Dunkles Design" title="Hell/Dunkel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
     </nav>
     <header class="kopf">
       <h1>Code ausprobieren</h1>
       <p class="einleitung">
-        Eigenen RISC-V-Assembler oder C-Code ausführen: Sie sehen Fehler und die Werte am Ende.
-        Ob die Lösung stimmt, wird nicht geprüft – das entscheiden die Tutor:innen.
+        RISC-V-Assembler oder C ausführen und Fehler finden. Ob die Lösung stimmt, wird nicht geprüft.
       </p>
     </header>
 
@@ -32,7 +31,7 @@
         <h2>C: das geht</h2>
         <ul>
           <li><code>int</code>-Variablen und <code>int</code>-Arrays</li>
-          <li>Funktionen, auch rekursiv; Code ohne <code>main</code> wie im Testat</li>
+          <li>Funktionen, auch rekursiv; Code ohne <code>main</code></li>
           <li><code>if</code>/<code>else</code>, <code>while</code>, <code>do</code>, <code>for</code>,
             <code>break</code>, <code>continue</code></li>
           <li><code>printf</code>, <code>putchar</code>, <code>puts</code>, <code>#define N 10</code></li>
@@ -40,6 +39,7 @@
       </section>
       <section class="info rot">
         <h2>C: das geht nicht</h2>
+        <p>Alles, was nicht unter „das geht“ steht. Häufig:</p>
         <ul>
           <li>Zeiger (<code>*p</code>, <code>&amp;x</code>), <code>struct</code></li>
           <li><code>char</code>, <code>float</code>, <code>double</code>, <code>long</code>, Strings als Variablen</li>
@@ -50,11 +50,9 @@
       <section class="info">
         <h2>Assembler</h2>
         <ul>
-          <li>RV32I + M, Pseudobefehle (<code>li</code>, <code>la</code>, <code>mv</code>, <code>j</code>,
+          <li>RV32I + M</li>
+          <li>Pseudobefehle (<code>li</code>, <code>la</code>, <code>mv</code>, <code>j</code>,
             <code>call</code>, <code>ret</code> …)</li>
-          <li><code>.data</code>: <code>.word</code>, <code>.half</code>, <code>.byte</code>, <code>.asciz</code>,
-            <code>.space</code></li>
-          <li><code>ecall</code> 1, 4, 10, 11, 34, 35, 36; Start wie in RARS</li>
         </ul>
       </section>
     </div>
@@ -81,16 +79,16 @@
         <textarea id="code" rows="16" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"
                   maxlength="50000" aria-describedby="code-hilfe"
                   placeholder="z. B.&#10;    addi t0, zero, 5&#10;    addi t1, t0, 1"></textarea>
-        <p id="code-hilfe" class="code-hilfe">Tab rückt ein. Zum Verlassen des Felds erst Esc, dann Tab.</p>
+        <p id="code-hilfe" class="code-hilfe">Tab rückt ein; Esc, dann Tab verlässt das Feld.</p>
       </div>
 
       <label class="option nur-asm">
         <input type="checkbox" id="schritte">
-        Jeden ausgeführten Befehl zeigen (nur Assembler)
+        Jeden Befehl zeigen (nur Assembler)
       </label>
       <label class="option nur-asm">
         <input type="checkbox" id="streng">
-        <span>Strenger Modus: Aufrufkonvention prüfen (nur Assembler, <a href="#umfang-titel">was genau?</a>)</span>
+        <span>Strenger Modus: Aufrufkonvention prüfen (nur Assembler, <a href="#umfang-titel">mehr</a>)</span>
       </label>
 
       <div class="abschluss">
@@ -111,12 +109,11 @@
     <section class="anleitung" aria-labelledby="umfang-titel">
       <h2 id="umfang-titel">Gut zu wissen</h2>
       <ul>
-        <li><strong>Strenger Modus</strong> (nur Assembler): meldet Verstöße gegen die Aufrufkonvention mit
-          Zeile – <code>sp</code>, <code>ra</code> und <code>s0</code>–<code>s11</code> müssen nach dem Rücksprung
-          erhalten sein, <code>t0</code>–<code>t6</code> und <code>a1</code>–<code>a7</code> gelten nach einem
-          Aufruf als überschrieben. Die Werte am Ende sind dieselben wie ohne strengen Modus.</li>
+        <li><strong>Strenger Modus:</strong> <code>sp</code>, <code>ra</code>, <code>s0</code>–<code>s11</code>
+          müssen nach dem Rücksprung erhalten sein; <code>t0</code>–<code>t6</code>, <code>a1</code>–<code>a7</code>
+          gelten nach einem Aufruf als überschrieben.</li>
         <li>Start wie in RARS: <code>sp = 0x7FFFEFFC</code>, <code>gp = 0x10008000</code>.</li>
-        <li>Im Browser höchstens 500 Funktionsaufrufe ineinander (Kommandozeile: 2000).</li>
+        <li>Höchstens 500 Funktionsaufrufe ineinander.</li>
       </ul>
     </section>
   </main>

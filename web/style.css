@@ -61,7 +61,7 @@ body {
   font: 1rem/1.55 var(--sans);
 }
 
-/* Am Rechner breiter (Karten nebeneinander), Fliesstext bleibt durch max-width in ch lesbar schmal. */
+/* Am Rechner breit (Karten nebeneinander); Texte gehen ueber die volle Breite. */
 main {
   max-width: 76rem;
   margin: 0 auto;
@@ -69,7 +69,7 @@ main {
 }
 
 h1, h2, h3 { line-height: 1.2; margin: 0; }
-h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 750; letter-spacing: -0.02em; max-width: 30ch; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 750; letter-spacing: -0.02em; }
 h2 { font-size: 1.25rem; font-weight: 700; }
 h3 { font-size: 1rem; font-weight: 700; }
 p { margin: 0; }
@@ -118,13 +118,12 @@ a { color: var(--rs1); }
   border-radius: 999px;
   background: var(--flaeche);
   color: var(--grau);
-  font-size: 1.05rem;
-  line-height: 1;
 }
+.thema-knopf svg { width: 1.1rem; height: 1.1rem; display: block; }
 .thema-knopf:hover { color: var(--tinte); border-color: var(--rand-hover); }
 
 .kopf { margin-bottom: 1.6rem; }
-.einleitung { margin-top: 0.9rem; max-width: 60ch; color: var(--grau); font-size: 1.07rem; }
+.einleitung { margin-top: 0.9rem; color: var(--grau); font-size: 1.07rem; }
 
 /* ---------------------------------------------------------------- Infokaesten unter dem Kopf
    Das Wichtigste zum Ueberfliegen (Overleaf, was der Probelauf kann ...), farbig. Ab Tablet-Breite
@@ -149,6 +148,7 @@ a { color: var(--rs1); }
 .info.gelb { --farbe: var(--gelb); }
 .info.rot { --farbe: var(--fehler); }
 .info h2 { font-size: 1rem; margin-bottom: 0.45rem; color: var(--farbe); }
+.info p + ul { margin-top: 0.3rem; }
 .info ol, .info ul { margin: 0; padding-left: 1.2rem; }
 .info li + li { margin-top: 0.2rem; }
 .info p + p { margin-top: 0.4rem; }
@@ -184,7 +184,7 @@ legend { font-size: 1.25rem; font-weight: 700; padding: 0; margin-bottom: 0.75re
 
 .bereich { margin-top: 1.5rem; }
 
-.bereich-hinweis { margin-bottom: 0.9rem; color: var(--grau); max-width: 62ch; }
+.bereich-hinweis { margin-bottom: 0.9rem; color: var(--grau); }
 
 /* Eine Karte je Testat; die ganze Karte ist das Auswahlfeld.
    Vier Karten: am Rechner 4 nebeneinander, mittelbreit 2 x 2, auf dem Handy untereinander -
@@ -262,9 +262,6 @@ legend { font-size: 1.25rem; font-weight: 700; padding: 0; margin-bottom: 0.75re
 }
 .testat:has(input:focus-visible) { outline: 3px solid var(--rs1); outline-offset: 2px; }
 
-/* Eigene Auswahl: Zeilen nicht ueber die ganze breite Seite ziehen */
-#bereich-eigen { max-width: 56rem; }
-
 .titel-feld { display: grid; gap: 0.3rem; max-width: 24rem; margin-bottom: 1.25rem; font-weight: 600; }
 
 input[type="text"],
@@ -304,7 +301,7 @@ input[type="number"] { width: 5.5rem; }
 .a-param { flex: 1 1 10rem; display: flex; }
 .a-param input { width: 100%; font-family: var(--mono); font-size: 0.92rem; }
 .a-param input:disabled { background: var(--flaeche-2); color: var(--grau); }
-.a-hilfe { margin-top: 0.4rem; font-size: 0.88rem; color: var(--grau); max-width: 62ch; }
+.a-hilfe { margin-top: 0.4rem; font-size: 0.88rem; color: var(--grau); }
 
 button {
   font: inherit;
@@ -371,7 +368,7 @@ button[type="submit"]:disabled { background: var(--knopf-aus); cursor: progress;
 .anleitung { margin-top: 3rem; }
 .anleitung h2 { margin-bottom: 0.6rem; }
 .anleitung ol,
-.anleitung ul { margin: 0; padding-left: 1.3rem; max-width: 62ch; }
+.anleitung ul { margin: 0; padding-left: 1.3rem; }
 .anleitung li + li { margin-top: 0.3rem; }
 
 /* ---------------------------------------------------------------- Probelauf */

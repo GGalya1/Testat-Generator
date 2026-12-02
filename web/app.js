@@ -216,9 +216,8 @@ async function erzeugenKlick(e) {
     liste.append(li);
   });
   $("#ergebnis-hinweis").textContent = seeds
-    ? "Mit diesem Seed entsteht immer genau dieses Blatt."
-    : `Jeder Klick auf „ZIP erzeugen“ würfelt neue Aufgaben aus. Zum Teilen: ${teilenText(auftrag)} wählen, `
-      + "„Seed eingeben“ und den Seed eintragen – dann entsteht dasselbe Blatt.";
+    ? "Mit diesem Seed entsteht immer dieses Blatt."
+    : `Zum Teilen: ${teilenText(auftrag)} und Seed weitergeben.`;
   $("#ergebnis-titel").textContent = r.blaetter.length === 1 ? "1 Blatt erzeugt" : `${r.blaetter.length} Blätter erzeugt`;
   $("#ergebnis").hidden = false;
   meldung(`Fertig in ${r.dauer} ms. Der Download startet automatisch.`);

@@ -17,13 +17,12 @@
       <a href="./" aria-current="page">Übungsblätter</a>
       <a href="probelauf.html">Code ausprobieren</a>
       <a href="automat.html">Automat üben</a>
-      <button type="button" id="thema" class="thema-knopf" aria-label="Dunkles Design" title="Hell/Dunkel">☾</button>
+      <button type="button" id="thema" class="thema-knopf" aria-label="Dunkles Design" title="Hell/Dunkel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
     </nav>
     <header class="kopf">
       <h1>Übungsblätter für Rechnerorganisation</h1>
       <p class="einleitung">
-        Aufgaben wie im Testat, jedes Mal neu ausgewürfelt, mit Lösungen –
-        als LaTeX-Projekt (ZIP) für Overleaf.
+        Aufgaben wie im Testat, jedes Mal neu ausgewürfelt, mit Lösungen.
       </p>
     </header>
 
@@ -31,20 +30,18 @@
       <section class="info">
         <h2>In Overleaf öffnen</h2>
         <ol>
-          <li>Testat wählen, <em>ZIP erzeugen</em>.</li>
-          <li>Overleaf: <em>New Project → Upload Project</em>, ZIP hochladen.</li>
-          <li><code>main.tex</code> enthält die Aufgaben.</li>
+          <li><em>ZIP erzeugen</em></li>
+          <li>Overleaf: <em>New Project → Upload Project</em></li>
+          <li>Aufgaben stehen in <code>main.tex</code></li>
         </ol>
       </section>
       <section class="info gruen">
         <h2>Lösungen ansehen</h2>
-        <p>In Overleaf unter <em>Menu → Main document</em> die Datei <code>loesungen.tex</code> wählen und
-          neu übersetzen (<em>Recompile</em>).</p>
+        <p><em>Menu → Main document</em>: <code>loesungen.tex</code>, dann <em>Recompile</em>.</p>
       </section>
       <section class="info gelb">
         <h2>Mit anderen üben</h2>
-        <p>Gleiches Testat + gleicher <em>Seed</em> = dasselbe Blatt. Den Seed sehen Sie nach dem Erzeugen;
-          andere geben ihn unter <em>Seed eingeben</em> ein.</p>
+        <p>Gleiches Testat + gleicher <em>Seed</em> = gleiches Blatt.</p>
       </section>
     </div>
 
@@ -58,7 +55,6 @@
       </fieldset>
 
       <section id="bereich-vorlage" class="bereich">
-        <p class="bereich-hinweis">Welches Testat möchten Sie üben? Das Blatt enthält alle Aufgaben, die auf der Karte stehen.</p>
         <div id="vorlagen" class="testate">
           <p class="laden">Generator wird geladen …</p>
         </div>
@@ -83,10 +79,7 @@
           <label for="seed">Seed</label>
           <input id="seed" type="text" maxlength="20" placeholder="z. B. 28f75d14275fd065"
                  autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="seed-hilfe">
-          <p id="seed-hilfe" class="seed-hilfe">
-            Gleiches Testat (bzw. gleiche eigene Auswahl) und gleicher Seed ergeben genau dasselbe Blatt.
-            Den Seed eines Blatts sehen Sie nach dem Erzeugen unter „Fertig“.
-          </p>
+          <p id="seed-hilfe" class="seed-hilfe">Steht nach dem Erzeugen unter „Fertig“.</p>
         </div>
       </fieldset>
 
