@@ -7,6 +7,8 @@
   <meta name="description" content="Übungsblätter zu den Testaten in Rechnerorganisation erzeugen, mit Lösungen, als LaTeX-Projekt für Overleaf.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <!-- Hell/Dunkel vor dem ersten Zeichnen setzen (sonst blitzt die helle Seite auf); Knopf: seite.js -->
+  <script>try{document.documentElement.dataset.thema=localStorage.getItem("ro-thema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dunkel":"hell")}catch(e){}</script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -15,14 +17,36 @@
       <a href="./" aria-current="page">Übungsblätter</a>
       <a href="probelauf.html">Code ausprobieren</a>
       <a href="automat.html">Automat üben</a>
+      <button type="button" id="thema" class="thema-knopf" aria-label="Dunkles Design" title="Hell/Dunkel">☾</button>
     </nav>
     <header class="kopf">
       <h1>Übungsblätter für Rechnerorganisation</h1>
       <p class="einleitung">
-        Aufgaben wie im Testat, jedes Mal neu ausgewürfelt, mit Lösungen.
-        Sie bekommen ein LaTeX-Projekt als ZIP, das Sie in Overleaf öffnen.
+        Aufgaben wie im Testat, jedes Mal neu ausgewürfelt, mit Lösungen –
+        als LaTeX-Projekt (ZIP) für Overleaf.
       </p>
     </header>
+
+    <div class="infos">
+      <section class="info">
+        <h2>In Overleaf öffnen</h2>
+        <ol>
+          <li>Testat wählen, <em>ZIP erzeugen</em>.</li>
+          <li>Overleaf: <em>New Project → Upload Project</em>, ZIP hochladen.</li>
+          <li><code>main.tex</code> enthält die Aufgaben.</li>
+        </ol>
+      </section>
+      <section class="info gruen">
+        <h2>Lösungen ansehen</h2>
+        <p>In Overleaf unter <em>Menu → Main document</em> die Datei <code>loesungen.tex</code> wählen und
+          neu übersetzen (<em>Recompile</em>).</p>
+      </section>
+      <section class="info gelb">
+        <h2>Mit anderen üben</h2>
+        <p>Gleiches Testat + gleicher <em>Seed</em> = dasselbe Blatt. Den Seed sehen Sie nach dem Erzeugen;
+          andere geben ihn unter <em>Seed eingeben</em> ein.</p>
+      </section>
+    </div>
 
     <form id="formular" novalidate autocomplete="off">
       <fieldset class="modus">
@@ -81,15 +105,6 @@
       <p><a id="download" class="download" href="#" download>ZIP herunterladen</a></p>
       <ul id="blaetter" class="blaetter"></ul>
       <p id="ergebnis-hinweis" class="hinweis"></p>
-    </section>
-
-    <section class="anleitung" aria-labelledby="anleitung-titel">
-      <h2 id="anleitung-titel">So öffnen Sie das ZIP in Overleaf</h2>
-      <ol>
-        <li>In Overleaf <em>New Project → Upload Project</em> wählen und das ZIP hochladen.</li>
-        <li><code>main.tex</code> enthält die Aufgabenblätter.</li>
-        <li>Für die Lösungen im Menü unter <em>Main document</em> die Datei <code>loesungen.tex</code> wählen und neu übersetzen.</li>
-      </ol>
     </section>
   </main>
 

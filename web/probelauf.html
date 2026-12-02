@@ -7,6 +7,8 @@
   <meta name="description" content="Eigenen RISC-V-Assembler- oder C-Code im Browser ausführen und Fehler sehen, ohne Bewertung.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <!-- Hell/Dunkel vor dem ersten Zeichnen setzen (sonst blitzt die helle Seite auf); Knopf: seite.js -->
+  <script>try{document.documentElement.dataset.thema=localStorage.getItem("ro-thema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dunkel":"hell")}catch(e){}</script>
   <script type="module" src="probelauf.js"></script>
 </head>
 <body>
@@ -15,14 +17,47 @@
       <a href="./">Übungsblätter</a>
       <a href="probelauf.html" aria-current="page">Code ausprobieren</a>
       <a href="automat.html">Automat üben</a>
+      <button type="button" id="thema" class="thema-knopf" aria-label="Dunkles Design" title="Hell/Dunkel">☾</button>
     </nav>
     <header class="kopf">
       <h1>Code ausprobieren</h1>
       <p class="einleitung">
-        Eigenen RISC-V-Assembler oder C-Code ausführen. Sie sehen Syntax- und Laufzeitfehler und die
-        Werte am Ende. Ob die Lösung stimmt, wird nicht geprüft – das entscheiden die Tutor:innen.
+        Eigenen RISC-V-Assembler oder C-Code ausführen: Sie sehen Fehler und die Werte am Ende.
+        Ob die Lösung stimmt, wird nicht geprüft – das entscheiden die Tutor:innen.
       </p>
     </header>
+
+    <div class="infos">
+      <section class="info gruen">
+        <h2>C: das geht</h2>
+        <ul>
+          <li><code>int</code>-Variablen und <code>int</code>-Arrays</li>
+          <li>Funktionen, auch rekursiv; Code ohne <code>main</code> wie im Testat</li>
+          <li><code>if</code>/<code>else</code>, <code>while</code>, <code>do</code>, <code>for</code>,
+            <code>break</code>, <code>continue</code></li>
+          <li><code>printf</code>, <code>putchar</code>, <code>puts</code>, <code>#define N 10</code></li>
+        </ul>
+      </section>
+      <section class="info rot">
+        <h2>C: das geht nicht</h2>
+        <ul>
+          <li>Zeiger (<code>*p</code>, <code>&amp;x</code>), <code>struct</code></li>
+          <li><code>char</code>, <code>float</code>, <code>double</code>, <code>long</code>, Strings als Variablen</li>
+          <li><code>switch</code>, <code>goto</code></li>
+          <li><code>scanf</code>, <code>malloc</code>, <code>sizeof</code>, Makros mit Parametern</li>
+        </ul>
+      </section>
+      <section class="info">
+        <h2>Assembler</h2>
+        <ul>
+          <li>RV32I + M, Pseudobefehle (<code>li</code>, <code>la</code>, <code>mv</code>, <code>j</code>,
+            <code>call</code>, <code>ret</code> …)</li>
+          <li><code>.data</code>: <code>.word</code>, <code>.half</code>, <code>.byte</code>, <code>.asciz</code>,
+            <code>.space</code></li>
+          <li><code>ecall</code> 1, 4, 10, 11, 34, 35, 36; Start wie in RARS</li>
+        </ul>
+      </section>
+    </div>
 
     <form id="formular" novalidate autocomplete="off">
       <fieldset>
@@ -55,9 +90,7 @@
       </label>
       <label class="option nur-asm">
         <input type="checkbox" id="streng">
-        <span>Strenger Modus (prüft zusätzlich die Aufrufkonvention: <code>sp</code>, <code>ra</code> und
-          <code>s0</code>–<code>s11</code> müssen nach dem Rücksprung erhalten sein, <code>t0</code>–<code>t6</code>
-          und <code>a1</code>–<code>a7</code> gelten nach einem Aufruf als überschrieben; nur Assembler)</span>
+        <span>Strenger Modus: Aufrufkonvention prüfen (nur Assembler, <a href="#umfang-titel">was genau?</a>)</span>
       </label>
 
       <div class="abschluss">
@@ -76,19 +109,13 @@
     </section>
 
     <section class="anleitung" aria-labelledby="umfang-titel">
-      <h2 id="umfang-titel">Was der Probelauf kann</h2>
+      <h2 id="umfang-titel">Gut zu wissen</h2>
       <ul>
-        <li><strong>Assembler:</strong> RV32I mit M-Erweiterung, Pseudobefehle (<code>li</code>, <code>la</code>,
-          <code>mv</code>, <code>j</code>, <code>call</code>, <code>ret</code> …), <code>.data</code> mit
-          <code>.word</code>, <code>.asciz</code> …, <code>ecall</code> 1, 4, 11, 34, 35, 10.
-          Start wie in RARS: <code>sp = 0x7FFFEFFC</code>, <code>gp = 0x10008000</code>.</li>
-        <li><strong>C:</strong> <code>int</code>-Variablen und -Arrays, Funktionen (auch rekursiv), alle
-          Kontrollstrukturen, <code>printf</code> und <code>putchar</code>. Einzelne Anweisungen ohne
-          <code>main</code> gehen auch, wie in den Testat-Aufgaben.</li>
         <li><strong>Strenger Modus</strong> (nur Assembler): meldet Verstöße gegen die Aufrufkonvention mit
-          Zeile, z.&nbsp;B. ein <code>s</code>-Register, das die Funktion nicht wiederherstellt, ein nicht
-          gesichertes <code>ra</code>, einen nicht freigegebenen Stack oder ein <code>t</code>-Register, das nach
-          einem Aufruf noch verwendet wird. Die Werte am Ende sind dieselben wie ohne strengen Modus.</li>
+          Zeile – <code>sp</code>, <code>ra</code> und <code>s0</code>–<code>s11</code> müssen nach dem Rücksprung
+          erhalten sein, <code>t0</code>–<code>t6</code> und <code>a1</code>–<code>a7</code> gelten nach einem
+          Aufruf als überschrieben. Die Werte am Ende sind dieselben wie ohne strengen Modus.</li>
+        <li>Start wie in RARS: <code>sp = 0x7FFFEFFC</code>, <code>gp = 0x10008000</code>.</li>
         <li>Im Browser höchstens 500 Funktionsaufrufe ineinander (Kommandozeile: 2000).</li>
       </ul>
     </section>

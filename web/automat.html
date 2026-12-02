@@ -7,6 +7,8 @@
   <meta name="description" content="Steuerwerk des Mehrtakt-Prozessors üben: Zustände mit Steuersignalen füllen und prüfen, wo der erste Fehler liegt.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <!-- Hell/Dunkel vor dem ersten Zeichnen setzen (sonst blitzt die helle Seite auf); Knopf: seite.js -->
+  <script>try{document.documentElement.dataset.thema=localStorage.getItem("ro-thema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dunkel":"hell")}catch(e){}</script>
   <script type="module" src="automat.js"></script>
 </head>
 <body>
@@ -15,15 +17,33 @@
       <a href="./">Übungsblätter</a>
       <a href="probelauf.html">Code ausprobieren</a>
       <a href="automat.html" aria-current="page">Automat üben</a>
+      <button type="button" id="thema" class="thema-knopf" aria-label="Dunkles Design" title="Hell/Dunkel">☾</button>
     </nav>
     <header class="kopf">
       <h1>Automat üben</h1>
       <p class="einleitung">
-        Steuerwerk des Mehrtakt-Prozessors (Harris &amp; Harris): Fetch und Decode sind gegeben, die
-        weiteren Zustände legen Sie selbst an und füllen sie mit Steuersignalen. Beim Prüfen sehen Sie, in
-        welchem Zustand der erste Fehler liegt und was er am Ende bewirkt.
+        Steuerwerk des Mehrtakt-Prozessors (Harris &amp; Harris): Fetch und Decode sind gegeben,
+        die weiteren Zustände füllen Sie mit Steuersignalen.
       </p>
     </header>
+
+    <div class="infos">
+      <section class="info">
+        <h2>Zum ersten Mal hier?</h2>
+        <p>Die Regeln (Signale, PC, unbestimmte Werte) stehen unten auf der Seite.</p>
+        <p><a href="#hilfe-titel">Zur Anleitung ↓</a></p>
+      </section>
+      <section class="info gruen">
+        <h2>Signale eintragen</h2>
+        <p>Je Feld ein Signal: <code>ALUSrcA = 10</code>. Schreibsignale nur mit Namen:
+          <code>RegWrite</code>. Nicht genannt = 0 bzw. beliebig.</p>
+      </section>
+      <section class="info gelb">
+        <h2>Prüfen</h2>
+        <p>Zeigt den ersten falschen Zustand und was der Fehler bewirkt – nicht die Lösung. Fehler sind
+          hier erwünscht.</p>
+      </section>
+    </div>
 
     <form id="formular" novalidate autocomplete="off">
       <fieldset>

@@ -1,20 +1,51 @@
-/* Farben wie auf den Testatblaettern (EncodingExercise: cMn, cRsA, cRsB, cImmA, cImmB) */
+/* Farben: alle ueber Variablen, damit das dunkle Design (data-thema="dunkel" am <html>, gesetzt vom
+   kleinen Skript im <head> jeder Seite und vom Knopf in seite.js) nur diese Werte austauscht.
+   Blau/Gruen wie auf den Testatblaettern (EncodingExercise: cRsA, cRsB). */
 :root {
-  --papier: #fafbfc;
+  --papier: #fafbfc;      /* Seitenhintergrund */
+  --flaeche: #fff;        /* Karten, Felder, Kaesten */
+  --flaeche-2: #eef1f4;   /* gegebene/gesperrte Felder */
   --tinte: #1f2933;
+  --auf-tinte: #fff;      /* Schrift auf var(--tinte) */
   --grau: #5b6672;
   --linie: #d5dbe1;
-  --mn: #4b5563;
-  --rs1: #2563eb;
-  --rs2: #16a34a;
-  --immA: #dc2626;
-  --immB: #9333ea;
+  --rand: #b9c2cb;        /* Rahmen von Eingabefeldern */
+  --rand-hover: #aab4be;
+  --rs1: #2563eb;         /* Blau: Auswahl, Links */
+  --rs2: #16a34a;         /* Gruen: ohne Fehler */
+  --gelb: #b45309;
   --fehler: #b91c1c;
+  --hinweis: #92400e;
+  --knopf: #2563eb;
+  --knopf-hover: #1d4fd0;
+  --knopf-aus: #9aa6b2;
 
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
 
   color-scheme: light;
+}
+
+:root[data-thema="dunkel"] {
+  --papier: #0f1419;
+  --flaeche: #171d24;
+  --flaeche-2: #212932;
+  --tinte: #e3e8ed;
+  --auf-tinte: #0f1419;
+  --grau: #9ba6b2;
+  --linie: #2d3742;
+  --rand: #42505d;
+  --rand-hover: #5d6b78;
+  --rs1: #6ea2ff;
+  --rs2: #4cc47a;
+  --gelb: #f0b45a;
+  --fehler: #ff7b7b;
+  --hinweis: #f0b45a;
+  --knopf: #2f6df0;
+  --knopf-hover: #4a80f5;
+  --knopf-aus: #4b5662;
+
+  color-scheme: dark;
 }
 
 *,
@@ -30,18 +61,20 @@ body {
   font: 1rem/1.55 var(--sans);
 }
 
+/* Am Rechner breiter (Karten nebeneinander), Fliesstext bleibt durch max-width in ch lesbar schmal. */
 main {
-  max-width: 46rem;
+  max-width: 76rem;
   margin: 0 auto;
-  padding: 2.5rem 1.25rem 4rem;
+  padding: 2.5rem clamp(1.25rem, 4vw, 3rem) 4rem;
 }
 
 h1, h2, h3 { line-height: 1.2; margin: 0; }
-h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 750; letter-spacing: -0.02em; max-width: 18ch; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 750; letter-spacing: -0.02em; max-width: 30ch; }
 h2 { font-size: 1.25rem; font-weight: 700; }
 h3 { font-size: 1rem; font-weight: 700; }
 p { margin: 0; }
 code { font-family: var(--mono); font-size: 0.92em; }
+a { color: var(--rs1); }
 
 :focus-visible { outline: 3px solid var(--rs1); outline-offset: 2px; }
 
@@ -72,8 +105,55 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .reiter a:hover { color: var(--tinte); }
 .reiter a[aria-current="page"] { color: var(--tinte); border-bottom-color: var(--rs1); }
 
-.kopf { margin-bottom: 2.5rem; }
+/* Hell/Dunkel rechts in der Reiterleiste */
+.thema-knopf {
+  margin: 0 0 0.35rem auto;
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--grau);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.thema-knopf:hover { color: var(--tinte); border-color: var(--rand-hover); }
+
+.kopf { margin-bottom: 1.6rem; }
 .einleitung { margin-top: 0.9rem; max-width: 60ch; color: var(--grau); font-size: 1.07rem; }
+
+/* ---------------------------------------------------------------- Infokaesten unter dem Kopf
+   Das Wichtigste zum Ueberfliegen (Overleaf, was der Probelauf kann ...), farbig. Ab Tablet-Breite
+   alle in einer Reihe, auf dem Handy untereinander - nie 2 + 1. */
+
+.infos {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+@media (min-width: 46rem) { .infos { grid-auto-flow: column; grid-auto-columns: 1fr; } }
+.info {
+  --farbe: var(--rs1);
+  padding: 0.85rem 1rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--farbe) 28%, var(--linie));
+  border-top: 4px solid var(--farbe);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--farbe) 7%, var(--flaeche));
+  font-size: 0.93rem;
+}
+.info.gruen { --farbe: var(--rs2); }
+.info.gelb { --farbe: var(--gelb); }
+.info.rot { --farbe: var(--fehler); }
+.info h2 { font-size: 1rem; margin-bottom: 0.45rem; color: var(--farbe); }
+.info ol, .info ul { margin: 0; padding-left: 1.2rem; }
+.info li + li { margin-top: 0.2rem; }
+.info p + p { margin-top: 0.4rem; }
+.info a { color: var(--rs1); font-weight: 650; }
+.info em { font-style: normal; font-weight: 650; }
 
 /* ---------------------------------------------------------------- Formular */
 
@@ -88,7 +168,7 @@ legend { font-size: 1.25rem; font-weight: 700; padding: 0; margin-bottom: 0.75re
   border: 1px solid var(--linie);
   border-radius: 8px;
   padding: 3px;
-  background: #fff;
+  background: var(--flaeche);
 }
 .umschalter label {
   position: relative;
@@ -99,7 +179,7 @@ legend { font-size: 1.25rem; font-weight: 700; padding: 0; margin-bottom: 0.75re
   font-weight: 600;
 }
 .umschalter input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.umschalter label:has(input:checked) { background: var(--tinte); color: #fff; }
+.umschalter label:has(input:checked) { background: var(--tinte); color: var(--auf-tinte); }
 .umschalter label:has(input:focus-visible) { outline: 3px solid var(--rs1); outline-offset: 2px; }
 
 .bereich { margin-top: 1.5rem; }
@@ -107,19 +187,21 @@ legend { font-size: 1.25rem; font-weight: 700; padding: 0; margin-bottom: 0.75re
 .bereich-hinweis { margin-bottom: 0.9rem; color: var(--grau); max-width: 62ch; }
 
 /* Eine Karte je Testat; die ganze Karte ist das Auswahlfeld.
-   So viele Spalten, wie Karten von mindestens 17rem nebeneinander passen: am Rechner zwei,
-   auf schmalen Bildschirmen rutschen sie untereinander (ohne feste Bildschirmbreite). */
+   Vier Karten: am Rechner 4 nebeneinander, mittelbreit 2 x 2, auf dem Handy untereinander -
+   nie 3 + 1 (eine einzelne Karte in der zweiten Reihe sieht wie ein Rest aus). */
 .testate {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  grid-template-columns: 1fr;
   gap: 0.75rem;
 }
+@media (min-width: 38rem) { .testate { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 66rem) { .testate { grid-template-columns: repeat(4, 1fr); } }
 .testat {
   position: relative;
   display: flex;
   flex-direction: column;
   padding: 0.9rem 1rem 1rem;
-  background: #fff;
+  background: var(--flaeche);
   border: 1px solid var(--linie);
   border-radius: 10px;
   cursor: pointer;
@@ -164,13 +246,13 @@ legend { font-size: 1.25rem; font-weight: 700; padding: 0; margin-bottom: 0.75re
   height: 1.15rem;
   border-radius: 50%;
   border: 2px solid var(--linie);
-  background: #fff;
+  background: var(--flaeche);
 }
-@media (hover: hover) { .testat:hover { border-color: #aab4be; } }
+@media (hover: hover) { .testat:hover { border-color: var(--rand-hover); } }
 .testat:has(input:checked) {
   border-color: var(--rs1);
   box-shadow: 0 0 0 1px var(--rs1);
-  background: color-mix(in srgb, var(--rs1) 4%, #fff);
+  background: color-mix(in srgb, var(--rs1) 4%, var(--flaeche));
 }
 .testat:has(input:checked) .t-nr { color: var(--rs1); }
 .testat:has(input:checked) .t-aufgaben { border-top-color: color-mix(in srgb, var(--rs1) 25%, var(--linie)); }
@@ -180,6 +262,9 @@ legend { font-size: 1.25rem; font-weight: 700; padding: 0; margin-bottom: 0.75re
 }
 .testat:has(input:focus-visible) { outline: 3px solid var(--rs1); outline-offset: 2px; }
 
+/* Eigene Auswahl: Zeilen nicht ueber die ganze breite Seite ziehen */
+#bereich-eigen { max-width: 56rem; }
+
 .titel-feld { display: grid; gap: 0.3rem; max-width: 24rem; margin-bottom: 1.25rem; font-weight: 600; }
 
 input[type="text"],
@@ -187,8 +272,8 @@ input[type="number"],
 select {
   font: inherit;
   color: inherit;
-  background: #fff;
-  border: 1px solid #b9c2cb;
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
   border-radius: 6px;
   padding: 0.45rem 0.6rem;
   min-width: 0;
@@ -218,7 +303,7 @@ input[type="number"] { width: 5.5rem; }
 .a-typ select { width: 100%; }
 .a-param { flex: 1 1 10rem; display: flex; }
 .a-param input { width: 100%; font-family: var(--mono); font-size: 0.92rem; }
-.a-param input:disabled { background: #eef1f4; color: var(--grau); }
+.a-param input:disabled { background: var(--flaeche-2); color: var(--grau); }
 .a-hilfe { margin-top: 0.4rem; font-size: 0.88rem; color: var(--grau); max-width: 62ch; }
 
 button {
@@ -233,7 +318,7 @@ button.leise {
   color: var(--rs1);
   padding: 0.4rem 0.5rem;
 }
-button.leise:hover { border-color: var(--linie); background: #fff; }
+button.leise:hover { border-color: var(--linie); background: var(--flaeche); }
 #aufgabe-dazu { margin-top: 0.6rem; margin-left: 1.7rem; }
 
 .abschluss {
@@ -255,14 +340,14 @@ button.leise:hover { border-color: var(--linie); background: #fff; }
 .blaetter .kopieren { margin-left: 0.2rem; padding: 0.05rem 0.45rem; font-size: 0.85rem; }
 
 button[type="submit"] {
-  background: var(--rs1);
+  background: var(--knopf);
   color: #fff;
   border: 0;
   padding: 0.7rem 1.4rem;
   font-size: 1.05rem;
 }
-button[type="submit"]:hover:not(:disabled) { background: #1d4fd0; }
-button[type="submit"]:disabled { background: #9aa6b2; cursor: progress; }
+button[type="submit"]:hover:not(:disabled) { background: var(--knopf-hover); }
+button[type="submit"]:disabled { background: var(--knopf-aus); cursor: progress; }
 
 .status { margin-top: 0.8rem; min-height: 1.55em; color: var(--grau); }
 .status.fehler { color: var(--fehler); font-weight: 600; }
@@ -274,7 +359,7 @@ button[type="submit"]:disabled { background: #9aa6b2; cursor: progress; }
   margin-top: 2rem;
   padding: 1.25rem 1.25rem 1.25rem 1.1rem;
   border-left: 3px solid var(--rs2);
-  background: color-mix(in srgb, var(--rs2) 6%, #fff);
+  background: color-mix(in srgb, var(--rs2) 6%, var(--flaeche));
 }
 .ergebnis h2 { margin-bottom: 0.6rem; }
 .download { font-weight: 700; color: var(--rs1); }
@@ -311,8 +396,8 @@ textarea {
   resize: vertical;
   font: 0.92rem/1.5 var(--mono);
   color: inherit;
-  background: #fff;
-  border: 1px solid #b9c2cb;
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
   border-radius: 6px;
   padding: 0.6rem 0.75rem;
   tab-size: 4;
@@ -334,16 +419,16 @@ textarea {
   gap: 0.2rem 1rem;
   padding: 0.7rem 1rem;
   border-left: 3px solid var(--grau);
-  background: #fff;
+  background: var(--flaeche);
 }
-.ohne-fehler .bericht-kopf { border-left-color: var(--rs2); background: color-mix(in srgb, var(--rs2) 6%, #fff); }
-.mit-fehler .bericht-kopf { border-left-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 6%, #fff); }
+.ohne-fehler .bericht-kopf { border-left-color: var(--rs2); background: color-mix(in srgb, var(--rs2) 6%, var(--flaeche)); }
+.mit-fehler .bericht-kopf { border-left-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 6%, var(--flaeche)); }
 .bericht-info { color: var(--grau); font-size: 0.9rem; }
 .bericht pre {
   margin: 0;
   padding: 0.9rem 1rem;
   overflow-x: auto;
-  background: #fff;
+  background: var(--flaeche);
   border: 1px solid var(--linie);
   border-top: 0;
   font: 0.86rem/1.5 var(--mono);
@@ -351,7 +436,7 @@ textarea {
 .bericht pre span { display: inline; }
 .z-abschnitt { font-weight: 700; }
 .z-fehler { color: var(--fehler); }
-.z-hinweis { color: #92400e; }
+.z-hinweis { color: var(--hinweis); }
 .z-meldung { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 
@@ -375,7 +460,7 @@ textarea {
   margin-top: 0.9rem;
   padding: 0.7rem 1rem;
   border-left: 3px solid var(--rs1);
-  background: #fff;
+  background: var(--flaeche);
 }
 .b-syntax code { font-size: 1.02rem; font-weight: 700; }
 .b-format { margin-left: 0.4rem; color: var(--grau); font-size: 0.9rem; }
@@ -395,12 +480,12 @@ textarea {
 .fsm-zustand {
   width: min(100%, 36rem);
   padding: 0.75rem 1.1rem 0.85rem;
-  border: 2px solid #b9c2cb;
+  border: 2px solid var(--rand);
   border-radius: 1.6rem;
-  background: #fff;
+  background: var(--flaeche);
 }
-.fsm-zustand.gegeben { border-style: dashed; background: #f3f5f7; }
-.fsm-zustand.fehlerhaft { border-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 4%, #fff); }
+.fsm-zustand.gegeben { border-style: dashed; background: var(--flaeche-2); }
+.fsm-zustand.fehlerhaft { border-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 4%, var(--flaeche)); }
 .fsm-zustand.richtig { border-color: var(--rs2); }
 .z-kopf { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; }
 .z-name {
@@ -411,10 +496,10 @@ textarea {
   padding: 0 0.3rem;
   border-radius: 999px;
   background: var(--tinte);
-  color: #fff;
+  color: var(--auf-tinte);
   font: 700 0.9rem var(--mono);
 }
-.gegeben .z-name { background: var(--grau); }
+.gegeben .z-name { background: var(--grau); color: var(--papier); }
 .fehlerhaft .z-name { background: var(--fehler); }
 .richtig .z-name { background: var(--rs2); }
 .z-titel { color: var(--grau); font-weight: 600; }
@@ -423,7 +508,7 @@ textarea {
   padding: 0.1rem 0.5rem;
   border: 1px solid var(--linie);
   border-radius: 6px;
-  background: #fff;
+  background: var(--flaeche);
   font: 0.86rem var(--mono);
 }
 .z-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.45rem; }
@@ -431,7 +516,7 @@ textarea {
 @media (max-width: 30rem) {
   .fsm-zustand { padding: 0.7rem 0.75rem 0.8rem; border-radius: 1.2rem; }
 }
-.z-felder input.falsch { border-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 6%, #fff); }
+.z-felder input.falsch { border-color: var(--fehler); background: color-mix(in srgb, var(--fehler) 6%, var(--flaeche)); }
 .z-eingabefehler { margin-top: 0.45rem; color: var(--fehler); font-size: 0.9rem; }
 .z-wirkung {
   list-style: none;
@@ -443,14 +528,14 @@ textarea {
 .z-wirkung::before { content: "Was passiert:"; display: block; font: 600 0.82rem var(--sans); color: var(--grau); }
 .fsm-zurueck {
   padding: 0.3rem 0.9rem;
-  border: 1px dashed #b9c2cb;
+  border: 1px dashed var(--rand);
   border-radius: 999px;
   color: var(--grau);
   font-size: 0.92rem;
 }
 .fsm-ergebnis {
   padding: 0.9rem 1rem 1rem;
-  background: #fff;
+  background: var(--flaeche);
   border: 1px solid var(--linie);
   border-top: 0;
 }
@@ -467,7 +552,7 @@ textarea {
   padding: 0.8rem 1rem;
   border: 1px solid var(--linie);
   border-radius: 8px;
-  background: #fff;
+  background: var(--flaeche);
 }
 .eigen label { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.5rem; font-family: var(--mono); font-weight: 600; }
 .eigen select { width: 100%; font-family: var(--mono); font-size: 0.9rem; }
@@ -476,5 +561,5 @@ textarea {
 .zustand-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1rem; margin-top: 0.8rem; }
 .zustand-knoepfe button:disabled { color: var(--grau); cursor: default; }
 .fsm-zurueck.fehlerhaft { border-color: var(--fehler); border-style: solid; color: var(--fehler); font-weight: 600; }
-.fsm-hinweis { color: #92400e; font-weight: 600; }
+.fsm-hinweis { color: var(--hinweis); font-weight: 600; }
 .fsm-hinweis + .fsm-fehlertext { margin-top: 0.4rem; }
