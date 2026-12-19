@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RO Helpy</title>
-  <meta name="description" content="Übungsblätter zu den Testaten in Rechnerorganisation erzeugen, mit Lösungen, als LaTeX-Projekt für ShareLaTeX.">
+  <meta name="description" content="Testate in Rechnerorganisation zum Üben erzeugen, mit Lösungen, als LaTeX-Projekt für ShareLaTeX.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="style.css">
@@ -17,17 +17,17 @@
     <div class="row justify-content-center">
     <div class="col-lg-10 col-xl-9">
       <nav class="nav nav-underline border-bottom mb-4" aria-label="Bereiche">
-        <a class="nav-link active" href="./" aria-current="page">Übungsblätter</a>
+        <a class="nav-link active" href="./" aria-current="page">Testate</a>
         <a class="nav-link text-body-secondary" href="probelauf.html">Code ausprobieren</a>
         <a class="nav-link text-body-secondary" href="automat.html">Automat üben</a>
         <button type="button" id="thema" class="btn btn-sm btn-outline-secondary rounded-circle align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
       </nav>
-      <h1 class="h2 fw-bold">Übungsblätter für Rechnerorganisation</h1>
-      <p class="mb-4">Testat wählen, ZIP herunterladen, in ShareLaTeX öffnen. Jedes Blatt ist neu, Lösungen sind dabei.</p>
+      <h1 class="h2 fw-bold">Testate zum Üben erzeugen</h1>
+      <p class="mb-4">Testat wählen, ZIP herunterladen, in ShareLaTeX öffnen. Jedes Mal neue Aufgaben, mit Lösungen.</p>
 
       <form id="formular" novalidate autocomplete="off">
         <fieldset class="mb-3">
-          <legend class="visually-hidden">Was soll auf das Blatt?</legend>
+          <legend class="visually-hidden">Welches Testat?</legend>
           <div id="vorlagen" class="list-group">
             <div id="laden" class="list-group-item text-body-secondary">Generator wird geladen …</div>
             <div id="eigen-zeile" class="list-group-item d-flex gap-3">
@@ -42,25 +42,25 @@
 
         <section id="bereich-eigen" class="mb-4" aria-label="Eigene Auswahl" hidden>
           <ol id="aufgaben" class="list-group list-group-flush list-group-numbered"></ol>
-          <button type="button" id="aufgabe-dazu" class="btn btn-link">Aufgabe hinzufügen</button>
+          <button type="button" id="aufgabe-dazu" class="btn btn-link px-0">Aufgabe hinzufügen</button>
           <div class="col-md-6 mt-2">
-            <label class="form-label" for="titel">Überschrift auf dem Blatt</label>
-            <input id="titel" class="form-control" type="text" maxlength="60" placeholder="Übung" autocomplete="off">
+            <label class="form-label" for="titel">Überschrift</label>
+            <input id="titel" class="form-control" type="text" maxlength="60" placeholder="Testat zum Üben" autocomplete="off">
           </div>
         </section>
 
         <details id="optionen" class="mb-4">
-          <summary>Mehrere Blätter oder ein bestimmtes Blatt</summary>
+          <summary>Weitere Optionen</summary>
           <div class="row g-3 mt-0">
             <div class="col-sm-4">
-              <label class="form-label" for="anzahl">Anzahl Blätter</label>
+              <label class="form-label" for="anzahl">Anzahl</label>
               <input id="anzahl" class="form-control" type="number" min="1" max="10" value="1" inputmode="numeric">
             </div>
             <div class="col-sm-8">
               <label class="form-label" for="seed">Seed</label>
               <input id="seed" class="form-control font-monospace" type="text" maxlength="20" placeholder="leer = zufällig"
                      autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="seed-hilfe">
-              <p id="seed-hilfe" class="form-text mb-0">Gleiches Testat und gleicher Seed ergeben genau dasselbe Blatt.</p>
+              <p id="seed-hilfe" class="form-text mb-0">Gleiche Auswahl und gleicher Seed ergeben genau dasselbe Testat.</p>
             </div>
           </div>
         </details>
@@ -70,17 +70,18 @@
       </form>
 
       <section id="ergebnis" class="border-top pt-4" hidden aria-labelledby="ergebnis-titel">
-        <h2 id="ergebnis-titel" class="h4 fw-bold">Fertig</h2>
-        <p><a id="download" href="#" download>ZIP herunterladen</a></p>
-        <h3 class="h6 fw-bold">So geht es weiter</h3>
+        <h2 id="ergebnis-titel" class="h4 fw-bold">So geht es weiter</h2>
         <ol>
           <li>Im <a href="https://sharelatex.tu-darmstadt.de/saml/login" target="_blank" rel="noopener">ShareLaTeX der TU</a> anmelden, <strong>New Project → Upload Project</strong> wählen und die ZIP-Datei hochladen.</li>
           <li>Die Aufgaben stehen in <code>main.tex</code>.</li>
           <li>Für die Lösungen <strong>Menu → Main document</strong> auf <code>loesungen.tex</code> stellen, dann <strong>Recompile</strong>.</li>
         </ol>
-        <h3 class="h6 fw-bold">Mit anderen üben</h3>
-        <p id="ergebnis-hinweis" class="mb-1"></p>
-        <ul id="blaetter" class="list-unstyled"></ul>
+        <p>Kein Download? <a id="download" href="#" download>ZIP herunterladen</a></p>
+        <details>
+          <summary>Mit anderen dasselbe Testat üben</summary>
+          <p id="ergebnis-hinweis" class="mt-2 mb-1"></p>
+          <ul id="seeds" class="list-unstyled"></ul>
+        </details>
       </section>
       <footer id="fusszeile" class="border-top mt-5 pt-3 small text-body-secondary"></footer>
     </div>
@@ -105,8 +106,8 @@
           <div class="col-md-7">
             <select class="js-typ form-select" aria-label="Aufgabentyp"></select>
           </div>
-          <div class="col">
-            <input class="js-param form-control font-monospace" type="text" autocomplete="off" spellcheck="false" aria-label="Parameter">
+          <div class="js-param-spalte col">
+            <input class="js-param form-control font-monospace" type="text" autocomplete="off" spellcheck="false" aria-label="Parameter" placeholder="zufällig">
           </div>
           <div class="col-auto">
             <button type="button" class="js-weg btn btn-link">Entfernen</button>

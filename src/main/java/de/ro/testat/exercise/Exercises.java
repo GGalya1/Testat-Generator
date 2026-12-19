@@ -34,45 +34,62 @@ public final class Exercises {
 
     /** id -&gt; factory that gets the parameter text (after the colon, may be empty). */
     private static final Map<String, Function<String, Exercise>> REGISTRY = new LinkedHashMap<>();
-    private static final Map<String, String> HELP = new LinkedHashMap<>();
+    private static final Map<String, Info> INFO = new LinkedHashMap<>();
+
+    /**
+     * Texts for an exercise type (website "Eigene Auswahl" and --liste).
+     *
+     * @param titel     short name, same as on the Testat card
+     * @param inhalt    what is asked (may be empty)
+     * @param parameter possible parameters; empty = the type has none
+     */
+    public record Info(String titel, String inhalt, String parameter) {
+    }
 
     static {
-        register("asm2bin", "Assembler -> Maschinencode, Parameter: Befehlsauswahl (z. B. B,J)", AsmToMachineCode::new);
-        register("bin2asm", "Maschinencode -> Assembler, Parameter: Befehlsauswahl (z. B. R,I)", MachineCodeToAsm::new);
-        register("c2asm", "C -> RISC-V, Parameter: Form, z. B. if, schleife, while,for oder if-else", CToAssembler::new);
-        register("asm2c", "RISC-V -> C, Parameter wie c2asm", AssemblerToC::new);
-        register("eintakt", "Eintakt-Prozessor: Takte, kritischer Pfad, Tc, Gesamtzeit (ohne Parameter)", arg -> new SingleCycleTiming());
-        register("mehrtakt", "Mehrtakt-Steuerwerk erweitern, Parameter: Befehle/Klassen (z. B. sw,beq,mul oder R,I)", MulticycleFsm::new);
-        register("mehrtakt-neu", "Neuer (ausgedachter) Befehl ins Mehrtakt-Steuerwerk, Parameter: Befehle (z. B. jalm,lwi) oder zufall",
-                NewInstructionFsm::new);
-        register("rekursion", "Rekursive C-Funktion nach RISC-V (Aufrufkonvention, Stack), Parameter: prod, summe, linear, fib, "
-                + "fib_mul, potenz, ggt, ziffern, bits, collatz, binom, bereich oder zufall", RecursionToAssembler::new);
-        register("aufruf", "Nicht rekursive Funktionen (Blattfunktion + Aufrufer mit Schleife/Bedingung) nach RISC-V, "
-                + "Parameter: summe, zaehlen, iteration, zwei_aufrufe, bedingt oder zufall", CallToAssembler::new);
-        register("stack", "Stackinhalt bei rekursiver Funktion nachvollziehen, ohne Parameter", arg -> new StackTrace());
-        register("array", "Array-Schleife C -> RISC-V, Parameter: skalarprodukt, summe_groesser, maximum, zaehlen, umrechnen, "
-                + "umdrehen, praefixsumme oder zufall", ArrayToAssembler::new);
-        register("shift", "Multiplikation/Division durch Shift, ohne Parameter", arg -> new ShiftArithmetic());
-        register("cache-bits", "Cache: Bloecke, Saetze, Bitbreiten, Speicherbedarf, Adresszerlegung; Parameter: vorwaerts, "
-                + "rueckwaerts oder zufall", CacheParameters::new);
-        register("cache-sim", "Cache-Zugriffsfolge: Satz, Tag, Hit/Miss, Miss-Art, Endinhalt, Miss-Rate; Parameter: direkt, "
-                + "assoziativ, voll oder zufall", CacheSimulation::new);
-        register("cache-prog", "Miss-Rate einer Schleife (RISC-V) oder Array-Schleife (C) fuer zwei Caches; Parameter: schleife, "
-                + "array oder zufall", CacheProgram::new);
-        register("amat", "Mittlere Zugriffszeit mit L1/L2, noetige Miss-Rate, CPI mit Speicher-Stalls (ohne Parameter)", arg -> new AccessTime());
-        register("schreiben", "Write-Through/no-allocate vs. Write-Back/allocate: Hits, Speicherzugriffe, Dirty-Bloecke (ohne Parameter)",
+        String formen = "Form, z. B. if, schleife, while,for oder if-else";
+        register("asm2bin", new Info("Assembler -> Maschinencode", "", "Befehlsauswahl, z. B. B,J"), AsmToMachineCode::new);
+        register("bin2asm", new Info("Maschinencode -> Assembler", "", "Befehlsauswahl, z. B. R,I"), MachineCodeToAsm::new);
+        register("c2asm", new Info("C -> RISC-V", "", formen), CToAssembler::new);
+        register("asm2c", new Info("RISC-V -> C", "", formen), AssemblerToC::new);
+        register("eintakt", new Info("Eintakt-Prozessor: Timing", "Takte, kritischer Pfad, Tc, Gesamtzeit", ""),
+                arg -> new SingleCycleTiming());
+        register("mehrtakt", new Info("Mehrtakt-Steuerwerk erweitern", "Befehl aus der Vorlesung",
+                "Befehle oder Klassen, z. B. sw,beq,mul oder R,I"), MulticycleFsm::new);
+        register("mehrtakt-neu", new Info("Mehrtakt-Steuerwerk erweitern: neuer Befehl", "Nicht aus der Vorlesung",
+                "Befehle, z. B. jalm,lwi, oder zufall"), NewInstructionFsm::new);
+        register("rekursion", new Info("Rekursive Funktion in RISC-V", "Aufrufkonvention, Stack",
+                "prod, summe, linear, fib, fib_mul, potenz, ggt, ziffern, bits, collatz, binom, bereich oder zufall"),
+                RecursionToAssembler::new);
+        register("aufruf", new Info("Funktionsaufruf", "Blattfunktion und Aufrufer mit Schleife oder Bedingung",
+                "summe, zaehlen, iteration, zwei_aufrufe, bedingt oder zufall"), CallToAssembler::new);
+        register("stack", new Info("Stackinhalt", "Stack einer rekursiven Funktion nachvollziehen", ""), arg -> new StackTrace());
+        register("array", new Info("Schleife über ein Array", "C -> RISC-V",
+                "skalarprodukt, summe_groesser, maximum, zaehlen, umrechnen, umdrehen, praefixsumme oder zufall"),
+                ArrayToAssembler::new);
+        register("shift", new Info("Multiplikation und Division durch Shift", "", ""), arg -> new ShiftArithmetic());
+        register("cache-bits", new Info("Cache-Parameter", "Blöcke, Sätze, Bitbreiten, Speicherbedarf, Adresszerlegung",
+                "vorwaerts, rueckwaerts oder zufall"), CacheParameters::new);
+        register("cache-sim", new Info("Zugriffsfolge im Cache", "Satz, Tag, Hit/Miss, Miss-Art, Endinhalt, Miss-Rate",
+                "direkt, assoziativ, voll oder zufall"), CacheSimulation::new);
+        register("cache-prog", new Info("Miss-Rate eines Programms", "RISC-V-Schleife oder C-Schleife über Arrays, zwei Caches",
+                "schleife, array oder zufall"), CacheProgram::new);
+        register("amat", new Info("Mittlere Zugriffszeit (AMAT)", "L1/L2, nötige Miss-Rate, CPI mit Speicher-Stalls", ""),
+                arg -> new AccessTime());
+        register("schreiben", new Info("Write-Through und Write-Back", "Hits, Speicherzugriffe, Dirty-Blöcke", ""),
                 arg -> new WritePolicy());
-        register("vm", "Virtueller Speicher: Offset/VPN/PPN, Seitentabellengroesse, Uebersetzung mit TLB (ohne Parameter)",
+        register("vm", new Info("Virtueller Speicher", "Offset/VPN/PPN, Größe der Seitentabelle, Übersetzung mit TLB", ""),
                 arg -> new VirtualMemory());
-        register("hazards", "Pipeline: RAW, nops, Forwarding/Stalls, Umordnung (ohne Parameter)", arg -> new PipelineHazards());
+        register("hazards", new Info("Pipeline-Konflikte", "RAW, nops, Forwarding/Stalls, Umordnung", ""),
+                arg -> new PipelineHazards());
     }
 
     private Exercises() {
     }
 
-    public static void register(String id, String help, Function<String, Exercise> factory) {
+    public static void register(String id, Info info, Function<String, Exercise> factory) {
         REGISTRY.put(id, factory);
-        HELP.put(id, help);
+        INFO.put(id, info);
     }
 
     /** All exercise types in fixed order (read-only). */
@@ -80,9 +97,9 @@ public final class Exercises {
         return Collections.unmodifiableSet(REGISTRY.keySet());
     }
 
-    /** id -&gt; help text (read-only). */
-    public static Map<String, String> help() {
-        return Collections.unmodifiableMap(HELP);
+    /** id -&gt; texts (read-only). */
+    public static Map<String, Info> infos() {
+        return Collections.unmodifiableMap(INFO);
     }
 
     public static Exercise create(String id, String args) {

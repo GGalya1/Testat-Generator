@@ -250,7 +250,9 @@ public final class Main {
         });
         System.out.println();
         System.out.println("Aufgabentypen (--aufgaben \"typ:parameter typ:parameter ...\"):");
-        Exercises.help().forEach((id, h) -> System.out.printf("  %-18s %s%n", id, h));
+        Exercises.infos().forEach((id, i) -> System.out.printf("  %-18s %s%s%n  %-18s   %s%n", id, i.titel(),
+                i.inhalt().isEmpty() ? "" : " - " + i.inhalt(), "",
+                i.parameter().isEmpty() ? "ohne Parameter" : "Parameter: " + i.parameter()));
         System.out.println();
         System.out.println("Befehlsauswahl: R, I, Shift, Load, jalr, S, B, U, J, ein Befehl (beq) oder Liste (B,J,S)");
     }

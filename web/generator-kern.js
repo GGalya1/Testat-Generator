@@ -1,5 +1,5 @@
 // Core: calls the Java code compiled with TeaVM (generator.js = de.ro.testat.web.WebApi):
-// practice sheets as ZIP, Probelauf and FSM trainer. Used in the web worker or directly on the page.
+// Testate for practice as ZIP, Probelauf and FSM trainer. Used in the web worker or directly on the page.
 import { katalog, setzeRessource, erzeugen, ausfuehren, fsmKatalog, fsmBefehl, fsmPruefen } from "./generator.js";
 import { zipErstellen } from "./zip.js";
 

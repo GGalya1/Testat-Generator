@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Interface for the website, compiled to JavaScript with TeaVM; runs fully in the browser. Practice sheets
- * only (no keys or .werk files). Only JSON strings cross the Java/JS boundary.
+ * Interface for the website, compiled to JavaScript with TeaVM; runs fully in the browser. Testate for
+ * practice only (no keys or .werk files). Only JSON strings cross the Java/JS boundary.
  *
  * <p>Sources: [TeaVM], [TeaVM-Modules]. See QUELLEN.md.
  */
@@ -39,7 +39,7 @@ public final class WebApi {
 
     /**
      * Everything the website needs for the selection:
-     * {@code {"vorlagen":[{"id","titel","aufgaben":[...]}], "typen":[{"id","hilfe"}], "ressourcen":[...]}}
+     * {@code {"vorlagen":[{"id","titel","aufgaben":[...]}], "typen":[{"id","titel","inhalt","parameter"}], "ressourcen":[...]}}
      */
     @JSExport
     public static String katalog() {
@@ -53,8 +53,10 @@ public final class WebApi {
             j.ende().ende();
         }
         j.ende().name("typen").liste();
-        for (Map.Entry<String, String> e : Exercises.help().entrySet()) {
-            j.objekt().feld("id", e.getKey()).feld("hilfe", e.getValue()).ende();
+        for (Map.Entry<String, Exercises.Info> e : Exercises.infos().entrySet()) {
+            Exercises.Info i = e.getValue();
+            j.objekt().feld("id", e.getKey()).feld("titel", i.titel()).feld("inhalt", i.inhalt())
+                    .feld("parameter", i.parameter()).ende();
         }
         j.ende().name("testate").liste();
         for (Testate.Karte k : Testate.ALLE) {
@@ -71,11 +73,11 @@ public final class WebApi {
     }
 
     /**
-     * Generates practice sheets.
+     * Generates Testate for practice.
      *
      * @param vorlage template id, or empty, then {@code kette} applies
      * @param kette   custom chain as in --aufgaben, e.g. "asm2bin:B,J bin2asm"
-     * @param titel   heading for a custom chain (empty: "Uebung")
+     * @param titel   heading for a custom chain (empty: "Testat zum Üben")
      * @param seeds   seeds as hex, comma-separated; one seed = one sheet
      * @return {@code {"ok":true,"name":...,"beschreibung":...,"blaetter":[{"name","seed","fragen":[...]}],
      *         "dateien":{"main.tex":...}}} or {@code {"ok":false,"fehler":"..."}}
@@ -104,15 +106,15 @@ public final class WebApi {
         if (!vorlage.isEmpty()) {
             testat = Templates.get(vorlage).orElseThrow(
                     () -> new IllegalArgumentException("Unbekannte Vorlage: " + vorlage));
-            name = "uebung_" + vorlage;
+            name = "testat_zum_ueben_" + vorlage;
         } else {
             if (kette.isEmpty()) {
                 throw new IllegalArgumentException("Bitte mindestens eine Aufgabe auswählen.");
             }
-            testat = Testat.builder("eigen", titel.isEmpty() ? "Übung" : titel)
+            testat = Testat.builder("eigen", titel.isEmpty() ? "Testat zum Üben" : titel)
                     .addAll(Exercises.parseChain(kette))
                     .build();
-            name = "uebung_eigen";
+            name = "testat_zum_ueben_eigen";
         }
 
         List<Long> seedListe = new ArrayList<>();
@@ -125,14 +127,14 @@ public final class WebApi {
             throw new IllegalArgumentException("Kein Seed angegeben.");
         }
         if (seedListe.size() > MAX_BLAETTER) {
-            throw new IllegalArgumentException("Höchstens " + MAX_BLAETTER + " Blätter auf einmal.");
+            throw new IllegalArgumentException("Höchstens " + MAX_BLAETTER + " Testate auf einmal.");
         }
 
         List<DocumentBuilder.Entry> entries = new ArrayList<>();
         Json blaetter = new Json().liste();
         for (int b = 0; b < seedListe.size(); b++) {
             long seed = seedListe.get(b);
-            String blattName = "Uebung-" + (b + 1);
+            String blattName = "Variante-" + (b + 1);
             List<Exercise.Part> parts = testat.generate(seed);
             entries.add(new DocumentBuilder.Entry(blattName, seed, parts));
             blaetter.objekt().feld("name", blattName).feld("seed", hex16(seed)).name("fragen").liste();

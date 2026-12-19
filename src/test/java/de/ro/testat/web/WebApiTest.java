@@ -48,8 +48,8 @@ class WebApiTest {
             String json = WebApi.erzeugen(id, "", "", WebApi.hex16(seed));
             assertTrue(json.startsWith("{\"ok\":true"), id + ": " + json);
             Testat t = Templates.get(id).orElseThrow();
-            Map<String, String> erwartet = DocumentBuilder.build(t, "uebung_" + id,
-                    List.of(new DocumentBuilder.Entry("Uebung-1", seed, t.generate(seed))));
+            Map<String, String> erwartet = DocumentBuilder.build(t, "testat_zum_ueben_" + id,
+                    List.of(new DocumentBuilder.Entry("Variante-1", seed, t.generate(seed))));
             for (Map.Entry<String, String> e : erwartet.entrySet()) {
                 assertTrue(json.contains(WebApi.json(e.getKey()) + ":" + WebApi.json(e.getValue())), id + " " + e.getKey());
             }
@@ -70,11 +70,11 @@ class WebApiTest {
     @Test
     void mehrereBlaetterUndParameter() throws IOException {
         ressourcenSetzen();
-        String json = WebApi.erzeugen("", "asm2bin:B,J bin2asm:R c2asm:if", "Meine Übung", "1,2,ffffffffffffffff");
+        String json = WebApi.erzeugen("", "asm2bin:B,J bin2asm:R c2asm:if", "Mein Testat", "1,2,ffffffffffffffff");
         assertTrue(json.startsWith("{\"ok\":true"), json);
-        assertTrue(json.contains("\"blaetter/Uebung-3.tex\""));
+        assertTrue(json.contains("\"blaetter/Variante-3.tex\""));
         assertTrue(json.contains("\"seed\":\"ffffffffffffffff\""));
-        assertTrue(json.contains("Meine Übung"));
+        assertTrue(json.contains("Mein Testat"));
     }
 
     @Test

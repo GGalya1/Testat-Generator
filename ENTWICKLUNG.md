@@ -149,15 +149,15 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`probelauf.html
 - Kontrolle: `ProbelaufTest` führt alle vom Generator erzeugten Assembler- und C-Programme
   (6 Formen × 400 Seeds) im Probelauf aus und vergleicht mit dem Interpreter des Generators.
 
-## Webseite für Übungsblätter
+## Webseite
 
-Statische Seite, auf der Studierende Übungsblätter (ganzes Testat 1–4 oder eigene Auswahl, 1–10 Blätter
-mit zufälligem Seed, oder ein Blatt zu einem eingegebenen Seed, um Blätter untereinander zu teilen)
+Statische Seite, auf der Studierende Testate zum Üben (ganzes Testat 1–4 oder eigene Auswahl, 1–10 Stück
+mit zufälligem Seed, oder eines zu einem eingegebenen Seed, um es mit anderen zu teilen)
 als ZIP für ShareLaTeX erzeugen, unter „Code ausprobieren“ eigenen Assembler- oder C-Code im
 Probelauf ausführen und unter „Automat üben“ das Mehrtakt-Steuerwerk üben (siehe unten). Die vier Testate entsprechen den Vorlagen `grundlagen`, `funktionen`,
 `prozessor` und `speicherhierarchie` (Karten und Zuordnung in `Testate.java`, kommen über `WebApi.katalog()` auf die Seite; `TestateTest` prüft, dass Karte und Vorlage zusammenpassen). Der Generator wird mit [TeaVM](https://teavm.org) nach JavaScript
 übersetzt und läuft **komplett im Browser** – kein Server rechnet, nichts wird gesendet.
-Nur Übungsblätter mit zufälligen Seeds, Lösungen inklusive. Schlüssel, `.werk`-Dateien und
+Nur Testate zum Üben mit zufälligen Seeds, Lösungen inklusive. Schlüssel, `.werk`-Dateien und
 Zuordnungsdateien gibt es auf der Seite nicht; echte Testate entstehen weiter offline.
 
 ```
@@ -170,7 +170,7 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   `ausfuehren` für den Probelauf, `fsmKatalog`/`fsmPruefen` für „Automat üben“), nur Strings/JSON über die Grenze. Läuft auch auf der JVM (`WebApiTest`).
   Im Browser gilt für C eine Rekursionsgrenze von 500 Aufrufen (`WebApi.MAX_TIEFE_WEB`, Kommandozeile: 2000),
   weil der JavaScript-Stack nicht mehr hergibt.
-- `web/` – die Seite: `index.html` + `app.js` (Übungsblätter), `probelauf.html` + `probelauf.js`
+- `web/` – die Seite: `index.html` + `app.js` (Testate), `probelauf.html` + `probelauf.js`
   (Code ausprobieren), `automat.html` + `automat.js` (Automat üben), `bootstrap/` (Bootstrap 5.3.9, unverändert, lokal), `style.css` (nur was Bootstrap nicht kann), `verbindung.js` (Verbindung zum
   Worker) und `seite.js` (Statuszeile, localStorage) für beide Seiten, `generator-worker.js` + `generator-kern.js` (Generator im Web Worker),
   `zip.js` (ZIP ohne Bibliothek). Die LaTeX-Dateien aus `src/main/resources/latex` werden nach `target/site/latex` kopiert und von der Seite geladen.

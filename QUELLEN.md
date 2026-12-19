@@ -35,7 +35,7 @@ Einträge mit „(Link nicht geprüft)“ wurden nicht geöffnet; dort ist nur d
 | Teil | Verfahren | Quelle | Beleg |
 |---|---|---|---|
 | `Testat`, `Exercise#generate`, `SeedDeriver` | Jede Person bekommt eine eigene Variante derselben Aufgabe: feste Aufgabenform, zufällige Parameter, Lösung wird berechnet. In der Literatur heißt das „parametrisierte Aufgaben“ bzw. „Automatic Item Generation“. | [BS05] (QuizPACK: parametrisierte C-Aufgaben, Lösung durch Ausführen des Codes); [WHZ15] (PrairieLearn: Fragegeneratoren mit zufälligen Parametern) | ○ |
-| Webseite „Übungsblätter“ | Beliebig viele neue Varianten zum Üben, mit Lösung | [WHZ15] | ○ |
+| Webseite „Testate“ | Beliebig viele neue Varianten zum Üben, mit Lösung | [WHZ15] | ○ |
 
 ## 1. Zufall, Seeds, Reproduzierbarkeit
 

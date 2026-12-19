@@ -1,4 +1,4 @@
-// Page "Uebungsblaetter". The work is done by generator-kern.js (in a web worker).
+// Page "Testate" (Testate for practice). The work is done by generator-kern.js (in a web worker).
 import { generatorStarten } from "./verbindung.js";
 import { gemerkt, meldung, merken } from "./seite.js";
 
@@ -7,8 +7,8 @@ import { gemerkt, meldung, merken } from "./seite.js";
 let testate = [];
 
 const MAX_AUFGABEN = 12;
-const MAX_BLAETTER = 10;
-const SPEICHER = "uebungsblaetter-ro";
+const MAX_TESTATE = 10;
+const SPEICHER = "testate-ro";
 
 const $ = (s) => document.querySelector(s);
 
@@ -65,8 +65,7 @@ function typenFuellen(select) {
       const t = typen.find((x) => x.id === id);
       const o = document.createElement("option");
       o.value = id;
-      const kurz = pfeile(t.hilfe.split(/[,;]\s*Parameter|\s+\(/)[0]);
-      o.textContent = `${id}: ${kurz}`;
+      o.textContent = pfeile(t.titel);
       og.append(o);
     }
     select.append(og);
@@ -87,11 +86,9 @@ function aufgabeHinzufuegen(typ = null, param = "") {
 
   const aktualisieren = () => {
     const t = typen.find((x) => x.id === select.value);
-    hilfe.textContent = pfeile(t.hilfe);
-    const ohne = /ohne Parameter/i.test(t.hilfe);
-    input.disabled = ohne;
-    input.placeholder = ohne ? "keine Parameter" : "Parameter (optional)";
-    if (ohne) input.value = "";
+    hilfe.textContent = pfeile([t.inhalt, t.parameter && `Parameter: ${t.parameter}`].filter(Boolean).join(". "));
+    zeile.querySelector(".js-param-spalte").hidden = !t.parameter;
+    if (!t.parameter) input.value = "";
   };
   select.addEventListener("change", aktualisieren);
   aktualisieren();
@@ -123,7 +120,7 @@ function modusZeigen() {
   $("#bereich-eigen").hidden = modus() !== "eigen";
 }
 
-/** A given seed means exactly one sheet. */
+/** A given seed means exactly one Testat. */
 function seedGeaendert() {
   $("#anzahl").disabled = $("#seed").value.trim() !== "";
 }
@@ -134,17 +131,17 @@ function seedLesen() {
   return /^[0-9a-f]{1,16}$/.test(s) ? s : null;
 }
 
-/** How to share the sheet: Testat number or "eigene Auswahl", plus the seed. */
-function teilenText(auftrag) {
-  if (auftrag.modus === "eigen") return "dieselbe eigene Auswahl";
+/** How others get the same Testat. */
+function teilenText(auftrag, anzahl) {
   const t = testate.find((x) => x.vorlage === auftrag.vorlage);
-  return t ? `Testat ${t.nr}` : "dieselbe Vorlage";
+  const auswahl = t ? `Testat ${t.nr} wählen` : "Dieselbe eigene Auswahl treffen";
+  return `${auswahl} und unter „Weitere Optionen“ ${anzahl === 1 ? "diesen Seed" : "einen dieser Seeds"} eintragen:`;
 }
 
 // --- generate
 
 function auftragLesen() {
-  const anzahl = Math.min(MAX_BLAETTER, Math.max(1, parseInt($("#anzahl").value, 10) || 1));
+  const anzahl = Math.min(MAX_TESTATE, Math.max(1, parseInt($("#anzahl").value, 10) || 1));
   $("#anzahl").value = anzahl;
   if (modus() === "vorlage") {
     return { modus: "vorlage", vorlage: gewaehlteVorlage(), anzahl };
@@ -175,9 +172,9 @@ async function erzeugenKlick(e) {
     seeds = [seed];
   }
   merken(SPEICHER, auftrag); // the custom selection stays when a whole Testat is generated
-  if (seeds) auftrag.anzahl = 1; // the remembered count stays for random sheets
+  if (seeds) auftrag.anzahl = 1; // the remembered count stays for random seeds
   knopf.disabled = true;
-  meldung(auftrag.anzahl === 1 ? "Blatt wird erzeugt …" : `${auftrag.anzahl} Blätter werden erzeugt …`);
+  meldung(auftrag.anzahl === 1 ? "Testat wird erzeugt …" : `${auftrag.anzahl} Testate werden erzeugt …`);
 
   const r = await generator("erzeugen", auftrag.modus === "vorlage"
     ? { vorlage: auftrag.vorlage, anzahl: auftrag.anzahl, seeds }
@@ -197,22 +194,19 @@ async function erzeugenKlick(e) {
   link.download = dateiname;
   link.textContent = `${dateiname} herunterladen`;
 
-  const liste = $("#blaetter");
+  const liste = $("#seeds");
   liste.replaceChildren();
   r.blaetter.forEach((b, i) => {
     const li = document.createElement("li");
-    li.append(`Blatt ${i + 1}: ${r.titel}, Seed `);
+    if (r.blaetter.length > 1) li.append(`Variante ${i + 1}: `);
     const c = document.createElement("code");
     c.textContent = b.seed;
     li.append(c, " ", kopierKnopf(b.seed));
     liste.append(li);
   });
-  $("#ergebnis-hinweis").textContent = seeds
-    ? "Mit diesem Seed entsteht immer dieses Blatt:"
-    : `Für dasselbe Blatt: ${teilenText(auftrag)} und dieser Seed.`;
-  $("#ergebnis-titel").textContent = r.blaetter.length === 1 ? "1 Blatt erzeugt" : `${r.blaetter.length} Blätter erzeugt`;
+  $("#ergebnis-hinweis").textContent = teilenText(auftrag, r.blaetter.length);
   $("#ergebnis").hidden = false;
-  meldung("Der Download startet automatisch.");
+  meldung(`${r.blaetter.length === 1 ? "1 Testat" : `${r.blaetter.length} Testate`} erzeugt, der Download startet.`);
   link.click();
   $("#ergebnis").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
