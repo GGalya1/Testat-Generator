@@ -39,20 +39,64 @@ final class FsmRueckmeldung {
             }
         }
         Set<String> h = new LinkedHashSet<>(t.verstoesse());
-        h.addAll(t.falsch());
+        if (h.isEmpty()) {
+            h.addAll(t.falsch());
+        }
+        String ausAlu = "1".equals(s.adrSrc()) && "10".equals(s.resultSrc()) && !s.memWrite()
+                ? "AdrSrc = 1 mit ResultSrc = 10: Die Speicheradresse käme direkt aus der ALU, zu spät für den Speicher im selben "
+                + "Takt. Sie wird erst in ALUOut gespeichert." : null;
+        if (ausAlu != null) {
+            h.add(ausAlu);
+        }
+        List<String> offen = unbestimmt(b, vorher, s, ersterZustand);
         if (beste != null) {
-            h.addAll(beste);
+            for (String d : beste) {
+                // ResultSrc is already explained above or by the undefined register below
+                boolean doppelt = d.startsWith("ResultSrc = ") && (h.stream().anyMatch(x -> x.contains("ResultSrc = "))
+                        || offen.stream().anyMatch(x -> x.startsWith("ResultSrc = ")));
+                if (!doppelt) {
+                    h.add(d);
+                }
+            }
             h.addAll(aluHinweise(b, vorher, s, t, besterKandidat));
         }
-        h.addAll(unbestimmt(b, vorher, s, ersterZustand));
-        if ("1".equals(s.adrSrc()) && "10".equals(s.resultSrc())) {
-            h.add("Mit AdrSrc = 1 und ResultSrc = 10 käme die Speicheradresse direkt aus der ALU – zu spät für den Speicher "
-                    + "im selben Takt. Im Mehrtakt-Prozessor wird die Adresse erst in ALUOut gespeichert.");
-        }
-        return new ArrayList<>(h);
+        h.addAll(offen);
+        return zuVielVerbinden(new ArrayList<>(h), s);
     }
 
-    /** What the ALU computes compared with what is needed (e.g. "imm wird nicht verwendet"). */
+    private static final String ZU_VIEL = " ist hier zu viel";
+
+    /**
+     * A superfluous write signal and its wrong effect are one reason: "RegWrite ist hier zu viel: rd erhält ...".
+     * If the effect already names the signal ("RegWrite: jm schreibt kein Register."), that sentence is enough.
+     */
+    private static List<String> zuVielVerbinden(List<String> h, FsmSignale s) {
+        for (String signal : List.of("RegWrite", "MemWrite", "PCUpdate", "Branch")) {
+            String zuViel = signal + ZU_VIEL + ".";
+            if (!h.contains(zuViel)) {
+                continue;
+            }
+            for (int i = 0; i < h.size(); i++) {
+                String x = h.get(i);
+                boolean nennt = !x.equals(zuViel) && x.startsWith(signal);
+                boolean wirkung = switch (signal) {
+                    case "RegWrite" -> x.startsWith("rd erhält");
+                    case "MemWrite" -> x.startsWith("Mem[");
+                    default -> x.startsWith("Der PC wird") && s.pcUpdate() == signal.equals("PCUpdate");
+                };
+                if (nennt || wirkung) {
+                    if (wirkung) {
+                        h.set(i, signal + ZU_VIEL + ": " + x);
+                    }
+                    h.remove(zuViel);
+                    break;
+                }
+            }
+        }
+        return h;
+    }
+
+    /** What the ALU computes compared with what is needed (e.g. "In der Rechnung fehlt imm."). */
     private static List<String> aluHinweise(FsmBefehl b, Lage vorher, FsmSignale s, Takt t, FsmSignale soll) {
         List<String> h = new ArrayList<>();
         FsmWert sollWert = FsmDatenpfad.aluWert(b, vorher, soll);
@@ -69,44 +113,46 @@ final class FsmRueckmeldung {
         }
         Set<String> fehlt = FsmWert.ohne(sollWert.atome(), ist);
         Set<String> zuviel = FsmWert.ohne(ist, sollWert.atome());
-        for (String a : fehlt) {
-            h.add(switch (a) {
-                case "imm" -> "Das Immediate (imm) aus dem Befehl wird nicht verwendet.";
-                case "pc" -> "Die Adresse des Befehls (PC) wird nicht verwendet.";
-                case "4" -> "Die Konstante 4 wird nicht verwendet.";
-                default -> a + " wird nicht verwendet.";
-            });
-        }
-        for (String a : zuviel) {
-            h.add(switch (a) {
-                case "4" -> "Die 4 gehört hier nicht dazu" + ("00".equals(s.srcA())
-                        ? " (das PC-Register enthält nach Fetch schon PC + 4, die Adresse des Befehls steht in OldPC)." : ".");
-                case "pc" -> "Der PC gehört hier nicht dazu.";
-                default -> a + " gehört hier nicht dazu.";
-            });
-        }
-        if (fehlt.isEmpty() && zuviel.isEmpty() && t.alu().bekannt()) {
-            h.add("Die ALU rechnet " + t.alu().text + " – die Operation passt nicht.");
+        if (!fehlt.isEmpty() || !zuviel.isEmpty()) {
+            String satz = fehlt.isEmpty() ? "" : "In der Rechnung " + (fehlt.size() == 1 ? "fehlt " : "fehlen ") + namen(fehlt);
+            if (!zuviel.isEmpty()) {
+                satz += (satz.isEmpty() ? "" : "; ") + namen(zuviel) + (zuviel.size() == 1 ? " gehört" : " gehören")
+                        + (fehlt.isEmpty() ? " nicht in die Rechnung" : " nicht hinein");
+            }
+            boolean nurVier = zuviel.contains("4") && !zuviel.contains("pc") && "00".equals(s.srcA());
+            h.add(satz + "." + (nurVier ? " Das PC-Register enthält nach Fetch schon PC + 4, die Adresse des Befehls steht in OldPC." : ""));
+        } else if (t.alu().bekannt() && s.aluOp().equals(soll.aluOp())) {
+            h.add("Die ALU rechnet " + t.alu().text + ", das passt nicht.");
         }
         return h;
+    }
+
+    /** "rs1", "PC und 4": atoms as in the effect. */
+    private static String namen(Set<String> atome) {
+        List<String> n = new ArrayList<>();
+        for (String a : atome) {
+            n.add(a.equals("pc") ? "PC" : a);
+        }
+        return String.join(" und ", n);
     }
 
     /** Why a register used by the state is undefined. */
     private static List<String> unbestimmt(FsmBefehl b, Lage vorher, FsmSignale s, boolean ersterZustand) {
         List<String> h = new ArrayList<>();
         if ("00".equals(s.resultSrc()) && !vorher.aluOut().bekannt()) {
-            h.add(ersterZustand ? "Nach Decode steht in ALUOut PC + imm – im R-Typ gibt es kein Immediate, ALUOut ist also unbestimmt."
+            h.add("ResultSrc = 00 wählt ALUOut. " + (ersterZustand
+                    ? "Nach Decode steht dort PC + imm – im R-Typ gibt es kein Immediate, ALUOut ist also unbestimmt."
                     : "ALUOut übernimmt in jedem Takt das neue ALU-Ergebnis. Im Zustand davor rechnet die ALU nichts Bestimmtes, "
-                    + "deshalb ist ALUOut hier unbestimmt.");
+                    + "deshalb ist ALUOut hier unbestimmt."));
         }
         if ("01".equals(s.resultSrc()) && !vorher.data().bekannt()) {
             if (vorher.memSchreiben() > 0) {
-                h.add("Data ist hier unbestimmt: Gelesen wurde nach einem Schreibzugriff – die Adressen könnten gleich sein. "
+                h.add("ResultSrc = 01 wählt Data. Data ist hier unbestimmt: Gelesen wurde nach einem Schreibzugriff – die Adressen könnten gleich sein. "
                         + "Erst lesen, dann schreiben.");
             } else {
-                h.add(ersterZustand ? "Data enthält nach Decode nichts Brauchbares – gelesen wird erst in einem Zustand mit AdrSrc = 1."
+                h.add("ResultSrc = 01 wählt Data. " + (ersterZustand ? "Data enthält nach Decode nichts Brauchbares – gelesen wird erst in einem Zustand mit AdrSrc = 1."
                         : "Data übernimmt in jedem Takt das Wort an der Speicheradresse. Im Zustand davor wird nichts Bestimmtes "
-                        + "gelesen (AdrSrc = 1 fehlt oder die Adresse ist unbestimmt), deshalb ist Data hier unbestimmt.");
+                        + "gelesen (AdrSrc = 1 fehlt oder die Adresse ist unbestimmt), deshalb ist Data hier unbestimmt."));
             }
         }
         if (vorher.rfGeschrieben() && (("10".equals(s.srcA()) && b.hatRs1()) || ("00".equals(s.srcB()) && b.hatRs2())
@@ -141,20 +187,9 @@ final class FsmRueckmeldung {
                 case "MemWrite" -> "Der Speicher wird nicht beschrieben.";
                 case "PCUpdate" -> "Der PC übernimmt Result nicht.";
                 default -> "Der PC wird nie auf das Sprungziel gesetzt.";
-            } : namen[i] + " ist hier zu viel (" + zuviel(namen[i], t) + ").");
+            } : namen[i] + ZU_VIEL + ".");
         }
         return d;
-    }
-
-    /** Effect of a superfluous write signal ("rd ← ..."). */
-    private static String zuviel(String signal, Takt t) {
-        for (String w : t.wirkungen()) {
-            if ((signal.equals("RegWrite") && w.startsWith("rd ←")) || (signal.equals("MemWrite") && w.startsWith("Mem["))
-                    || ((signal.equals("PCUpdate") || signal.equals("Branch")) && (w.startsWith("PC ←") || w.startsWith("falls")))) {
-                return w;
-            }
-        }
-        return "schreibt etwas, das der Befehl nicht braucht";
     }
 
     private static String fehltText(String signal) {
@@ -173,12 +208,12 @@ final class FsmRueckmeldung {
             case "ALUSrcA" -> switch (wert) {
                 case "00" -> "Eingang A der ALU ist das PC-Register (= " + l.pcReg().text + ")";
                 case "01" -> "Eingang A der ALU ist OldPC (= PC, die Adresse des Befehls)";
-                default -> b.hatRs1() ? "Eingang A der ALU ist Register A (= " + l.a().satz() + ")"
+                default -> b.hatRs1() ? "Eingang A der ALU ist Register A (= " + l.a().text + ")"
                         : "Eingang A der ALU ist Register A – im " + b.typ() + "-Typ gibt es kein rs1, die Bits 19:15 gehören zum "
                         + "Immediate, A ist also ein beliebiges Register";
             };
             case "ALUSrcB" -> switch (wert) {
-                case "00" -> b.hatRs2() ? "Eingang B der ALU ist WriteData (= " + l.wd().satz() + ")"
+                case "00" -> b.hatRs2() ? "Eingang B der ALU ist WriteData (= " + l.wd().text + ")"
                         : "Eingang B der ALU ist WriteData – im " + b.typ() + "-Typ gibt es kein rs2, die Bits 24:20 gehören "
                         + "zum Immediate, WriteData ist also ein beliebiges Register";
                 case "01" -> b.hatImm() ? "Eingang B der ALU ist ImmExt (= imm)" : "Eingang B ist ImmExt – im R-Typ gibt es kein Immediate";
@@ -191,12 +226,12 @@ final class FsmRueckmeldung {
                         : "die Operation kommt aus funct3/funct7 (für " + b.wen() + ": " + b.funct().toUpperCase(Locale.ROOT) + ")";
             };
             case "ResultSrc" -> switch (wert) {
-                case "00" -> "Result ist ALUOut (= " + l.aluOut().satz() + ")";
-                case "01" -> "Result ist Data (= " + l.data().satz() + ")";
-                default -> "Result ist ALUResult (= " + t.alu().satz() + ")";
+                case "00" -> "Result ist ALUOut (= " + l.aluOut().text + ")";
+                case "01" -> "Result ist Data (= " + l.data().text + ")";
+                default -> "Result ist ALUResult (= " + t.alu().text + ")";
             };
             default -> wert.equals("0") ? "die Speicheradresse ist das PC-Register (= " + l.pcReg().text + ")"
-                    : "die Speicheradresse ist Result (= " + t.result().satz() + ")";
+                    : "die Speicheradresse ist Result (= " + t.result().text + ")";
         };
     }
 
@@ -209,7 +244,7 @@ final class FsmRueckmeldung {
         } else if (z.rd() != null && l.rdSchreiben() == 0) {
             f.add("rd wird nicht geschrieben (gewünscht: rd ← " + z.rd().text + ").");
         } else if (z.rd() != null && !z.rd().gleich(l.rd())) {
-            f.add("rd erhält am Ende " + l.rd().satz() + " statt " + z.rd().text + ".");
+            f.add("rd erhält am Ende " + l.rd().text + " statt " + z.rd().text + ".");
         }
         String soll = z.memAdr() == null ? null : "Mem[" + z.memAdr().text + "] ← " + z.memWert().text;
         if (z.memAdr() != null && l.memFalsch() != null && z.memAdr().gleich(l.memAdr()) && z.memWert().gleich(l.memWert())) {
@@ -224,7 +259,7 @@ final class FsmRueckmeldung {
         }
         FsmWert pcSoll = z.pcAmEnde();
         if (!pcSoll.gleich(l.pcReg())) {
-            f.add("Der PC ist am Ende " + l.pcReg().satz() + " statt " + pcSoll.text + ".");
+            f.add("Der PC ist am Ende " + l.pcReg().text + " statt " + pcSoll.text + ".");
         }
         if (f.isEmpty()) {
             f.add(sauber ? "Am Ende stimmt die Wirkung." : "Am Ende stimmt die Wirkung zwar, aber unterwegs passiert etwas, "

@@ -42,18 +42,29 @@ function zustandKarte(name, titel) {
   return [li, inhalt];
 }
 
-/** Fixed state (S0, S1): nothing to fill in, so only name and signals. */
+/** Row of fields, 5 per line (2 on a phone). */
+function felderReihe(felder) {
+  const reihe = element("div", "row row-cols-2 row-cols-md-5 g-2");
+  for (const f of felder) {
+    const spalte = element("div", "col");
+    spalte.append(f);
+    reihe.append(spalte);
+  }
+  return reihe;
+}
+
+/** Fixed state (S0, S1): the signals look like the filled-in fields below and show the notation. */
 function gegebenerZustand(z) {
   const li = element("li", "border rounded-4 px-3 py-2 bg-body-tertiary");
-  li.append(element("span", "fw-semibold", `${z.name} ${z.titel} (gegeben): `),
-    element("span", "small font-monospace", z.signale.map((s) => s.replaceAll(" ", "\u00a0")).join(", ")));
+  li.append(element("p", "fw-semibold text-body-secondary mb-2", `${z.name} ${z.titel} (gegeben)`),
+    felderReihe(z.signale.map((s) => element("div", "form-control form-control-sm font-monospace bg-transparent text-nowrap", s))));
   return li;
 }
 
-function zustandZeichnen(i, werte, letzter, gesperrt) {
-  const [li, inhalt] = zustandKarte("Z" + (i + 1), "Takt " + (i + 3) + (letzter ? " · danach zurück zu S0" : ""));
+function zustandZeichnen(i, werte, gesperrt) {
+  const [li, inhalt] = zustandKarte("Z" + (i + 1), "Takt " + (i + 3));
   li.classList.add("js-offen");
-  const felder = element("div", "row row-cols-2 row-cols-md-5 g-2");
+  const felder = [];
   for (let f = 0; f < katalog.felder; f++) {
     const input = element("input", "form-control form-control-sm font-monospace");
     input.type = "text";
@@ -65,11 +76,9 @@ function zustandZeichnen(i, werte, letzter, gesperrt) {
     input.value = werte?.[f] ?? "";
     input.disabled = gesperrt;
     input.addEventListener("input", eingabeGeaendert);
-    const spalte = element("div", "col");
-    spalte.append(input);
-    felder.append(spalte);
+    felder.push(input);
   }
-  inhalt.append(felder, element("div", "js-meldungen"));
+  inhalt.append(felderReihe(felder), element("div", "js-meldungen"));
   return li;
 }
 
@@ -80,7 +89,7 @@ function automatZeichnen(werte) {
   liste.replaceChildren();
   liste.append(gegebenerZustand(katalog.gegeben[0]), pfeil(), gegebenerZustand(katalog.gegeben[1]));
   for (let i = 0; i < n; i++) {
-    liste.append(pfeil(), zustandZeichnen(i, werte[i], i === n - 1, !aktuell));
+    liste.append(pfeil(), zustandZeichnen(i, werte[i], !aktuell));
   }
   const zurueck = element("li", "text-center");
   zurueck.append(element("span", "js-zurueck badge rounded-pill border fw-normal fs-6 text-body", "↺ zurück zu S0 (Fetch)"));
@@ -100,6 +109,7 @@ function befehlZeigen(b) {
   $("#pruefen").disabled = !b;
   if (b) {
     $("#b-syntax").textContent = b.syntax;
+    $("#b-syntax").hidden = b.gruppe !== "eigen"; // otherwise already in the select
     $("#b-format").textContent = b.format;
     $("#b-wirkung").textContent = b.wirkung;
   }
@@ -182,16 +192,6 @@ function ergebnisLeeren() {
   meldung("");
 }
 
-function liste(ul, eintraege) {
-  ul.replaceChildren(...eintraege.map((t) => element("li", "", t)));
-  ul.hidden = eintraege.length === 0;
-}
-
-function absatz(p, text) {
-  p.textContent = text ?? "";
-  p.hidden = !text;
-}
-
 /** Mark input errors at the fields (state -1: message in the status line). */
 function eingabefehlerZeigen(fehler, zustaende) {
   for (const f of fehler) {
@@ -214,42 +214,52 @@ function eingabefehlerZeigen(fehler, zustaende) {
 /** "Was passiert" in each state. */
 function ablaufZeigen(ablauf, zustaende) {
   ablauf.forEach((wirkungen, i) => {
-    const ul = element("ul", "list-unstyled small font-monospace mb-0");
-    ul.setAttribute("aria-label", "Was in diesem Zustand passiert");
+    const zeile = element("div", "d-flex flex-wrap column-gap-2 small mt-3");
+    const ul = element("ul", "list-unstyled font-monospace mb-0");
     for (const w of wirkungen) ul.append(element("li", "", w));
-    zustaende[i].querySelector(".js-meldungen").append(
-      element("p", "small fw-semibold text-body-secondary border-top mt-3 pt-2 mb-0", "Was passiert:"), ul);
+    zeile.append(element("span", "text-body-secondary", "Was passiert:"), ul);
+    zustaende[i].querySelector(".js-meldungen").append(zeile);
   });
 }
 
-/** Box "Ergebnis" and the marking in the FSM. */
+/** Reasons of the first error, inside its state. */
+function gruendeZeigen(gruende, zustand) {
+  const box = element("div", "alert alert-danger px-3 py-2 mt-3 mb-0");
+  if (gruende.length === 1) box.textContent = gruende[0];
+  else {
+    const ul = element("ul", "ps-3 mb-0");
+    for (const g of gruende) ul.append(element("li", "", g));
+    box.append(ul);
+  }
+  zustand.querySelector(".js-meldungen").append(box);
+}
+
+/** Short result below the button; the explanation of an error is in the state itself. */
 function ergebnisZeigen(r, zustaende) {
   const ergebnis = $("#ergebnis");
-  ergebnis.hidden = false;
-  karteFaerben(ergebnis, r.richtig ? "success" : "danger");
-  $("#ergebnis-text").hidden = r.richtig && !r.hinweis; // nothing to say: header only
-  if (r.richtig) {
-    $("#ergebnis-titel").textContent = "Richtig";
-    $("#ergebnis-info").textContent = "Die Wirkung stimmt, und alle Regeln des Datenpfads sind eingehalten.";
-    zustaende.forEach((z) => karteFaerben(z, "success"));
-    absatz($("#ergebnis-hinweis"), r.hinweis);
-    absatz($("#ergebnis-fehler"), null);
-    liste($("#ergebnis-hinweise"), []);
-    $("#ergebnis-folge").hidden = true;
+  let titel = "Richtig";
+  let info = "Die Wirkung stimmt, und alle Regeln des Datenpfads sind eingehalten.";
+  let ziel = ergebnis; // scroll here
+  if (r.richtig) zustaende.forEach((z) => karteFaerben(z, "success"));
+  else if (r.fehler.zustand >= zustaende.length) {
+    titel = "Noch nicht fertig";
+    info = r.fehler.gruende[0];
+    $(".js-zurueck").classList.add("border-danger");
   } else {
-    const fehlt = r.fehler.zustand >= zustaende.length;
-    $("#ergebnis-titel").textContent = fehlt ? "Noch nicht fertig" : "Noch nicht richtig";
-    $("#ergebnis-info").textContent = fehlt ? "Bis hierher stimmt es, es fehlen noch Zustände."
-      : "Z" + (r.fehler.zustand + 1) + " ist der erste Zustand, ab dem es nicht mehr stimmt.";
-    if (fehlt) $(".js-zurueck").classList.add("border-danger");
-    else karteFaerben(zustaende[r.fehler.zustand], "danger");
-    absatz($("#ergebnis-hinweis"), null);
-    absatz($("#ergebnis-fehler"), r.fehler.text);
-    liste($("#ergebnis-hinweise"), r.fehler.hinweise);
-    liste($("#folge-liste"), r.folge);
-    $("#ergebnis-folge").hidden = r.folge.length === 0;
+    titel = "Noch nicht richtig";
+    info = `Erster Fehler in Z${r.fehler.zustand + 1}.`;
+    ziel = zustaende[r.fehler.zustand];
+    karteFaerben(ziel, "danger");
+    gruendeZeigen(r.fehler.gruende, ziel);
   }
-  ergebnis.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  karteFaerben(ergebnis, r.richtig ? "success" : "danger");
+  $("#ergebnis-titel").textContent = titel;
+  $("#ergebnis-info").textContent = info;
+  const saetze = r.richtig ? [r.hinweis].filter(Boolean) : r.folge;
+  $("#ergebnis-text").replaceChildren(...saetze.map((t) => element("li", "", t)));
+  $("#ergebnis-text").hidden = !saetze.length; // nothing to say: header only
+  ergebnis.hidden = false;
+  ziel.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function zeigen(r) {

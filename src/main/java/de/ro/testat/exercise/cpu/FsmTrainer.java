@@ -21,8 +21,8 @@ public final class FsmTrainer {
     private FsmTrainer() {
     }
 
-    /** First wrong place: state (0 = Z1; = number of states: states are missing), text and hints. */
-    public record Fehler(int zustand, String text, List<String> hinweise) {
+    /** First wrong place: state (0 = Z1; = number of states: states are missing) and the reasons, at least one. */
+    public record Fehler(int zustand, List<String> gruende) {
     }
 
     /**
@@ -39,10 +39,6 @@ public final class FsmTrainer {
         static Bewertung eingabe(List<Eingabefehler> fehler) {
             return new Bewertung(fehler, List.of(), false, null, List.of(), null);
         }
-    }
-
-    public static String zustandName(int i) {
-        return "Z" + (i + 1) + " (Takt " + (i + 3) + ")";
     }
 
     /** The states of one attempt, computed: situation before each cycle, the cycles and the final situation. */
@@ -103,7 +99,7 @@ public final class FsmTrainer {
         Lauf lauf = Lauf.von(b, signale);
         if (lauf.sauber() && FsmDatenpfad.fertig(b, lauf.ende())) {
             int min = b.zustaende();
-            String hinweis = lauf.n() > min ? "Richtig – es geht aber auch mit " + min + (min == 1 ? " Zustand" : " Zuständen")
+            String hinweis = lauf.n() > min ? "Es geht auch mit " + min + (min == 1 ? " Zustand" : " Zuständen")
                     + " nach Decode. Im Testat ist die kürzeste Folge gefragt." : null;
             return new Bewertung(ef, lauf.wirkungen(), true, null, List.of(), hinweis);
         }
@@ -135,38 +131,17 @@ public final class FsmTrainer {
         }
         int fehlerBei = definit >= 0 ? definit : verloren;
         if (fehlerBei < 0 && umweg < 0) {
-            return new Fehler(n, "Bis hierher passt alles, aber nach Z" + n + " ist die Wirkung von " + b.wem()
-                    + " noch nicht vollständig. Es fehlt mindestens ein Zustand (nach dem letzten Zustand geht es zurück zu S0).",
-                    List.of());
+            return new Fehler(n, List.of("Bis Z" + n + " stimmt alles, es fehlt noch mindestens ein Zustand."));
         }
+        int k = fehlerBei < 0 || (umweg >= 0 && umweg < fehlerBei) ? umweg : fehlerBei;
+        int rest = (k == fehlerBei && definit < 0 ? MAX_ZUSTAENDE : lang) - 1 - k;
+        List<String> gruende = new ArrayList<>(FsmRueckmeldung.hinweise(b, suche, lauf.vorher().get(k), lauf.signale().get(k),
+                lauf.takte().get(k), Math.max(rest, 0), k == 0));
         if (fehlerBei < 0) {
-            String text = "Hier geht es nicht mehr auf dem kürzesten Weg weiter – die Wirkung von " + b.wem()
-                    + " ist so nur noch mit zusätzlichen Zuständen erreichbar.";
-            return stelle(b, suche, lauf, umweg, text, lang - 1 - umweg, false);
+            gruende.add("So braucht " + b.wer() + " mehr Zustände als nötig.");
+        } else if (gruende.isEmpty()) {
+            gruende.add("Danach lässt sich die Wirkung von " + b.wem() + " nicht mehr erreichen.");
         }
-        int k = umweg >= 0 && umweg < fehlerBei ? umweg : fehlerBei;
-        Takt t = lauf.takte().get(k);
-        if (k < fehlerBei) {
-            return stelle(b, suche, lauf, k, "Danach lässt sich die Wirkung von " + b.wem() + " in den übrigen Zuständen nicht mehr "
-                    + "erreichen.", lang - 1 - k, true);
-        }
-        if (!t.verstoesse().isEmpty()) {
-            return stelle(b, suche, lauf, k, t.verstoesse().get(0), lang - 1 - k, true);
-        }
-        if (!t.falsch().isEmpty()) {
-            return stelle(b, suche, lauf, k, t.falsch().get(0), lang - 1 - k, true);
-        }
-        return stelle(b, suche, lauf, k, "Danach lässt sich die Wirkung von " + b.wem() + " nicht mehr erreichen – auch nicht mit "
-                + "weiteren Zuständen.", MAX_ZUSTAENDE - 1 - k, true);
-    }
-
-    /** Error in state k with text and hints (without the text if it is already shown above). */
-    private static Fehler stelle(FsmBefehl b, FsmSuche suche, Lauf lauf, int k, String text, int rest, boolean ohneText) {
-        List<String> hinweise = FsmRueckmeldung.hinweise(b, suche, lauf.vorher().get(k), lauf.signale().get(k),
-                lauf.takte().get(k), Math.max(rest, 0), k == 0);
-        if (ohneText) {
-            hinweise.remove(text);
-        }
-        return new Fehler(k, "Erster Fehler in " + zustandName(k) + ": " + text, hinweise);
+        return new Fehler(k, gruende);
     }
 }

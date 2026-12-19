@@ -16,7 +16,7 @@ public final class FsmWert {
     static final List<String> ATOME = List.of("pc", "rs1", "rs2", "imm", "4");
 
     /** Undefined value (missing signal, field not in the format, ...). */
-    static final FsmWert UNBEKANNT = new FsmWert("?", "?", null, List.of(), List.of());
+    static final FsmWert UNBEKANNT = new FsmWert("?", "unbestimmt", null, List.of(), List.of());
 
     final String key;
     final String text;
@@ -180,11 +180,6 @@ public final class FsmWert {
             atome.add(atom(a).key);
         }
         return summe(atome);
-    }
-
-    /** For sentences: "rs1 + imm" or "unbestimmt (?)". */
-    String satz() {
-        return bekannt() ? text : "unbestimmt (?)";
     }
 
     @Override

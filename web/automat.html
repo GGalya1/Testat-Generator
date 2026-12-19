@@ -23,21 +23,28 @@
         <button type="button" id="thema" class="btn btn-sm btn-outline-secondary rounded-circle align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
       </nav>
       <h1 class="h2 fw-bold">Automat üben</h1>
-      <p class="mb-4">Steuerwerk des Mehrtakt-Prozessors: je Feld ein Signal eintragen, zum Beispiel <code>ALUSrcA = 10</code> oder <code>RegWrite</code>. „Prüfen“ zeigt den ersten Fehler, nicht die Lösung.</p>
+      <p class="mb-4">Steuersignale für den Mehrtakt-Prozessor eintragen. „Prüfen“ zeigt den ersten Fehler.</p>
 
       <details class="mb-4">
         <summary>Schreibweise und Regeln</summary>
-        <ul class="mt-3">
-          <li><strong>Signale:</strong> Multiplexer mit Wert (<code>ALUSrcA = 10</code>, <code>AdrSrc = 1</code>),
-            Schreibsignale nur mit Namen (<code>RegWrite</code>, <code>MemWrite</code>, <code>PCUpdate</code>,
-            <code>Branch</code>). Nicht genannt: Schreibsignal 0, Multiplexer beliebig.</li>
-          <li><strong>Zustände:</strong> 1 bis 6 nach Decode, danach zurück zu S0. Zu viele Zustände zählen als
-            richtig (mit Hinweis) – im Testat ist die kürzeste Folge gefragt.</li>
-          <li><strong>PC</strong> in der Wirkung = Adresse des Befehls (OldPC); nach Fetch steht im PC schon PC + 4.
-            <strong>?</strong> = unbestimmt.</li>
-          <li><strong>Regeln:</strong> ALUOut, Data, A und WriteData übernehmen jeden Takt einen neuen Wert;
-            ALUResult darf im selben Takt nur in den PC.</li>
-          <li><strong>Neue / eigene Befehle:</strong> ausgedachte Befehle aus bekannten Bausteinen, wie in Testat 3.</li>
+        <div class="table-responsive mt-3">
+          <table class="table table-sm">
+            <thead>
+              <tr><th scope="col">Signal</th><th scope="col">Schreibweise</th><th scope="col" class="d-none d-sm-table-cell">Beispiele</th><th scope="col">Nicht genannt</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Multiplexer, ALUOp</td><td>Name = Wert</td><td class="d-none d-sm-table-cell"><code>ALUSrcA = 10</code>, <code>AdrSrc = 1</code></td><td>unbestimmt</td></tr>
+              <tr><td>Schreibsignal</td><td>nur der Name</td><td class="d-none d-sm-table-cell"><code>RegWrite</code>, <code>MemWrite</code>, <code>PCUpdate</code>, <code>Branch</code></td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Nach Decode folgen 1 bis 6 Zustände, danach geht es zurück zu S0.</li>
+          <li>Im Testat ist die kürzeste Folge gefragt. Hier zählt eine längere auch als richtig.</li>
+          <li>ALUOut, Data, A und WriteData übernehmen in jedem Takt einen neuen Wert.</li>
+          <li>ALUResult darf im selben Takt nur in den PC.</li>
+          <li>PC in der Wirkung ist die Adresse des Befehls (OldPC). Im PC-Register steht nach Fetch schon PC&nbsp;+&nbsp;4.</li>
+          <li>Neue Befehle sind ausgedacht, wie in Testat 3.</li>
         </ul>
       </details>
 
@@ -70,7 +77,7 @@
         </div>
         <p id="eigen-fehler" class="text-danger fw-semibold mt-2 mb-0" role="alert" hidden></p>
         <p id="befehl-info" class="mt-3 mb-0" hidden>
-          <code id="b-syntax" class="fs-6 fw-bold"></code> (<span id="b-format"></span>):
+          <code id="b-syntax" class="fs-6 fw-bold me-2"></code><span id="b-format"></span>:
           <span id="b-wirkung" class="font-monospace"></span>
         </p>
 
@@ -94,15 +101,7 @@
           <h2 id="ergebnis-titel" class="h5 fw-bold mb-0">Ergebnis</h2>
           <span id="ergebnis-info" class="small text-body-secondary"></span>
         </div>
-        <div id="ergebnis-text" class="card-body">
-          <p id="ergebnis-hinweis" class="fw-semibold text-warning-emphasis mb-0" hidden></p>
-          <p id="ergebnis-fehler" class="fw-semibold" hidden></p>
-          <ul id="ergebnis-hinweise" hidden></ul>
-          <div id="ergebnis-folge" hidden>
-            <h3 class="h6 fw-bold">Folge am Ende</h3>
-            <ul id="folge-liste" class="mb-0"></ul>
-          </div>
-        </div>
+        <ul id="ergebnis-text" class="card-body list-unstyled mb-0"></ul>
       </section>
       <footer id="fusszeile" class="border-top mt-5 pt-3 small text-body-secondary"></footer>
     </div>

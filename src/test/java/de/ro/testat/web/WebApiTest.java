@@ -175,11 +175,11 @@ class WebApiTest {
         String richtig = WebApi.fsmPruefen("addi", "ALUSrcA = 10\tALUSrcB = 01\tALUOp = 10\nResultSrc = 00\tRegWrite");
         assertTrue(richtig.startsWith("{\"ok\":true,\"richtig\":true,\"hinweis\":null,"), richtig);
         String fehlt = WebApi.fsmPruefen("addi", "ALUSrcA = 10\tALUSrcB = 01\tALUOp = 10");
-        assertTrue(fehlt.contains("\"fehler\":{\"zustand\":1,\"text\":\"Bis hierher passt alles"), fehlt);
+        assertTrue(fehlt.contains("\"fehler\":{\"zustand\":1,\"gruende\":[\"Bis Z1 stimmt alles"), fehlt);
         assertTrue(WebApi.fsmPruefen("gibtsnicht", "").startsWith("{\"ok\":false,\"fehler\":\"Unbekannter Befehl"));
         // empty states at the start and end are kept (not trimmed)
         String mitLeeren = WebApi.fsmPruefen("addi", "\t\t\t\t\nALUSrcA = 10\tALUSrcB = 01\tALUOp = 10\nResultSrc = 00\tRegWrite\n\t\t\t\t");
         assertTrue(mitLeeren.contains("\"ablauf\":[[\"keine Wirkung\"],[\"ALUOut ← rs1 + imm\"],[\"rd ← rs1 + imm\"],[\"keine Wirkung\"]]"), mitLeeren);
-        assertTrue(mitLeeren.contains("\"hinweis\":\"Richtig – es geht aber auch mit 2 Zuständen"), mitLeeren);
+        assertTrue(mitLeeren.contains("\"hinweis\":\"Es geht auch mit 2 Zuständen"), mitLeeren);
     }
 }

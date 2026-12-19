@@ -99,7 +99,7 @@ class FsmTrainerTest {
     void mehrZustaendeAlsNoetig() {
         Bewertung r = FsmTrainer.pruefen(befehl("lw"), List.of(State.S2.signals, State.S3.signals, State.S4.signals, List.of()));
         assertTrue(r.richtig(), r.toString());
-        assertEquals("Richtig – es geht aber auch mit 3 Zuständen nach Decode. Im Testat ist die kürzeste Folge gefragt.", r.hinweis());
+        assertEquals("Es geht auch mit 3 Zuständen nach Decode. Im Testat ist die kürzeste Folge gefragt.", r.hinweis());
         // detour: compute first, then read, over two states
         Bewertung umweg = FsmTrainer.pruefen(befehl("addi"), List.of(State.S8.signals, List.of("ALUSrcA = 10", "ALUSrcB = 01",
                 "ALUOp = 10"), State.S7.signals));
@@ -113,14 +113,13 @@ class FsmTrainerTest {
         Bewertung r = FsmTrainer.pruefen(befehl("lw"), List.of(State.S2.signals, State.S3.signals));
         assertFalse(r.richtig());
         assertEquals(2, r.fehler().zustand());
-        assertTrue(r.fehler().text().startsWith("Bis hierher passt alles, aber nach Z2 ist die Wirkung von lw noch nicht vollständig."),
-                r.fehler().text());
+        assertEquals(List.of("Bis Z2 stimmt alles, es fehlt noch mindestens ein Zustand."), r.fehler().gruende());
         assertEquals(List.of("rd wird nicht geschrieben (gewünscht: rd ← Mem[rs1 + imm])."), r.folge());
         // cannot be saved: this is an error in Z1, even with more states
         Bewertung kaputt = FsmTrainer.pruefen(befehl("jal"), List.of(List.of("ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 00",
                 "ResultSrc = 00", "RegWrite")));
         assertEquals(0, kaputt.fehler().zustand());
-        assertTrue(kaputt.fehler().text().contains("rd erhält PC + imm statt PC + 4"), kaputt.fehler().text());
+        assertTrue(kaputt.fehler().gruende().get(0).contains("rd erhält PC + imm statt PC + 4"), kaputt.fehler().gruende().toString());
     }
 
     @Test
@@ -132,7 +131,7 @@ class FsmTrainerTest {
         assertEquals("rd ← Mem[rs1 + imm]; PC ← PC + 4 (schon in Fetch)", lw.wirkung());
         assertTrue(FsmTrainer.pruefen(lw, List.of(State.S2.signals, State.S3.signals, State.S4.signals)).richtig());
         Bewertung falsch = FsmTrainer.pruefen(lw, List.of(State.S2.signals, State.S3.signals, State.S7.signals));
-        assertTrue(falsch.fehler().text().contains("rd erhält unbestimmt (?) statt Mem[rs1 + imm]"), falsch.fehler().text());
+        assertTrue(falsch.fehler().gruende().get(0).contains("rd erhält unbestimmt statt Mem[rs1 + imm]"), falsch.fehler().gruende().toString());
         assertSame(lw, FsmKatalog.befehlOderFehler("eigen:m_rs1imm,pc4,-"));
 
         FsmBefehl jalm = FsmKatalog.eigenerBefehl("pc4", "m_rs1imm", "-");
@@ -158,7 +157,7 @@ class FsmTrainerTest {
         assertThrows(IllegalArgumentException.class, () -> FsmKatalog.befehlOderFehler("gibtsnicht"));
         // messages say "der Befehl", not the id
         Bewertung rw = FsmTrainer.pruefen(swpc, List.of(List.of("ResultSrc = 00", "AdrSrc = 1", "MemWrite"), List.of("RegWrite")));
-        assertFalse(rw.fehler().text().contains("eigen:"), rw.fehler().text());
+        assertFalse(rw.fehler().gruende().get(0).contains("eigen:"), rw.fehler().gruende().toString());
     }
 
     /** All feasible custom instructions (for the cross-check). */
@@ -184,26 +183,25 @@ class FsmTrainerTest {
                 List.of("ALUSrcA = 10", "ALUSrcB = 00", "ALUOp = 10"), List.of("ResultSrc = 00", "RegWrite")));
         assertFalse(r.richtig());
         assertEquals(0, r.fehler().zustand());
-        assertTrue(r.fehler().text().startsWith("Erster Fehler in Z1 (Takt 3): "), r.fehler().text());
-        assertTrue(r.fehler().hinweise().contains("ALUSrcB = 00: Eingang B der ALU ist WriteData – im I-Typ gibt es kein rs2, "
-                + "die Bits 24:20 gehören zum Immediate, WriteData ist also ein beliebiges Register."), r.fehler().hinweise().toString());
-        assertTrue(r.fehler().hinweise().contains("Das Immediate (imm) aus dem Befehl wird nicht verwendet."), r.fehler().hinweise().toString());
-        assertEquals(List.of("rd erhält am Ende unbestimmt (?) statt rs1 + imm."), r.folge());
-        assertEquals(List.of("ALUOut ← ?"), r.ablauf().get(0));
+        assertTrue(r.fehler().gruende().contains("ALUSrcB = 00: Eingang B der ALU ist WriteData – im I-Typ gibt es kein rs2, "
+                + "die Bits 24:20 gehören zum Immediate, WriteData ist also ein beliebiges Register."), r.fehler().gruende().toString());
+        assertTrue(r.fehler().gruende().contains("In der Rechnung fehlt imm."), r.fehler().gruende().toString());
+        assertEquals(List.of("rd erhält am Ende unbestimmt statt rs1 + imm."), r.folge());
+        assertEquals(List.of("ALUOut ← unbestimmt"), r.ablauf().get(0));
         // R type: WriteData is rs2
         Bewertung add = FsmTrainer.pruefen(befehl("add"), List.of(
                 List.of("ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 10"), List.of("ResultSrc = 00", "RegWrite")));
-        assertTrue(add.fehler().hinweise().contains("rs2 wird nicht verwendet."), add.fehler().hinweise().toString());
-        assertTrue(add.fehler().hinweise().contains("ALUSrcB = 01: Eingang B ist ImmExt – im R-Typ gibt es kein Immediate."),
-                add.fehler().hinweise().toString());
+        assertTrue(add.fehler().gruende().contains("In der Rechnung fehlt rs2."), add.fehler().gruende().toString());
+        assertTrue(add.fehler().gruende().contains("ALUSrcB = 01: Eingang B ist ImmExt – im R-Typ gibt es kein Immediate."),
+                add.fehler().gruende().toString());
     }
 
     @Test
     void adrSrcFehlt() {
         Bewertung r = FsmTrainer.pruefen(befehl("lw"), List.of(State.S2.signals, List.of("ResultSrc = 00"), State.S4.signals));
         assertEquals(1, r.fehler().zustand());
-        assertTrue(r.fehler().hinweise().contains("AdrSrc fehlt: Die Speicheradresse ist unbestimmt."), r.fehler().hinweise().toString());
-        assertEquals(List.of("rd erhält am Ende unbestimmt (?) statt Mem[rs1 + imm]."), r.folge());
+        assertTrue(r.fehler().gruende().contains("AdrSrc fehlt: Die Speicheradresse ist unbestimmt."), r.fehler().gruende().toString());
+        assertEquals(List.of("rd erhält am Ende unbestimmt statt Mem[rs1 + imm]."), r.folge());
     }
 
     @Test
@@ -212,9 +210,29 @@ class FsmTrainerTest {
         Bewertung r = FsmTrainer.pruefen(befehl("jal"), List.of(
                 List.of("ALUSrcA = 00", "ALUSrcB = 10", "ALUOp = 00", "ResultSrc = 00", "PCUpdate"), State.S7.signals));
         assertEquals(0, r.fehler().zustand());
-        assertTrue(r.fehler().hinweise().stream().anyMatch(h -> h.startsWith("Die 4 gehört hier nicht dazu (das PC-Register")),
-                r.fehler().hinweise().toString());
+        assertTrue(r.fehler().gruende().stream().anyMatch(h -> h.startsWith("4 gehört nicht in die Rechnung. Das PC-Register")),
+                r.fehler().gruende().toString());
         assertEquals(List.of("rd erhält am Ende PC + 4 + 4 statt PC + 4."), r.folge());
+    }
+
+    /** One cause = one sentence, also if a superfluous signal and its wrong effect are both found. */
+    @Test
+    void jederGrundNurEinmal() {
+        assertEquals(List.of("AdrSrc = 1 mit ResultSrc = 10: Die Speicheradresse käme direkt aus der ALU, zu spät für den Speicher "
+                + "im selben Takt. Sie wird erst in ALUOut gespeichert."), gruende("lw", State.S2.signals,
+                List.of("ResultSrc = 10", "AdrSrc = 1"), State.S4.signals));
+        assertEquals(List.of("RegWrite: jm schreibt kein Register."), gruende("jm", State.S2.signals, State.S3.signals,
+                List.of("ResultSrc = 01", "PCUpdate", "RegWrite")));
+        assertEquals(List.of("RegWrite ist hier zu viel: rd erhält unbestimmt statt rs1 + rs2."), gruende("add",
+                List.of("ALUSrcA = 10", "ALUSrcB = 00", "ALUOp = 10", "RegWrite"), State.S7.signals));
+        assertEquals(List.of("ALUSrcA = 00: Eingang A der ALU ist das PC-Register (= PC + 4).",
+                "In der Rechnung fehlt rs1; PC und 4 gehören nicht hinein."), gruende("add",
+                List.of("ALUSrcA = 00", "ALUSrcB = 00", "ALUOp = 10"), State.S7.signals));
+    }
+
+    @SafeVarargs
+    private static List<String> gruende(String id, List<String>... zustaende) {
+        return FsmTrainer.pruefen(befehl(id), List.of(zustaende)).fehler().gruende();
     }
 
     @Test
@@ -222,7 +240,7 @@ class FsmTrainerTest {
         Bewertung r = FsmTrainer.pruefen(befehl("sw"), List.of(State.S2.signals,
                 List.of("ResultSrc = 00", "AdrSrc = 1", "MemWrite", "RegWrite")));
         assertEquals(1, r.fehler().zustand());
-        assertTrue(r.fehler().text().contains("Im S-Typ gibt es kein rd"), r.fehler().text());
+        assertTrue(r.fehler().gruende().get(0).contains("Im S-Typ gibt es kein rd"), r.fehler().gruende().toString());
     }
 
     @Test
@@ -230,7 +248,7 @@ class FsmTrainerTest {
         Bewertung r = FsmTrainer.pruefen(befehl("beq"), List.of(
                 List.of("ALUSrcA = 10", "ALUSrcB = 00", "ALUOp = 00", "ResultSrc = 00", "Branch")));
         assertEquals(0, r.fehler().zustand());
-        assertTrue(r.fehler().hinweise().contains("ALUOp = 00: die ALU addiert."), r.fehler().hinweise().toString());
+        assertTrue(r.fehler().gruende().contains("ALUOp = 00: die ALU addiert."), r.fehler().gruende().toString());
         assertEquals(List.of("Der PC ist am Ende falls rs1 + rs2 = 0: PC + imm, sonst PC + 4 statt falls rs1 = rs2: PC + imm, sonst PC + 4."),
                 r.folge());
     }
@@ -240,7 +258,7 @@ class FsmTrainerTest {
         Bewertung r = FsmTrainer.pruefen(befehl("jal"), List.of(
                 List.of("ALUSrcA = 01", "ALUSrcB = 10", "ALUOp = 00", "ResultSrc = 00"), State.S7.signals));
         assertEquals(0, r.fehler().zustand());
-        assertTrue(r.fehler().hinweise().contains("PCUpdate fehlt: Der PC übernimmt Result nicht."), r.fehler().hinweise().toString());
+        assertTrue(r.fehler().gruende().contains("PCUpdate fehlt: Der PC übernimmt Result nicht."), r.fehler().gruende().toString());
         assertEquals(List.of("Der PC ist am Ende PC + 4 statt PC + imm."), r.folge());
     }
 
@@ -248,13 +266,13 @@ class FsmTrainerTest {
     void regelverstoesse() {
         Bewertung ir = FsmTrainer.pruefen(befehl("add"), List.of(State.S6.signals, List.of("ResultSrc = 00", "RegWrite", "IRWrite")));
         assertEquals(1, ir.fehler().zustand());
-        assertTrue(ir.fehler().text().contains("IRWrite überschreibt das Befehlsregister"), ir.fehler().text());
+        assertTrue(ir.fehler().gruende().get(0).contains("IRWrite überschreibt das Befehlsregister"), ir.fehler().gruende().toString());
         // correct effect, but ALUResult directly into the register file
         Bewertung direkt = FsmTrainer.pruefen(befehl("addi"), List.of(
                 List.of("ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 10", "ResultSrc = 10", "RegWrite"), List.of()));
         assertFalse(direkt.richtig());
         assertEquals(0, direkt.fehler().zustand());
-        assertTrue(direkt.fehler().text().contains("ALUResult darf im selben Takt nicht ins Registerfeld"), direkt.fehler().text());
+        assertTrue(direkt.fehler().gruende().get(0).contains("ALUResult darf im selben Takt nicht ins Registerfeld"), direkt.fehler().gruende().toString());
         assertTrue(direkt.folge().get(0).startsWith("Am Ende stimmt die Wirkung zwar"), direkt.folge().toString());
     }
 
@@ -341,8 +359,8 @@ class FsmTrainerTest {
                 }
                 if (!bew.richtig()) {
                     assertNotNull(bew.fehler(), fall);
-                    assertFalse(bew.fehler().hinweise().isEmpty() && bew.fehler().text().contains("nicht mehr erreichen"),
-                            "ohne Hinweis: " + fall);
+                    assertFalse(bew.fehler().gruende().isEmpty() || bew.fehler().gruende().get(0).contains("nicht mehr erreichen"),
+                            "ohne Grund: " + fall);
                 }
                 geprueft++;
                 richtig += bew.richtig() ? 1 : 0;

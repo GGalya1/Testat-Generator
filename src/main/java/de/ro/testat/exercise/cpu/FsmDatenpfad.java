@@ -111,7 +111,7 @@ final class FsmDatenpfad {
 
         List<String> verstoesse = regelVerstoesse(b, l, s, adrAusAlu);
         Lage neu = flanke(b, l, s, alu, result, adr);
-        List<String> wirkungen = wirkungen(l, s, alu, result, adr, adrAusAlu);
+        List<String> wirkungen = wirkungen(l, s, alu, result, adr);
         List<String> falsch = falscheWirkungen(b, l, s, result, adr, neu.pcReg(), verstoesse.isEmpty());
         return new Takt(neu, alu, result, wirkungen, verstoesse, falsch);
     }
@@ -172,11 +172,11 @@ final class FsmDatenpfad {
     }
 
     /** Register transfers to display ("ALUOut ← rs1 + imm"). */
-    private static List<String> wirkungen(Lage l, FsmSignale s, FsmWert alu, FsmWert result, FsmWert adr, boolean adrAusAlu) {
+    private static List<String> wirkungen(Lage l, FsmSignale s, FsmWert alu, FsmWert result, FsmWert adr) {
         List<String> w = new ArrayList<>();
         if ("1".equals(s.adrSrc()) && !s.memWrite()) {
-            w.add(adrAusAlu ? "Data ← ? (Adresse käme direkt aus der ALU – zu spät für den Speicher)"
-                    : l.memSchreiben() > 0 ? "Data ← ? (nach dem Schreibzugriff unbestimmt)" : "Data ← " + FsmWert.mem(adr).text);
+            w.add(l.memSchreiben() > 0 ? "Data ← unbestimmt (gelesen nach einem Schreibzugriff)"
+                    : "Data ← " + FsmWert.mem(adr).text);
         }
         if (s.memWrite()) {
             w.add("Mem[" + adr.text + "] ← " + l.wd().text);
@@ -188,7 +188,7 @@ final class FsmDatenpfad {
             w.add("PC ← " + result.text);
         } else if (s.branch()) {
             w.add(alu.bekannt() && result.bekannt() ? "falls " + FsmWert.bedingung(alu) + ": PC ← " + result.text
-                    : "PC ← ? (Branch, aber " + (alu.bekannt() ? "Result" : "die ALU") + " ist unbestimmt)");
+                    : "PC ← " + FsmWert.UNBEKANNT.text);
         }
         if (s.aluBenutzt()) {
             w.add("ALUOut ← " + alu.text);
@@ -209,15 +209,14 @@ final class FsmDatenpfad {
         List<String> f = new ArrayList<>();
         if (s.regWrite() && b.hatRd()) {
             if (z.rd() == null) {
-                f.add("RegWrite: " + b.wer() + " schreibt kein Register, hier passiert aber rd ← " + result.text + ".");
+                f.add("RegWrite: " + b.wer() + " schreibt kein Register.");
             } else if (!result.gleich(z.rd())) {
-                f.add("rd erhält " + result.satz() + " statt " + z.rd().text + ".");
+                f.add("rd erhält " + result.text + " statt " + z.rd().text + ".");
             }
         }
         if (s.memWrite() && regelnOk) {
             if (z.memAdr() == null) {
-                f.add("MemWrite: " + b.wer() + " schreibt nicht in den Speicher, hier passiert aber Mem[" + adr.text + "] ← "
-                        + l.wd().text + ".");
+                f.add("MemWrite: " + b.wer() + " schreibt nicht in den Speicher.");
             } else if (!adr.gleich(z.memAdr()) || !l.wd().gleich(z.memWert())) {
                 f.add("Mem[" + adr.text + "] ← " + l.wd().text + " statt Mem[" + z.memAdr().text + "] ← " + z.memWert().text + ".");
             }
@@ -225,14 +224,14 @@ final class FsmDatenpfad {
         if ((s.pcUpdate() || s.branch()) && !pcNeu.gleich(z.pcAmEnde())) {
             if (z.pc() == null) {
                 f.add((s.pcUpdate() ? "PCUpdate" : "Branch") + ": " + b.wer() + " springt nicht, der PC muss PC + 4 bleiben "
-                        + "(schon in Fetch gesetzt). Hier wird er " + pcNeu.satz() + ".");
+                        + "(schon in Fetch gesetzt).");
             } else if (s.branch() && !z.bedingterSprung()) {
                 f.add("Branch setzt den PC nur, wenn Zero = 1 – " + b.wer() + " springt aber immer (PCUpdate).");
             } else if (s.pcUpdate() && z.bedingterSprung()) {
                 f.add("PCUpdate setzt den PC immer – " + b.wer() + " springt aber nur, " + FsmWert.bedingung(z.pc().args.get(0))
                         + " gilt (Branch).");
             } else {
-                f.add("Der PC wird " + pcNeu.satz() + " statt " + z.pc().text + ".");
+                f.add("Der PC wird " + pcNeu.text + " statt " + z.pc().text + ".");
             }
         }
         return f;

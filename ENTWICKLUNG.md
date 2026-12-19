@@ -195,8 +195,8 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   ohne passendes Format werden mit Begründung abgelehnt). S0/S1 sind gegeben, die übrigen Zustände legen
   Studierende selbst an (1–6, je 5 Felder für Signale; nach dem letzten geht es zurück zu S0). Prüfen nennt den
   ersten Zustand, ab dem die Wirkung nicht mehr erreichbar ist oder eine Regel verletzt wird, Hinweise (welches
-  Signal was auswählt, z. B. „Das Immediate (imm) aus dem Befehl wird nicht verwendet.“) und die Folge am Ende;
-  „Bis hierher passt alles, es fehlen Zustände“, wenn nur Zustände fehlen; mehr Zustände als nötig sind richtig,
+  Signal was auswählt, z. B. „In der Rechnung fehlt imm.“; jede Ursache nur einmal, die Seite zeigt sie direkt in diesem Zustand) und die Folge am Ende;
+  „Bis Z2 stimmt alles, es fehlt noch mindestens ein Zustand.“, wenn nur Zustände fehlen; mehr Zustände als nötig sind richtig,
   mit Hinweis auf die kürzeste Folge. Anders als der Probelauf bewertet diese Seite – sie ist zum Üben gedacht.
   Details unter „Prozessor“.
 - Im Browser gibt es keine Threads: Der C-Interpreter läuft dort direkt (`CInterpreter.setAusfuehrung`).

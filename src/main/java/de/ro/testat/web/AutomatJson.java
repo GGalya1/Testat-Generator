@@ -50,7 +50,7 @@ final class AutomatJson {
     /**
      * Checks an input: states separated by line breaks, fields of a state by tabs.
      * {@code {"ok":true,"richtig","hinweis","eingabefehler":[{"zustand","feld","text"}],"ablauf":[[...]],
-     * "fehler":{"zustand","text","hinweise":[...]} or null,"folge":[...]}}
+     * "fehler":{"zustand","gruende":[...]} or null,"folge":[...]}}
      */
     static String pruefen(String befehl, String eingabe) {
         FsmBefehl b = FsmKatalog.befehlOderFehler(befehl);
@@ -73,8 +73,7 @@ final class AutomatJson {
         if (r.fehler() == null) {
             j.roh("null");
         } else {
-            j.objekt().feld("zustand", r.fehler().zustand()).feld("text", r.fehler().text())
-                    .feld("hinweise", r.fehler().hinweise()).ende();
+            j.objekt().feld("zustand", r.fehler().zustand()).feld("gruende", r.fehler().gruende()).ende();
         }
         return j.feld("folge", r.folge()).ende().toString();
     }
