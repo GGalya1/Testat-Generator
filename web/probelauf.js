@@ -37,13 +37,11 @@ const generator = generatorStarten();
 
 
 function sprache() {
-  return document.querySelector('input[name="sprache"]:checked').value;
+  return $("#sprache").value;
 }
 
 function spracheAnpassen() {
-  const nurC = sprache() === "c";
-  $("#schritte").disabled = nurC;
-  $("#streng").disabled = nurC;
+  $("#nur-asm").hidden = sprache() === "c";
 }
 
 // --- remember (this browser only)
@@ -146,7 +144,7 @@ for (const b of document.querySelectorAll("[data-beispiel]")) {
     const leerOderBeispiel = !code.value.trim() || Object.values(BEISPIELE).includes(code.value);
     if (!leerOderBeispiel && !confirm("Den Code im Feld durch das Beispiel ersetzen?")) return;
     code.value = neu;
-    document.querySelector(`input[name="sprache"][value="${b.dataset.beispiel}"]`).checked = true;
+    $("#sprache").value = b.dataset.beispiel;
     spracheAnpassen();
     spaeterSpeichern();
     code.focus();
@@ -159,16 +157,12 @@ for (const b of document.querySelectorAll("[data-beispiel]")) {
 
 const alt = gemerkt(SPEICHER);
 if (typeof alt.quelle === "string") code.value = alt.quelle;
-if (["", "asm", "c"].includes(alt.sprache)) {
-  document.querySelector(`input[name="sprache"][value="${alt.sprache}"]`).checked = true;
-}
+if (["", "asm", "c"].includes(alt.sprache)) $("#sprache").value = alt.sprache;
 $("#schritte").checked = alt.schritte === true;
 $("#streng").checked = alt.streng === true;
 spracheAnpassen();
 
-for (const r of document.querySelectorAll('input[name="sprache"]')) {
-  r.addEventListener("change", () => { spracheAnpassen(); spaeterSpeichern(); });
-}
+$("#sprache").addEventListener("change", () => { spracheAnpassen(); spaeterSpeichern(); });
 $("#schritte").addEventListener("change", spaeterSpeichern);
 $("#streng").addEventListener("change", spaeterSpeichern);
 $("#formular").addEventListener("submit", ausfuehrenKlick);

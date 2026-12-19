@@ -12,126 +12,93 @@
   <script>try{document.documentElement.dataset.bsTheme=localStorage.getItem("ro-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
   <script type="module" src="app.js"></script>
 </head>
-<body class="bg-body-tertiary">
-  <main class="container-xl py-4">
-    <nav class="nav nav-underline border-bottom mb-4" aria-label="Bereiche">
-      <a class="nav-link active" href="./" aria-current="page">Übungsblätter</a>
-      <a class="nav-link text-body-secondary" href="probelauf.html">Code ausprobieren</a>
-      <a class="nav-link text-body-secondary" href="automat.html">Automat üben</a>
-      <button type="button" id="thema" class="btn btn-sm btn-outline-secondary rounded-circle align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
-    </nav>
-    <header class="mb-4">
-      <h1 class="fw-bold">Übungsblätter für Rechnerorganisation</h1>
-      <p class="fs-5 text-body-secondary">
-        Aufgaben wie im Testat, jedes Mal neu ausgewürfelt, mit Lösungen.
-      </p>
-    </header>
+<body>
+  <main class="container py-4">
+    <div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+      <nav class="nav nav-underline border-bottom mb-4" aria-label="Bereiche">
+        <a class="nav-link active" href="./" aria-current="page">Übungsblätter</a>
+        <a class="nav-link text-body-secondary" href="probelauf.html">Code ausprobieren</a>
+        <a class="nav-link text-body-secondary" href="automat.html">Automat üben</a>
+        <button type="button" id="thema" class="btn btn-sm btn-outline-secondary rounded-circle align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
+      </nav>
+      <h1 class="h2 fw-bold">Übungsblätter für Rechnerorganisation</h1>
+      <p class="mb-4">Testat wählen, ZIP herunterladen, in Overleaf öffnen. Jedes Blatt ist neu, Lösungen sind dabei.</p>
 
-    <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
-      <section class="col">
-        <div class="h-100 p-3 rounded border-top border-4 border-primary bg-primary bg-opacity-10">
-          <h2 class="h6 fw-bold text-primary-emphasis">In Overleaf öffnen</h2>
-          <ol class="mb-0 ps-3">
-            <li><strong>ZIP erzeugen</strong></li>
-            <li>Overleaf: <strong>New Project → Upload Project</strong></li>
-            <li>Aufgaben stehen in <code>main.tex</code></li>
-          </ol>
-        </div>
-      </section>
-      <section class="col">
-        <div class="h-100 p-3 rounded border-top border-4 border-success bg-success bg-opacity-10">
-          <h2 class="h6 fw-bold text-success-emphasis">Lösungen ansehen</h2>
-          <p class="mb-0"><strong>Menu → Main document</strong>: <code>loesungen.tex</code>, dann <strong>Recompile</strong>.</p>
-        </div>
-      </section>
-      <section class="col">
-        <div class="h-100 p-3 rounded border-top border-4 border-warning bg-warning bg-opacity-10">
-          <h2 class="h6 fw-bold text-warning-emphasis">Mit anderen üben</h2>
-          <p class="mb-0">Gleiches Testat + gleicher <strong>Seed</strong> = gleiches Blatt.</p>
-        </div>
+      <form id="formular" novalidate autocomplete="off">
+        <fieldset class="mb-3">
+          <legend class="visually-hidden">Was soll auf das Blatt?</legend>
+          <div id="vorlagen" class="list-group">
+            <div id="laden" class="list-group-item text-body-secondary">Generator wird geladen …</div>
+            <div id="eigen-zeile" class="list-group-item d-flex gap-3">
+              <input type="radio" name="vorlage" id="eigen" value="eigen" class="form-check-input flex-shrink-0" autocomplete="off">
+              <label class="stretched-link flex-grow-1" for="eigen">
+                <span class="fw-semibold">Eigene Auswahl</span>
+                <span class="d-block small text-body-secondary">Aufgaben selbst zusammenstellen</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <section id="bereich-eigen" class="mb-4" aria-label="Eigene Auswahl" hidden>
+          <ol id="aufgaben" class="list-group list-group-flush list-group-numbered"></ol>
+          <button type="button" id="aufgabe-dazu" class="btn btn-link">Aufgabe hinzufügen</button>
+          <div class="col-md-6 mt-2">
+            <label class="form-label" for="titel">Überschrift auf dem Blatt</label>
+            <input id="titel" class="form-control" type="text" maxlength="60" placeholder="Übung" autocomplete="off">
+          </div>
+        </section>
+
+        <details id="optionen" class="mb-4">
+          <summary>Mehrere Blätter oder ein bestimmtes Blatt</summary>
+          <div class="row g-3 mt-0">
+            <div class="col-sm-4">
+              <label class="form-label" for="anzahl">Anzahl Blätter</label>
+              <input id="anzahl" class="form-control" type="number" min="1" max="10" value="1" inputmode="numeric">
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="seed">Seed</label>
+              <input id="seed" class="form-control font-monospace" type="text" maxlength="20" placeholder="leer = zufällig"
+                     autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="seed-hilfe">
+              <p id="seed-hilfe" class="form-text mb-0">Gleiches Testat und gleicher Seed ergeben genau dasselbe Blatt.</p>
+            </div>
+          </div>
+        </details>
+
+        <button type="submit" id="erzeugen" class="btn btn-primary btn-lg" disabled>ZIP erzeugen</button>
+        <p id="status" class="mt-3" role="status" aria-live="polite"></p>
+      </form>
+
+      <section id="ergebnis" class="border-top pt-4" hidden aria-labelledby="ergebnis-titel">
+        <h2 id="ergebnis-titel" class="h4 fw-bold">Fertig</h2>
+        <p><a id="download" href="#" download>ZIP herunterladen</a></p>
+        <h3 class="h6 fw-bold">So geht es weiter</h3>
+        <ol>
+          <li>In Overleaf <strong>New Project → Upload Project</strong> wählen und die ZIP-Datei hochladen.</li>
+          <li>Die Aufgaben stehen in <code>main.tex</code>.</li>
+          <li>Für die Lösungen <strong>Menu → Main document</strong> auf <code>loesungen.tex</code> stellen, dann <strong>Recompile</strong>.</li>
+        </ol>
+        <h3 class="h6 fw-bold">Mit anderen üben</h3>
+        <p id="ergebnis-hinweis" class="mb-1"></p>
+        <ul id="blaetter" class="list-unstyled"></ul>
       </section>
     </div>
-
-    <form id="formular" novalidate autocomplete="off">
-      <fieldset class="mb-4">
-        <legend class="h5 fw-bold">Was soll auf das Blatt?</legend>
-        <div class="btn-group" role="radiogroup">
-          <input type="radio" class="btn-check" name="modus" id="modus-vorlage" value="vorlage" autocomplete="off" checked>
-          <label class="btn btn-outline-secondary" for="modus-vorlage">Ganzes Testat</label>
-          <input type="radio" class="btn-check" name="modus" id="modus-eigen" value="eigen" autocomplete="off">
-          <label class="btn btn-outline-secondary" for="modus-eigen">Eigene Auswahl</label>
-        </div>
-      </fieldset>
-
-      <section id="bereich-vorlage" class="mb-4">
-        <div id="vorlagen" class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
-          <p class="text-body-secondary">Generator wird geladen …</p>
-        </div>
-      </section>
-
-      <section id="bereich-eigen" class="mb-4" hidden>
-        <div class="col-md-6 col-lg-4 mb-3">
-          <label class="form-label fw-semibold" for="titel">Überschrift auf dem Blatt</label>
-          <input id="titel" class="form-control" type="text" maxlength="60" placeholder="Übung" autocomplete="off">
-        </div>
-        <ol id="aufgaben" class="list-group list-group-numbered"></ol>
-        <button type="button" id="aufgabe-dazu" class="btn btn-link mt-2">Aufgabe hinzufügen</button>
-      </section>
-
-      <fieldset class="mb-4">
-        <legend class="h5 fw-bold">Aufgaben</legend>
-        <div class="btn-group" role="radiogroup">
-          <input type="radio" class="btn-check" name="seedmodus" id="seed-zufall" value="zufall" autocomplete="off" checked>
-          <label class="btn btn-outline-secondary" for="seed-zufall">Zufällig</label>
-          <input type="radio" class="btn-check" name="seedmodus" id="seed-eigen" value="eigen" autocomplete="off">
-          <label class="btn btn-outline-secondary" for="seed-eigen">Seed eingeben</label>
-        </div>
-        <div id="seed-feld" class="col-md-6 col-lg-4 mt-3" hidden>
-          <label class="form-label fw-semibold" for="seed">Seed</label>
-          <input id="seed" class="form-control font-monospace" type="text" maxlength="20" placeholder="z. B. 28f75d14275fd065"
-                 autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="seed-hilfe">
-          <p id="seed-hilfe" class="form-text mb-0">Steht nach dem Erzeugen unter „Fertig“.</p>
-        </div>
-      </fieldset>
-
-      <div class="d-flex flex-wrap align-items-end gap-3">
-        <div id="anzahl-feld">
-          <label class="form-label fw-semibold" for="anzahl">Anzahl Blätter</label>
-          <input id="anzahl" class="form-control" type="number" min="1" max="10" value="1" inputmode="numeric">
-        </div>
-        <button type="submit" id="erzeugen" class="btn btn-primary" disabled>ZIP erzeugen</button>
-      </div>
-      <p id="status" class="mt-3" role="status" aria-live="polite"></p>
-    </form>
-
-    <section id="ergebnis" class="mt-4 p-3 border-start border-4 border-success bg-success bg-opacity-10" hidden aria-labelledby="ergebnis-titel">
-      <h2 id="ergebnis-titel" class="h5 fw-bold">Fertig</h2>
-      <p><a id="download" class="fw-bold" href="#" download>ZIP herunterladen</a></p>
-      <ul id="blaetter" class="list-unstyled"></ul>
-      <p id="ergebnis-hinweis" class="text-body-secondary mb-0"></p>
-    </section>
+    </div>
   </main>
 
   <!-- js-... classes: only used by app.js to find the elements, no styles -->
-  <template id="testat-karte">
-    <div class="col">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between gap-2">
-            <label class="stretched-link">
-              <span class="js-nr d-block small fw-bold text-uppercase text-body-secondary"></span>
-              <span class="js-titel fs-5 fw-bold lh-sm"></span>
-            </label>
-            <input type="radio" name="vorlage" class="form-check-input flex-shrink-0">
-          </div>
-          <ol class="js-aufgaben small text-body-secondary border-top mt-2 pt-2 mb-0 ps-3"></ol>
-        </div>
-      </div>
+  <template id="testat-zeile">
+    <div class="list-group-item d-flex gap-3">
+      <input type="radio" name="vorlage" class="form-check-input flex-shrink-0" autocomplete="off">
+      <label class="stretched-link flex-grow-1">
+        <span class="js-titel fw-semibold"></span>
+        <span class="js-aufgaben d-block small text-body-secondary"></span>
+      </label>
     </div>
   </template>
 
   <template id="aufgabe-zeile">
-    <li class="js-aufgabe list-group-item d-flex gap-3">
+    <li class="js-aufgabe list-group-item d-flex gap-3 px-0">
       <div class="flex-grow-1">
         <div class="row g-2">
           <div class="col-md-7">

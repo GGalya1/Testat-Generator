@@ -34,27 +34,21 @@ function gruppiert(ids) {
   return gruppen.filter((g) => g.ids.length);
 }
 
-/** One card per Testat, if the generator knows the template. */
+/** One row per Testat, if the generator knows the template. "Eigene Auswahl" is fixed in the HTML. */
 function testateZeigen(katalog, gewaehlt) {
   const ziel = $("#vorlagen");
-  ziel.replaceChildren();
+  $("#laden").remove();
   const vorhanden = new Set(katalog.vorlagen.map((v) => v.id));
   for (const t of testate.filter((t) => vorhanden.has(t.vorlage))) {
-    const karte = vonVorlage("#testat-karte");
-    const input = karte.querySelector("input");
+    const zeile = vonVorlage("#testat-zeile");
+    const input = zeile.querySelector("input");
     input.value = t.vorlage;
     input.checked = t.vorlage === gewaehlt;
     input.id = `testat-${t.nr}`;
-    karte.querySelector("label").htmlFor = input.id;
-    karte.querySelector(".js-nr").textContent = `Testat ${t.nr}`;
-    karte.querySelector(".js-titel").textContent = t.titel;
-    const liste = karte.querySelector(".js-aufgaben");
-    for (const a of t.aufgaben) {
-      const li = document.createElement("li");
-      li.textContent = a;
-      liste.append(li);
-    }
-    ziel.append(karte);
+    zeile.querySelector("label").htmlFor = input.id;
+    zeile.querySelector(".js-titel").textContent = `Testat ${t.nr}: ${t.titel}`;
+    zeile.querySelector(".js-aufgaben").textContent = t.aufgaben.join(", ");
+    $("#eigen-zeile").before(zeile);
   }
   const erste = ziel.querySelector("input");
   if (erste && !ziel.querySelector("input:checked")) erste.checked = true;
@@ -116,25 +110,22 @@ function knoepfeAnpassen() {
   for (const b of document.querySelectorAll(".js-weg")) b.hidden = n <= 1;
 }
 
+function gewaehlteVorlage() {
+  return document.querySelector('input[name="vorlage"]:checked')?.value ?? "";
+}
+
+/** "eigen" (own exercises) or "vorlage" (a whole Testat). */
 function modus() {
-  return document.querySelector('input[name="modus"]:checked').value;
+  return gewaehlteVorlage() === "eigen" ? "eigen" : "vorlage";
 }
 
 function modusZeigen() {
-  const eigen = modus() === "eigen";
-  $("#bereich-vorlage").hidden = eigen;
-  $("#bereich-eigen").hidden = !eigen;
+  $("#bereich-eigen").hidden = modus() !== "eigen";
 }
 
-/** "zufall" or "eigen" (seed given: exactly one sheet with this seed). */
-function seedModus() {
-  return document.querySelector('input[name="seedmodus"]:checked').value;
-}
-
-function seedModusZeigen() {
-  const eigen = seedModus() === "eigen";
-  $("#seed-feld").hidden = !eigen;
-  $("#anzahl-feld").hidden = eigen;
+/** A given seed means exactly one sheet. */
+function seedGeaendert() {
+  $("#anzahl").disabled = $("#seed").value.trim() !== "";
 }
 
 /** Entered seed as hex (0x and spaces allowed); otherwise null. */
@@ -156,8 +147,7 @@ function auftragLesen() {
   const anzahl = Math.min(MAX_BLAETTER, Math.max(1, parseInt($("#anzahl").value, 10) || 1));
   $("#anzahl").value = anzahl;
   if (modus() === "vorlage") {
-    const v = document.querySelector('input[name="vorlage"]:checked');
-    return { modus: "vorlage", vorlage: v ? v.value : "", anzahl };
+    return { modus: "vorlage", vorlage: gewaehlteVorlage(), anzahl };
   }
   const zeilen = [...document.querySelectorAll(".js-aufgabe")].map((z) => ({
     typ: z.querySelector("select").value,
@@ -174,17 +164,18 @@ async function erzeugenKlick(e) {
   const knopf = $("#erzeugen");
   const auftrag = auftragLesen();
   let seeds;
-  if (seedModus() === "eigen") {
+  if ($("#seed").value.trim()) {
     const seed = seedLesen();
     if (!seed) {
       meldung("Ein Seed besteht aus 1 bis 16 Hex-Ziffern (0–9, a–f), z. B. 28f75d14275fd065.", true);
+      $("#optionen").open = true;
       $("#seed").focus();
       return;
     }
     seeds = [seed];
   }
   merken(SPEICHER, auftrag); // the custom selection stays when a whole Testat is generated
-  if (seeds) auftrag.anzahl = 1; // the remembered count stays for "Zufaellig"
+  if (seeds) auftrag.anzahl = 1; // the remembered count stays for random sheets
   knopf.disabled = true;
   meldung(auftrag.anzahl === 1 ? "Blatt wird erzeugt …" : `${auftrag.anzahl} Blätter werden erzeugt …`);
 
@@ -217,12 +208,13 @@ async function erzeugenKlick(e) {
     liste.append(li);
   });
   $("#ergebnis-hinweis").textContent = seeds
-    ? "Mit diesem Seed entsteht immer dieses Blatt."
-    : `Zum Teilen: ${teilenText(auftrag)} und Seed weitergeben.`;
+    ? "Mit diesem Seed entsteht immer dieses Blatt:"
+    : `Für dasselbe Blatt: ${teilenText(auftrag)} und dieser Seed.`;
   $("#ergebnis-titel").textContent = r.blaetter.length === 1 ? "1 Blatt erzeugt" : `${r.blaetter.length} Blätter erzeugt`;
   $("#ergebnis").hidden = false;
-  meldung(`Fertig in ${r.dauer} ms. Der Download startet automatisch.`);
+  meldung("Der Download startet automatisch.");
   link.click();
+  $("#ergebnis").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 /** Button that copies the seed to the clipboard. */
@@ -264,20 +256,12 @@ async function start() {
   for (const z of zeilen) aufgabeHinzufuegen(z.typ, z.param ?? "");
   if (typeof alt.titel === "string") $("#titel").value = alt.titel;
   if (alt.anzahl) $("#anzahl").value = alt.anzahl;
-  // always start with "Ganzes Testat"; the custom selection is remembered
-  document.querySelector('input[name="modus"][value="vorlage"]').checked = true;
+  if (alt.anzahl > 1) $("#optionen").open = true; // do not hide a changed value
   modusZeigen();
-  // seed only on explicit request: always "Zufaellig" on load
-  document.querySelector('input[name="seedmodus"][value="zufall"]').checked = true;
-  seedModusZeigen();
-  for (const r of document.querySelectorAll('input[name="seedmodus"]')) {
-    r.addEventListener("change", () => {
-      seedModusZeigen();
-      if (seedModus() === "eigen") $("#seed").focus();
-    });
-  }
-
-  for (const r of document.querySelectorAll('input[name="modus"]')) r.addEventListener("change", modusZeigen);
+  $("#seed").value = ""; // seed only on explicit request: always random on load
+  seedGeaendert();
+  $("#seed").addEventListener("input", seedGeaendert);
+  for (const r of document.querySelectorAll('input[name="vorlage"]')) r.addEventListener("change", modusZeigen);
   $("#aufgabe-dazu").addEventListener("click", () => aufgabeHinzufuegen()?.focus());
   $("#formular").addEventListener("submit", erzeugenKlick);
   $("#erzeugen").disabled = false;

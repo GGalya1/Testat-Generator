@@ -27,7 +27,7 @@ function element(tag, klasse, text) {
 // --- draw the FSM
 
 function pfeil() {
-  const p = element("li", "text-center text-body-secondary fs-5", "↓");
+  const p = element("li", "text-center text-body-secondary", "↓");
   p.setAttribute("aria-hidden", "true");
   return p;
 }
@@ -42,20 +42,18 @@ function zustandKarte(name, titel) {
   return [li, inhalt];
 }
 
-/** Fixed state (S0, S1): only show signals. */
+/** Fixed state (S0, S1): nothing to fill in, so only name and signals. */
 function gegebenerZustand(z) {
-  const [li, inhalt] = zustandKarte(z.name, z.titel + " · gegeben");
-  li.classList.add("bg-body-secondary");
-  const sig = element("ul", "list-unstyled d-flex flex-wrap gap-1 mb-0");
-  for (const s of z.signale) sig.append(element("li", "badge border bg-body text-body font-monospace fw-normal", s));
-  inhalt.append(sig);
+  const li = element("li", "border rounded-4 px-3 py-2 bg-body-tertiary");
+  li.append(element("span", "fw-semibold", `${z.name} ${z.titel} (gegeben): `),
+    element("span", "small font-monospace", z.signale.map((s) => s.replaceAll(" ", "\u00a0")).join(", ")));
   return li;
 }
 
 function zustandZeichnen(i, werte, letzter, gesperrt) {
   const [li, inhalt] = zustandKarte("Z" + (i + 1), "Takt " + (i + 3) + (letzter ? " · danach zurück zu S0" : ""));
   li.classList.add("js-offen");
-  const felder = element("div", "row row-cols-2 row-cols-sm-3 g-2");
+  const felder = element("div", "row row-cols-2 row-cols-md-5 g-2");
   for (let f = 0; f < katalog.felder; f++) {
     const input = element("input", "form-control form-control-sm font-monospace");
     input.type = "text";
@@ -63,7 +61,7 @@ function zustandZeichnen(i, werte, letzter, gesperrt) {
     input.spellcheck = false;
     input.autocapitalize = "off";
     input.setAttribute("aria-label", `Z${i + 1}, Signal ${f + 1}`);
-    input.placeholder = f === 0 ? "z. B. ALUSrcA = 10" : "";
+    input.placeholder = f === 0 ? "z. B. RegWrite" : "";
     input.value = werte?.[f] ?? "";
     input.disabled = gesperrt;
     input.addEventListener("input", eingabeGeaendert);
