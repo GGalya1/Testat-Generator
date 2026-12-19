@@ -3,8 +3,17 @@
 /** Status line (#status) below the button; fehler = red. */
 export function meldung(text, fehler = false) {
   const status = document.querySelector("#status");
-  status.className = fehler ? "status fehler" : "status";
+  status.className = fehler ? "mt-3 text-danger fw-semibold" : "mt-3 text-body-secondary";
   status.textContent = text;
+}
+
+/** Colours a Bootstrap card (border and header): "success", "danger" or null = neutral. */
+export function karteFaerben(karte, farbe) {
+  const kopf = karte.querySelector(".card-header");
+  for (const f of ["success", "danger"]) {
+    karte.classList.toggle(`border-${f}`, f === farbe);
+    kopf.classList.toggle(`bg-${f}-subtle`, f === farbe);
+  }
 }
 
 /** Remembered values from localStorage (this browser only), otherwise {}. */
@@ -26,28 +35,28 @@ export function merken(schluessel, werte) {
   }
 }
 
-// --- light/dark: the script in each <head> sets data-thema before the first paint; here only the button
+// --- light/dark: the script in each <head> sets data-bs-theme before the first paint; here only the button
 
-const THEMA = "ro-thema";
+const THEMA = "ro-theme";
 
 // icons as SVG: moon/sun characters are not centred in every font
-const MOND = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
-const SONNE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
+const MOND = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
+const SONNE = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 
 function themaSetzen(thema) {
-  document.documentElement.dataset.thema = thema;
+  document.documentElement.dataset.bsTheme = thema;
   const knopf = document.querySelector("#thema");
   if (!knopf) return;
-  const dunkel = thema === "dunkel";
+  const dunkel = thema === "dark";
   knopf.innerHTML = dunkel ? SONNE : MOND;
   knopf.setAttribute("aria-label", dunkel ? "Helles Design" : "Dunkles Design");
 }
 
 const themaKnopf = document.querySelector("#thema");
 if (themaKnopf) {
-  themaSetzen(document.documentElement.dataset.thema === "dunkel" ? "dunkel" : "hell");
+  themaSetzen(document.documentElement.dataset.bsTheme === "dark" ? "dark" : "light");
   themaKnopf.addEventListener("click", () => {
-    const neu = document.documentElement.dataset.thema === "dunkel" ? "hell" : "dunkel";
+    const neu = document.documentElement.dataset.bsTheme === "dark" ? "light" : "dark";
     themaSetzen(neu);
     try {
       localStorage.setItem(THEMA, neu);
@@ -62,6 +71,6 @@ if (themaKnopf) {
     } catch {
       // ignore
     }
-    themaSetzen(e.matches ? "dunkel" : "hell");
+    themaSetzen(e.matches ? "dark" : "light");
   });
 }

@@ -1,6 +1,6 @@
 // Page "Code ausprobieren" (Probelauf), run in the web worker (WebApi.ausfuehren).
 import { generatorStarten } from "./verbindung.js";
-import { gemerkt, meldung, merken } from "./seite.js";
+import { gemerkt, karteFaerben, meldung, merken } from "./seite.js";
 
 const SPEICHER = "probelauf-ro";
 
@@ -42,10 +42,8 @@ function sprache() {
 
 function spracheAnpassen() {
   const nurC = sprache() === "c";
-  for (const l of document.querySelectorAll(".nur-asm")) {
-    l.querySelector("input").disabled = nurC;
-    l.classList.toggle("aus", nurC);
-  }
+  $("#schritte").disabled = nurC;
+  $("#streng").disabled = nurC;
 }
 
 // --- remember (this browser only)
@@ -75,13 +73,13 @@ function berichtZeigen(text) {
   let art = null;
   for (const zeile of text.replace(/\n$/, "").split("\n")) {
     const kopf = /^(FEHLER|Hinweis)\b/.test(zeile);
-    if (kopf) art = zeile.startsWith("FEHLER") ? "z-fehler" : "z-hinweis";
+    if (kopf) art = zeile.startsWith("FEHLER") ? "text-danger" : "text-warning-emphasis";
     else if (!zeile.startsWith("    ")) art = null;
     const span = document.createElement("span");
     span.textContent = zeile + "\n";
     // only the message itself may wrap; source, arrow and tables stay aligned
-    if (art) span.className = kopf ? `${art} z-meldung` : art;
-    else if (/^\S.*:$/.test(zeile)) span.className = "z-abschnitt";
+    if (art) span.className = kopf ? `${art} d-block text-wrap text-break` : art;
+    else if (/^\S.*:$/.test(zeile)) span.className = "fw-bold";
     pre.append(span);
   }
 }
@@ -105,7 +103,7 @@ async function ausfuehrenKlick(e) {
   }
   meldung("");
   const bericht = $("#bericht");
-  bericht.className = r.fehler ? "bericht mit-fehler" : "bericht ohne-fehler";
+  karteFaerben(bericht, r.fehler ? "danger" : "success");
   $("#bericht-titel").textContent = r.fehler ? "Fehler gefunden" : "Ohne Fehler durchgelaufen";
   $("#bericht-info").textContent = `${r.sprache === "asm" ? "RISC-V-Assembler" : "C"}${r.erkannt ? " (erkannt)" : ""}, ${r.dauer} ms`;
   berichtZeigen(r.text);

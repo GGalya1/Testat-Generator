@@ -151,6 +151,7 @@ Zum Nachprüfen der Pipeline-Aufgaben (Forwarding, Stalls) eignet sich [Ripes].
 | `web.WebApi` | Java-Code wird mit **TeaVM** nach JavaScript übersetzt; Export mit `@JSExport`; nur Strings/JSON über die Grenze | [TeaVM] (auch im Projekt verlinkt), [TeaVM-Modules] |
 | `JdkRandom`, `CacheSimulation` (eigener `hashCode`), `LinkedHashSet` statt `distinct()` | Abweichungen von TeaVM gegenüber dem JDK umgehen | eigene Beobachtung, durch `WebReferenzTest` abgesichert. Dass der `hashCode` eines `record` nicht festgelegt ist: [JavaRecord] |
 | `generator-worker.js`, `verbindung.js` | Generator läuft in einem **Web Worker** (Modul-Worker), damit die Seite nicht blockiert; ohne Modul-Worker direkt auf der Seite | [MDN-Workers]; Modul-Worker: [WebDev-ModuleWorkers] |
+| `web/bootstrap/`, Klassen in den HTML-Seiten | Aussehen der Webseite mit dem CSS-Framework **Bootstrap** 5.3.9 (MIT-Lizenz, unverändert, lokal eingebunden) | [Bootstrap] |
 | `.github/workflows/webseite.yml` | Veröffentlichung über GitHub Pages mit eigenem Actions-Workflow | [GH-Pages] |
 
 ## 11. LaTeX
@@ -295,6 +296,7 @@ mit den Quellen.
 - **[WebDev-ModuleWorkers]** web.dev, Artikel zu Modul-Workern (`new Worker(url, { type: "module" })`). <https://web.dev/articles/module-workers>
 - **[MDN-Storage]** MDN, `Window.localStorage`. (Link nicht geprüft)
 - **[MDN-ColorScheme]** MDN, `prefers-color-scheme`. (Link nicht geprüft)
+- **[Bootstrap]** Bootstrap 5.3, Dokumentation. <https://getbootstrap.com/docs/5.3/> (Link nicht geprüft). Lizenz: `web/bootstrap/LICENSE`
 - **[GH-Pages]** GitHub-Dokumentation, *Configuring a publishing source for your GitHub Pages site*. <https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site>
 - **[TUDa-CI]** M. Peischl: *TUDa-CI – LaTeX-Vorlagen im Corporate Design der TU Darmstadt* (enthält `tudaexercise.cls`). CTAN: <https://ctan.org/pkg/tuda-ci>; Repository: <https://github.com/tudace/tuda_latex_templates>
 - **[PGF]** T. Tantau: *The TikZ and PGF Packages* (Handbuch), CTAN-Paket `pgf`. (Link nicht geprüft)

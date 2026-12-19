@@ -171,9 +171,12 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   Im Browser gilt für C eine Rekursionsgrenze von 500 Aufrufen (`WebApi.MAX_TIEFE_WEB`, Kommandozeile: 2000),
   weil der JavaScript-Stack nicht mehr hergibt.
 - `web/` – die Seite: `index.html` + `app.js` (Übungsblätter), `probelauf.html` + `probelauf.js`
-  (Code ausprobieren), `automat.html` + `automat.js` (Automat üben), `style.css` (eigenes CSS, ohne Framework), `verbindung.js` (Verbindung zum
+  (Code ausprobieren), `automat.html` + `automat.js` (Automat üben), `bootstrap/` (Bootstrap 5.3.9, unverändert, lokal), `style.css` (nur was Bootstrap nicht kann), `verbindung.js` (Verbindung zum
   Worker) und `seite.js` (Statuszeile, localStorage) für beide Seiten, `generator-worker.js` + `generator-kern.js` (Generator im Web Worker),
   `zip.js` (ZIP ohne Bibliothek). Die LaTeX-Dateien aus `src/main/resources/latex` werden nach `target/site/latex` kopiert und von der Seite geladen.
+- Aussehen: Bootstrap-Klassen direkt im HTML bzw. in den `.js`-Dateien. Klassen mit `js-` am Anfang haben kein Aussehen,
+  darüber findet das JavaScript die Elemente. Bootstrap aktualisieren: `dist/css/bootstrap.min.css` und `LICENSE` aus dem
+  npm-Paket `bootstrap` nach `web/bootstrap/` kopieren und die Version hier und in `QUELLEN.md` anpassen.
 - Kontrolle: `WebReferenzTest` schreibt mit `-Pweb` die JVM-Ausgabe für feste Seeds (alle Vorlagen und
   Aufgabentypen), für die Probelauf-Beispiele in `src/test/resources/probelauf` und für „Automat üben“ (Katalog,
   alle eigenen Kombinationen, je Befehl eine Lösung, veränderte/fehlerhafte Eingaben, Zustände zu viel/zu wenig), `web/test/smoke.mjs` lässt dieselben Fälle durch `generator.js` laufen und

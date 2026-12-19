@@ -44,13 +44,15 @@ function testateZeigen(katalog, gewaehlt) {
     const input = karte.querySelector("input");
     input.value = t.vorlage;
     input.checked = t.vorlage === gewaehlt;
-    karte.querySelector(".t-nr").textContent = `Testat ${t.nr}`;
-    karte.querySelector(".t-titel").textContent = t.titel;
-    const liste = karte.querySelector(".t-aufgaben");
+    input.id = `testat-${t.nr}`;
+    karte.querySelector("label").htmlFor = input.id;
+    karte.querySelector(".js-nr").textContent = `Testat ${t.nr}`;
+    karte.querySelector(".js-titel").textContent = t.titel;
+    const liste = karte.querySelector(".js-aufgaben");
     for (const a of t.aufgaben) {
-      const s = document.createElement("span");
-      s.textContent = a;
-      liste.append(s);
+      const li = document.createElement("li");
+      li.textContent = a;
+      liste.append(li);
     }
     ziel.append(karte);
   }
@@ -60,8 +62,8 @@ function testateZeigen(katalog, gewaehlt) {
 
 let typen = [];
 
-function typAuswahl() {
-  const select = document.createElement("select");
+/** Fills the select with all exercise types, grouped by Testat. */
+function typenFuellen(select) {
   for (const g of gruppiert(typen.map((t) => t.id))) {
     const og = document.createElement("optgroup");
     og.label = g.name;
@@ -75,18 +77,17 @@ function typAuswahl() {
     }
     select.append(og);
   }
-  return select;
 }
 
 function aufgabeHinzufuegen(typ = null, param = "") {
   const liste = $("#aufgaben");
   if (liste.children.length >= MAX_AUFGABEN) return;
   const zeile = vonVorlage("#aufgabe-zeile");
-  const select = typAuswahl();
-  zeile.querySelector(".a-typ").append(select);
+  const select = zeile.querySelector(".js-typ");
+  typenFuellen(select);
   liste.append(zeile); // insert first, then set values
-  const input = zeile.querySelector(".a-param input");
-  const hilfe = zeile.querySelector(".a-hilfe");
+  const input = zeile.querySelector(".js-param");
+  const hilfe = zeile.querySelector(".js-hilfe");
   select.value = typ && typen.some((t) => t.id === typ) ? typ : typen[0].id;
   input.value = param;
 
@@ -101,7 +102,7 @@ function aufgabeHinzufuegen(typ = null, param = "") {
   select.addEventListener("change", aktualisieren);
   aktualisieren();
 
-  zeile.querySelector(".a-weg").addEventListener("click", () => {
+  zeile.querySelector(".js-weg").addEventListener("click", () => {
     zeile.remove();
     knoepfeAnpassen();
   });
@@ -112,7 +113,7 @@ function aufgabeHinzufuegen(typ = null, param = "") {
 function knoepfeAnpassen() {
   const n = $("#aufgaben").children.length;
   $("#aufgabe-dazu").hidden = n >= MAX_AUFGABEN;
-  for (const b of document.querySelectorAll(".a-weg")) b.hidden = n <= 1;
+  for (const b of document.querySelectorAll(".js-weg")) b.hidden = n <= 1;
 }
 
 function modus() {
@@ -133,7 +134,7 @@ function seedModus() {
 function seedModusZeigen() {
   const eigen = seedModus() === "eigen";
   $("#seed-feld").hidden = !eigen;
-  $(".anzahl").hidden = eigen;
+  $("#anzahl-feld").hidden = eigen;
 }
 
 /** Entered seed as hex (0x and spaces allowed); otherwise null. */
@@ -158,9 +159,9 @@ function auftragLesen() {
     const v = document.querySelector('input[name="vorlage"]:checked');
     return { modus: "vorlage", vorlage: v ? v.value : "", anzahl };
   }
-  const zeilen = [...document.querySelectorAll(".aufgabe")].map((z) => ({
+  const zeilen = [...document.querySelectorAll(".js-aufgabe")].map((z) => ({
     typ: z.querySelector("select").value,
-    param: z.querySelector(".a-param input").value.replace(/\s+/g, ""),
+    param: z.querySelector(".js-param").value.replace(/\s+/g, ""),
   }));
   const kette = zeilen.map((z) => (z.param ? `${z.typ}:${z.param}` : z.typ)).join(" ");
   return { modus: "eigen", kette, zeilen, titel: $("#titel").value.trim(), anzahl };
@@ -228,7 +229,7 @@ async function erzeugenKlick(e) {
 function kopierKnopf(seed) {
   const k = document.createElement("button");
   k.type = "button";
-  k.className = "leise kopieren";
+  k.className = "btn btn-sm btn-link py-0";
   k.textContent = "Kopieren";
   k.setAttribute("aria-label", `Seed ${seed} kopieren`);
   k.addEventListener("click", async () => {

@@ -1,7 +1,7 @@
 // Page "Automat üben": add states after Fetch/Decode, fill in control signals and check.
 // Computed in the web worker (WebApi.fsmKatalog / fsmBefehl / fsmPruefen = FsmTrainer).
 import { generatorStarten } from "./verbindung.js";
-import { gemerkt, meldung, merken } from "./seite.js";
+import { gemerkt, karteFaerben, meldung, merken } from "./seite.js";
 
 const SPEICHER = "automat-ro";
 const EIGEN = "eigen";
@@ -27,31 +27,37 @@ function element(tag, klasse, text) {
 // --- draw the FSM
 
 function pfeil() {
-  const p = element("li", "fsm-pfeil", "↓");
+  const p = element("li", "text-center text-body-secondary fs-5", "↓");
   p.setAttribute("aria-hidden", "true");
   return p;
 }
 
+/** Box of a state: card with name and title in the header; returns [card, body]. */
+function zustandKarte(name, titel) {
+  const li = element("li", "card border-2 rounded-4 overflow-hidden");
+  const kopf = element("div", "card-header d-flex align-items-center gap-2 fw-semibold text-body-secondary");
+  kopf.append(element("span", "badge rounded-pill text-bg-secondary font-monospace", name), titel);
+  const inhalt = element("div", "card-body");
+  li.append(kopf, inhalt);
+  return [li, inhalt];
+}
+
 /** Fixed state (S0, S1): only show signals. */
 function gegebenerZustand(z) {
-  const li = element("li", "fsm-zustand gegeben");
-  const kopf = element("div", "z-kopf");
-  kopf.append(element("span", "z-name", z.name), element("span", "z-titel", z.titel + " · gegeben"));
-  const sig = element("ul", "z-signale");
-  for (const s of z.signale) sig.append(element("li", "", s));
-  li.append(kopf, sig);
+  const [li, inhalt] = zustandKarte(z.name, z.titel + " · gegeben");
+  li.classList.add("bg-body-secondary");
+  const sig = element("ul", "list-unstyled d-flex flex-wrap gap-1 mb-0");
+  for (const s of z.signale) sig.append(element("li", "badge border bg-body text-body font-monospace fw-normal", s));
+  inhalt.append(sig);
   return li;
 }
 
 function zustandZeichnen(i, werte, letzter, gesperrt) {
-  const li = element("li", "fsm-zustand offen");
-  li.dataset.zustand = String(i);
-  const kopf = element("div", "z-kopf");
-  kopf.append(element("span", "z-name", "Z" + (i + 1)),
-    element("span", "z-titel", "Takt " + (i + 3) + (letzter ? " · danach zurück zu S0" : "")));
-  const felder = element("div", "z-felder");
+  const [li, inhalt] = zustandKarte("Z" + (i + 1), "Takt " + (i + 3) + (letzter ? " · danach zurück zu S0" : ""));
+  li.classList.add("js-offen");
+  const felder = element("div", "row row-cols-2 row-cols-sm-3 g-2");
   for (let f = 0; f < katalog.felder; f++) {
-    const input = document.createElement("input");
+    const input = element("input", "form-control form-control-sm font-monospace");
     input.type = "text";
     input.setAttribute("list", "signale");
     input.spellcheck = false;
@@ -61,9 +67,11 @@ function zustandZeichnen(i, werte, letzter, gesperrt) {
     input.value = werte?.[f] ?? "";
     input.disabled = gesperrt;
     input.addEventListener("input", eingabeGeaendert);
-    felder.append(input);
+    const spalte = element("div", "col");
+    spalte.append(input);
+    felder.append(spalte);
   }
-  li.append(kopf, felder, element("div", "z-meldungen"));
+  inhalt.append(felder, element("div", "js-meldungen"));
   return li;
 }
 
@@ -76,7 +84,9 @@ function automatZeichnen(werte) {
   for (let i = 0; i < n; i++) {
     liste.append(pfeil(), zustandZeichnen(i, werte[i], i === n - 1, !aktuell));
   }
-  liste.append(pfeil(), element("li", "fsm-zurueck", "↺ zurück zu S0 (Fetch)"));
+  const zurueck = element("li", "text-center");
+  zurueck.append(element("span", "js-zurueck badge rounded-pill border fw-normal fs-6 text-body", "↺ zurück zu S0 (Fetch)"));
+  liste.append(pfeil(), zurueck);
   $("#dazu").disabled = !aktuell || n >= katalog.maxZustaende;
   $("#weg").disabled = !aktuell || n <= 1;
   $("#dazu").textContent = n >= katalog.maxZustaende
@@ -129,7 +139,7 @@ async function befehlWaehlen() {
 // --- inputs
 
 function eingaben() {
-  return [...document.querySelectorAll(".fsm-zustand.offen")].map((z) =>
+  return [...document.querySelectorAll(".js-offen")].map((z) =>
     [...z.querySelectorAll("input")].map((i) => i.value.trim()));
 }
 
@@ -143,7 +153,7 @@ function speichern() {
 }
 
 function eingabeGeaendert(e) {
-  e.target.classList.remove("falsch");
+  e.target.classList.remove("is-invalid");
   e.target.removeAttribute("aria-invalid");
   e.target.title = "";
   ergebnisLeeren();
@@ -157,7 +167,7 @@ function zustaendeAendern(dazu) {
   automatZeichnen(werte);
   speichern();
   if (dazu) {
-    const felder = document.querySelectorAll(".fsm-zustand.offen");
+    const felder = document.querySelectorAll(".js-offen");
     felder[felder.length - 1].querySelector("input").focus();
   }
 }
@@ -166,11 +176,11 @@ function zustaendeAendern(dazu) {
 
 function ergebnisLeeren() {
   $("#ergebnis").hidden = true;
-  for (const z of document.querySelectorAll(".fsm-zustand.offen")) {
-    z.classList.remove("fehlerhaft", "richtig");
-    z.querySelector(".z-meldungen").replaceChildren();
+  for (const z of document.querySelectorAll(".js-offen")) {
+    karteFaerben(z, null);
+    z.querySelector(".js-meldungen").replaceChildren();
   }
-  $(".fsm-zurueck")?.classList.remove("fehlerhaft");
+  $(".js-zurueck")?.classList.remove("border-danger");
   meldung("");
 }
 
@@ -194,11 +204,11 @@ function eingabefehlerZeigen(fehler, zustaende) {
     }
     const input = z.querySelectorAll("input")[f.feld];
     if (input) {
-      input.classList.add("falsch");
+      input.classList.add("is-invalid");
       input.setAttribute("aria-invalid", "true");
       input.title = f.text;
     }
-    z.querySelector(".z-meldungen").append(element("p", "z-eingabefehler", f.text));
+    z.querySelector(".js-meldungen").append(element("p", "small text-danger mt-2 mb-0", f.text));
   }
   if (zustaende.length && fehler.some((f) => zustaende[f.zustand])) meldung("Bitte die markierten Eingaben korrigieren.", true);
 }
@@ -206,10 +216,11 @@ function eingabefehlerZeigen(fehler, zustaende) {
 /** "Was passiert" in each state. */
 function ablaufZeigen(ablauf, zustaende) {
   ablauf.forEach((wirkungen, i) => {
-    const ul = element("ul", "z-wirkung");
+    const ul = element("ul", "list-unstyled small font-monospace mb-0");
     ul.setAttribute("aria-label", "Was in diesem Zustand passiert");
     for (const w of wirkungen) ul.append(element("li", "", w));
-    zustaende[i].querySelector(".z-meldungen").append(ul);
+    zustaende[i].querySelector(".js-meldungen").append(
+      element("p", "small fw-semibold text-body-secondary border-top mt-3 pt-2 mb-0", "Was passiert:"), ul);
   });
 }
 
@@ -217,12 +228,12 @@ function ablaufZeigen(ablauf, zustaende) {
 function ergebnisZeigen(r, zustaende) {
   const ergebnis = $("#ergebnis");
   ergebnis.hidden = false;
-  ergebnis.classList.toggle("ohne-fehler", r.richtig);
-  ergebnis.classList.toggle("mit-fehler", !r.richtig);
+  karteFaerben(ergebnis, r.richtig ? "success" : "danger");
+  $("#ergebnis-text").hidden = r.richtig && !r.hinweis; // nothing to say: header only
   if (r.richtig) {
     $("#ergebnis-titel").textContent = "Richtig";
     $("#ergebnis-info").textContent = "Die Wirkung stimmt, und alle Regeln des Datenpfads sind eingehalten.";
-    zustaende.forEach((z) => z.classList.add("richtig"));
+    zustaende.forEach((z) => karteFaerben(z, "success"));
     absatz($("#ergebnis-hinweis"), r.hinweis);
     absatz($("#ergebnis-fehler"), null);
     liste($("#ergebnis-hinweise"), []);
@@ -232,8 +243,8 @@ function ergebnisZeigen(r, zustaende) {
     $("#ergebnis-titel").textContent = fehlt ? "Noch nicht fertig" : "Noch nicht richtig";
     $("#ergebnis-info").textContent = fehlt ? "Bis hierher stimmt es, es fehlen noch Zustände."
       : "Z" + (r.fehler.zustand + 1) + " ist der erste Zustand, ab dem es nicht mehr stimmt.";
-    if (fehlt) $(".fsm-zurueck").classList.add("fehlerhaft");
-    else zustaende[r.fehler.zustand].classList.add("fehlerhaft");
+    if (fehlt) $(".js-zurueck").classList.add("border-danger");
+    else karteFaerben(zustaende[r.fehler.zustand], "danger");
     absatz($("#ergebnis-hinweis"), null);
     absatz($("#ergebnis-fehler"), r.fehler.text);
     liste($("#ergebnis-hinweise"), r.fehler.hinweise);
@@ -244,7 +255,7 @@ function ergebnisZeigen(r, zustaende) {
 }
 
 function zeigen(r) {
-  const zustaende = [...document.querySelectorAll(".fsm-zustand.offen")];
+  const zustaende = [...document.querySelectorAll(".js-offen")];
   if (r.eingabefehler.length) {
     eingabefehlerZeigen(r.eingabefehler, zustaende);
     return;
@@ -346,9 +357,9 @@ $("#zufall").addEventListener("click", zufall);
 $("#dazu").addEventListener("click", () => zustaendeAendern(true));
 $("#weg").addEventListener("click", () => zustaendeAendern(false));
 $("#leeren").addEventListener("click", () => {
-  for (const i of document.querySelectorAll(".fsm-zustand.offen input")) {
+  for (const i of document.querySelectorAll(".js-offen input")) {
     i.value = "";
-    i.classList.remove("falsch");
+    i.classList.remove("is-invalid");
   }
   ergebnisLeeren();
   speichern();
