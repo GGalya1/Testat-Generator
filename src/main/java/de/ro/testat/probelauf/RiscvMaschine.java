@@ -26,7 +26,15 @@ public final class RiscvMaschine {
     /** Result of a run. aufrufe and konventionsfehler are only counted with {@link #runMitKonvention}. */
     public record Ergebnis(int[] start, int[] ende, Map<Integer, Integer> geschrieben, String ausgabe,
                            int schritte, String endeGrund, boolean abgebrochen, List<Meldung> meldungen,
-                           List<String> trace, int aufrufe, int konventionsfehler) {
+                           List<Schritt> trace, int aufrufe, int konventionsfehler) {
+    }
+
+    /** One executed instruction with everything it changed. */
+    public record Schritt(int adresse, int zeile, String befehl, List<Aenderung> aenderungen) {
+    }
+
+    /** Changed register ("t0") or memory cell ("Mem[0x10008000]"). */
+    public record Aenderung(String ziel, int alt, int neu) {
     }
 
     private final Programm p;
@@ -35,8 +43,10 @@ public final class RiscvMaschine {
     private final Set<Integer> geschriebeneWorte = new LinkedHashSet<>();
     private final StringBuilder ausgabe = new StringBuilder();
     private final List<Meldung> meldungen = new ArrayList<>();
-    private final List<String> trace = new ArrayList<>();
+    private final List<Schritt> trace = new ArrayList<>();
     private final int traceMax;
+    /** Memory written by the current instruction (for the trace), otherwise null. */
+    private Aenderung gespeichert;
     private int hinweiseLesen;
 
     private RiscvMaschine(Programm p, int traceMax) {
@@ -116,11 +126,11 @@ public final class RiscvMaschine {
         List<Befehl> b = p.befehle();
         int pc = 0;
         int schritte = 0;
-        String grund = "Programmende erreicht (nach dem letzten Befehl)";
+        String grund = "Programmende erreicht";
         boolean abbruch = false;
         while (pc >= 0 && pc < b.size()) {
             if (schritte >= maxSchritte) {
-                grund = "nach " + maxSchritte + " Schritten abgebrochen - vermutlich Endlosschleife";
+                grund = "abgebrochen, vermutlich Endlosschleife";
                 abbruch = true;
                 meldungen.add(Meldung.fehler(b.get(pc).zeile(), "Schrittlimit erreicht (Endlosschleife?), zuletzt hier"));
                 break;
@@ -133,6 +143,7 @@ public final class RiscvMaschine {
             aktuelleZeile = i.zeile();
             schritte++;
             int[] vorher = traceMax > trace.size() ? x.clone() : null;
+            gespeichert = null;
             int next;
             try {
                 next = schritt(i, pc);
@@ -143,7 +154,7 @@ public final class RiscvMaschine {
                 break;
             }
             if (vorher != null) {
-                trace.add(traceZeile(i, pc, vorher));
+                trace.add(new Schritt(adresse(pc), i.zeile(), i.text(), aenderungen(vorher)));
             }
             if (next == ENDE_ECALL) {
                 grund = "Programmende durch ecall (Exit)";
@@ -285,7 +296,7 @@ public final class RiscvMaschine {
         }
         int index = p.index(ziel);
         if (index < 0) {
-            throw new Laufzeitfehler(String.format("Sprung an ungueltige Adresse 0x%08X (kein Befehl dort)", ziel));
+            throw new Laufzeitfehler(String.format("Sprung an ungültige Adresse 0x%08X (kein Befehl dort)", ziel));
         }
         return index;
     }
@@ -311,8 +322,8 @@ public final class RiscvMaschine {
             case 10, 93 -> {
                 return ENDE_ECALL;
             }
-            default -> throw new Laufzeitfehler("ecall mit a7 = " + a7 + " wird nicht unterstuetzt "
-                    + "(moeglich: 1 int ausgeben, 4 String, 11 Zeichen, 34 hex, 10 Ende)");
+            default -> throw new Laufzeitfehler("ecall mit a7 = " + a7 + " wird nicht unterstützt "
+                    + "(möglich: 1 int ausgeben, 4 String, 11 Zeichen, 34 hex, 10 Ende)");
         }
         return next;
     }
@@ -372,20 +383,31 @@ public final class RiscvMaschine {
         if (zugriffe != null) {
             zugriffe.add(new int[]{adr, 1});
         }
+        if (trace.size() < traceMax) {
+            int alt = 0;
+            for (int k = 0; k < bytes; k++) {
+                alt |= (mem.getOrDefault(adr + k, (byte) 0) & 0xFF) << (8 * k);
+            }
+            // sb and sh: only the lower bits of the register are stored
+            gespeichert = new Aenderung("Mem[0x" + Probelauf.hex8(adr) + "]", alt, bytes == 4 ? v : v & ((1 << 8 * bytes) - 1));
+        }
         for (int k = 0; k < bytes; k++) {
             mem.put(adr + k, (byte) (v >>> (8 * k)));
         }
         geschriebeneWorte.add(adr & ~3);
     }
 
-    private String traceZeile(Befehl i, int pc, int[] vorher) {
-        StringBuilder sb = new StringBuilder(Probelauf.hex8(adresse(pc)) + "  Z." + Probelauf.links(Integer.toString(i.zeile()), 3)
-                + " " + Probelauf.links(i.text(), 28));
+    /** Registers that differ from vorher, and the memory cell written by the instruction. */
+    private List<Aenderung> aenderungen(int[] vorher) {
+        List<Aenderung> liste = new ArrayList<>();
         for (int r = 1; r < 32; r++) {
             if (vorher[r] != x[r]) {
-                sb.append("  ").append(RiscvParser.ABI[r]).append(": ").append(vorher[r]).append(" -> ").append(x[r]);
+                liste.add(new Aenderung(RiscvParser.ABI[r], vorher[r], x[r]));
             }
         }
-        return sb.toString();
+        if (gespeichert != null) {
+            liste.add(gespeichert);
+        }
+        return liste;
     }
 }

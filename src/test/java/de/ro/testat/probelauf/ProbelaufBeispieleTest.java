@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <pre>
  *   # ERWARTET: a0 x10 = 55 (0x00000037)        (assembly: #, C: //)
- *   // ERWARTET-CLI: Rueckgabewert: 0            (command line only, recursion limit 2000 instead of 500)
+ *   // ERWARTET-CLI: Rückgabewert: 0            (command line only, recursion limit 2000 instead of 500)
  *   # ERWARTET-STRENG: FEHLER in Zeile 7         (assembly with --streng)
  * </pre>
  *

@@ -5,5 +5,5 @@ int main() {
 }
 
 // Erwartetes Ergebnis (ProbelaufBeispieleTest):
-// ERWARTET: Rueckgabewert: 0
+// ERWARTET: Rückgabewert: 0
 // ERWARTET: größe = 3

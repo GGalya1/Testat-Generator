@@ -148,10 +148,10 @@ public final class CParser {
     /** Explanation for typographic characters from PDF/Word/slides; null otherwise. */
     private static String typografisch(char c) {
         if ("\u201C\u201D\u201E\u201F\u00AB\u00BB\u2033".indexOf(c) >= 0) {
-            return "Typografisches Anfuehrungszeichen '" + c + "' (aus PDF/Word kopiert?) - in C fuer Zeichenketten nur \"";
+            return "Typografisches Anführungszeichen '" + c + "' (aus PDF/Word kopiert?) - in C für Zeichenketten nur \"";
         }
         if ("\u2018\u2019\u201A\u201B\u2032\u00B4\u0060".indexOf(c) >= 0) {
-            return "Typografisches Hochkomma '" + c + "' (aus PDF/Word kopiert?) - in C fuer Zeichen nur '";
+            return "Typografisches Hochkomma '" + c + "' (aus PDF/Word kopiert?) - in C für Zeichen nur '";
         }
         if ("\u2013\u2014\u2212".indexOf(c) >= 0) {
             return "Strich '" + c + "' ist kein Minus (aus PDF/Word kopiert?) - bitte '-' verwenden";
@@ -246,11 +246,11 @@ public final class CParser {
                     while (e < n && (Character.isLetterOrDigit(q.charAt(e)))) {
                         e++;
                     }
-                    throw new SyntaxFehler(zeile, s0, "Kommazahl '" + q.substring(i, e) + "' wird nicht unterstuetzt"
+                    throw new SyntaxFehler(zeile, s0, "Kommazahl '" + q.substring(i, e) + "' wird nicht unterstützt"
                             + " (nur ganze Zahlen vom Typ int)");
                 }
                 if (j < n && Character.isLetter(q.charAt(j))) {
-                    throw new SyntaxFehler(zeile, s0, "Ungueltige Zahl '" + q.substring(i, Math.min(n, j + 1))
+                    throw new SyntaxFehler(zeile, s0, "Ungültige Zahl '" + q.substring(i, Math.min(n, j + 1))
                             + "' (nur ganze Zahlen vom Typ int)");
                 }
                 String t = q.substring(i, j);
@@ -262,8 +262,8 @@ public final class CParser {
                             : Long.parseLong(t);
                 } catch (NumberFormatException e) {
                     boolean oktal = t.length() > 1 && t.charAt(0) == '0' && Character.isDigit(t.charAt(1));
-                    throw new SyntaxFehler(zeile, s0, "Ungueltige Zahl '" + t + "'"
-                            + (oktal ? " (eine fuehrende 0 bedeutet in C eine Oktalzahl, nur Ziffern 0-7)" : ""));
+                    throw new SyntaxFehler(zeile, s0, "Ungültige Zahl '" + t + "'"
+                            + (oktal ? " (eine führende 0 bedeutet in C eine Oktalzahl, nur Ziffern 0-7)" : ""));
                 }
                 if (v > 0xFFFF_FFFFL) {
                     throw new SyntaxFehler(zeile, s0, "Zahl " + t + " passt nicht in 32 Bit");
@@ -389,7 +389,7 @@ public final class CParser {
                 }
                 if (e < r.length() && r.charAt(e) == '(') {
                     throw new SyntaxFehler(nr, spalte, "Makros mit Parametern (#define " + r.substring(0, e)
-                            + "(...)) werden nicht unterstuetzt - bitte eine Funktion schreiben");
+                            + "(...)) werden nicht unterstützt - bitte eine Funktion schreiben");
                 }
                 List<Tok> wert;
                 try {
@@ -402,8 +402,8 @@ public final class CParser {
             }
             case "undef" -> makros.remove(rest.trim());
             default -> throw new SyntaxFehler(nr, spalte, NICHT_UNTERSTUETZTE_DIREKTIVEN.contains(wort)
-                    ? "#" + wort + " wird nicht unterstuetzt (nur #include und #define NAME Wert)"
-                    : "'#" + wort + "' ist keine Praeprozessor-Anweisung - Kommentare schreibt man in C mit // oder /* */");
+                    ? "#" + wort + " wird nicht unterstützt (nur #include und #define NAME Wert)"
+                    : "'#" + wort + "' ist keine Präprozessor-Anweisung - Kommentare schreibt man in C mit // oder /* */");
         }
     }
 
@@ -540,7 +540,7 @@ public final class CParser {
             throw fehler("Name erwartet " + wofuer);
         }
         if (SCHLUESSELWOERTER.contains(t.text())) {
-            throw fehler("Name erwartet" + (wofuer.isEmpty() ? "" : " " + wofuer) + " ('" + t.text() + "' ist ein Schluesselwort)");
+            throw fehler("Name erwartet" + (wofuer.isEmpty() ? "" : " " + wofuer) + " ('" + t.text() + "' ist ein Schlüsselwort)");
         }
         k++;
         return t.text();
@@ -570,7 +570,7 @@ public final class CParser {
         Pos p = pos();
         boolean istVoid = cur().text().equals("void");
         k++;
-        String name = ident("fuer die Funktion");
+        String name = ident("für die Funktion");
         expect("(", "");
         List<Param> params = new ArrayList<>();
         if (name.equals("main") && !is(")") && !(is("void") && peek(1).text().equals(")"))) {
@@ -585,9 +585,9 @@ public final class CParser {
             hinweis(pp, "Parameter von main werden ignoriert");
         } else if (!(is("void") && peek(1).text().equals(")")) && !is(")")) {
             do {
-                typ("fuer den Parameter");
+                typ("für den Parameter");
                 boolean arr = accept("*"); // int *a as parameter: like int a[]
-                String pn = ident("fuer den Parameter");
+                String pn = ident("für den Parameter");
                 if (accept("[")) {
                     if (!is("]")) {
                         expr(); // int a[10]: size is ignored for parameters (as in C)
@@ -605,7 +605,7 @@ public final class CParser {
             return null;
         }
         if (!is("{")) {
-            throw fehler("'{' fuer den Funktionsrumpf erwartet");
+            throw fehler("'{' für den Funktionsrumpf erwartet");
         }
         String alteFunktion = funktion;
         boolean altVoid = funktionVoid;
@@ -625,7 +625,7 @@ public final class CParser {
             return;
         }
         if (cur().typ() == T.ID && NICHT_UNTERSTUETZT.contains(cur().text())) {
-            throw fehler("Typ '" + cur().text() + "' wird nicht unterstuetzt (nur int)");
+            throw fehler("Typ '" + cur().text() + "' wird nicht unterstützt (nur int)");
         }
         throw fehler("Typ int erwartet " + wofuer);
     }
@@ -648,30 +648,30 @@ public final class CParser {
         Pos p = pos();
         Tok t = cur();
         if (t.typ() == T.ID && NICHT_UNTERSTUETZT.contains(t.text()) && (peek(1).typ() == T.ID || peek(1).text().equals("*"))) {
-            throw fehler("Typ '" + t.text() + "' wird nicht unterstuetzt (nur int)");
+            throw fehler("Typ '" + t.text() + "' wird nicht unterstützt (nur int)");
         }
         if (t.typ() == T.ID) {
             switch (t.text()) {
-                case "switch", "case", "default" -> throw fehlerHier("'" + t.text() + "': switch/case wird nicht unterstuetzt - bitte if / else if verwenden");
-                case "goto" -> throw fehlerHier("goto wird nicht unterstuetzt - bitte eine Schleife verwenden");
+                case "switch", "case", "default" -> throw fehlerHier("'" + t.text() + "': switch/case wird nicht unterstützt - bitte if / else if verwenden");
+                case "goto" -> throw fehlerHier("goto wird nicht unterstützt - bitte eine Schleife verwenden");
                 case "void" -> {
                     if (peek(1).typ() == T.ID && peek(2).text().equals("(")) {
                         throw verschachtelteFunktion(peek(1));
                     }
-                    throw fehlerHier("void gibt es nur als Rueckgabetyp einer Funktion");
+                    throw fehlerHier("void gibt es nur als Rückgabetyp einer Funktion");
                 }
                 default -> {
                 }
             }
             if (peek(1).typ() == T.OP && peek(1).text().equals(":")) {
-                throw fehlerHier("Sprungmarken ('" + t.text() + ":') und goto werden nicht unterstuetzt");
+                throw fehlerHier("Sprungmarken ('" + t.text() + ":') und goto werden nicht unterstützt");
             }
             if (!SCHLUESSELWOERTER.contains(t.text()) && (peek(1).typ() == T.ID || peek(1).typ() == T.NUM)) {
                 // "Int x = 5;", "retrun x;", "x y = 3;"
                 String v = aehnlich(t.text(), BEKANNTE_WOERTER);
                 throw new SyntaxFehler(t.zeile(), t.spalte(), "Unbekanntes Wort '" + t.text() + "' vor '" + peek(1).text() + "'"
                         + (v == null ? " - Tippfehler? (Typen: nur int)" : " - meinten Sie '" + v + "'?"
-                        + (v.equalsIgnoreCase(t.text()) ? " (C unterscheidet Gross- und Kleinschreibung)" : "")));
+                        + (v.equalsIgnoreCase(t.text()) ? " (C unterscheidet Groß- und Kleinschreibung)" : "")));
             }
         }
         if (is("{")) {
@@ -689,7 +689,7 @@ public final class CParser {
             expect("(", "nach if");
             Expr c = bedingung();
             expect(")", "nach der Bedingung");
-            leererRumpf("if (...) - die if-Anweisung endet hier, der Block danach wird immer ausgefuehrt");
+            leererRumpf("if (...) - die if-Anweisung endet hier, der Block danach wird immer ausgeführt");
             Stmt dann = stmt();
             Stmt sonst = accept("else") ? stmt() : null;
             return new If(c, dann, sonst, p);
@@ -698,7 +698,7 @@ public final class CParser {
             expect("(", "nach while");
             Expr c = bedingung();
             expect(")", "nach der Bedingung");
-            leererRumpf("while (...) - die Schleife hat keinen Rumpf (Endlosschleife?), der Block danach gehoert nicht dazu");
+            leererRumpf("while (...) - die Schleife hat keinen Rumpf (Endlosschleife?), der Block danach gehört nicht dazu");
             return new While(c, schleifenRumpf(), p);
         }
         if (accept("do")) {
@@ -732,11 +732,11 @@ public final class CParser {
             if (funktion != null && !funktion.equals("main")) {
                 if (funktionVoid && e != null) {
                     throw new SyntaxFehler(p.zeile(), p.spalte(), "void-Funktion '" + funktion
-                            + "' kann keinen Wert zurueckgeben (nur return;) - oder soll sie int sein?");
+                            + "' kann keinen Wert zurückgeben (nur return;) - oder soll sie int sein?");
                 }
                 if (!funktionVoid && e == null) {
                     throw new SyntaxFehler(p.zeile(), p.spalte(), "Funktion '" + funktion
-                            + "' ist int und muss einen Wert zurueckgeben: return <Ausdruck>;");
+                            + "' ist int und muss einen Wert zurückgeben: return <Ausdruck>;");
                 }
             }
             return new Return(e, p);
@@ -783,7 +783,7 @@ public final class CParser {
         expect(";", "nach der Bedingung der for-Schleife");
         Expr s = is(")") ? null : expr();
         expect(")", "am Ende des for-Kopfes");
-        leererRumpf("for (...) - die Schleife hat keinen Rumpf, der Block danach gehoert nicht dazu");
+        leererRumpf("for (...) - die Schleife hat keinen Rumpf, der Block danach gehört nicht dazu");
         return new For(init, c, s, schleifenRumpf(), p);
     }
 
@@ -834,8 +834,8 @@ public final class CParser {
     private SyntaxFehler verschachtelteFunktion(Tok name) {
         return new SyntaxFehler(name.zeile(), name.spalte(), funktion != null
                 ? "Funktion '" + name.text() + "' steht innerhalb der Funktion '" + funktion
-                + "' - fehlt davor eine schliessende '}'?"
-                : "Funktionen koennen nur ausserhalb von Bloecken { } definiert werden");
+                + "' - fehlt davor eine schließende '}'?"
+                : "Funktionen können nur außerhalb von Blöcken { } definiert werden");
     }
 
     private Decl decl() {
@@ -845,10 +845,10 @@ public final class CParser {
         do {
             Pos ip = pos();
             if (is("*")) {
-                throw fehlerHier("Zeiger werden nicht unterstuetzt (nur int-Variablen und int-Arrays)");
+                throw fehlerHier("Zeiger werden nicht unterstützt (nur int-Variablen und int-Arrays)");
             }
             Tok nameTok = cur();
-            String name = ident("fuer die Variable");
+            String name = ident("für die Variable");
             if (is("(")) {
                 throw verschachtelteFunktion(nameTok);
             }
@@ -857,9 +857,9 @@ public final class CParser {
             List<Expr> arrInit = null;
             if (accept("[")) {
                 groesse = is("]") ? null : expr();
-                expect("]", "bei der Array-Groesse");
+                expect("]", "bei der Array-Größe");
                 if (groesse == null && !is("=")) {
-                    throw fehler("Array ohne Groesse braucht eine Initialisierung {...}");
+                    throw fehler("Array ohne Größe braucht eine Initialisierung {...}");
                 }
                 if (groesse == null) {
                     groesse = new Num(-1, ip); // size from the initializer
@@ -867,7 +867,7 @@ public final class CParser {
             }
             if (accept("=")) {
                 if (groesse != null) {
-                    expect("{", "fuer die Array-Initialisierung");
+                    expect("{", "für die Array-Initialisierung");
                     arrInit = new ArrayList<>();
                     if (!is("}")) {
                         do {
@@ -974,7 +974,7 @@ public final class CParser {
             return new IncDec(z, true, plus, p);
         }
         if (is("&") || is("*")) {
-            throw fehler("Zeiger werden nicht unterstuetzt");
+            throw fehler("Zeiger werden nicht unterstützt");
         }
         return postfix();
     }
@@ -1006,14 +1006,14 @@ public final class CParser {
         }
         if (accept("(")) {
             if (is("int") || (cur().typ() == T.ID && NICHT_UNTERSTUETZT.contains(cur().text()))) {
-                throw fehler("Typumwandlungen (Casts) werden nicht unterstuetzt");
+                throw fehler("Typumwandlungen (Casts) werden nicht unterstützt");
             }
             Expr e = expr();
             expect(")", "");
             return e;
         }
         if (t.typ() == T.ID && t.text().equals("sizeof")) {
-            throw fehlerHier("sizeof wird nicht unterstuetzt - Groesse bzw. Laenge des Arrays direkt als Zahl angeben");
+            throw fehlerHier("sizeof wird nicht unterstützt - Größe bzw. Länge des Arrays direkt als Zahl angeben");
         }
         if (t.typ() == T.ID && t.text().equals("scanf")) {
             throw fehlerHier("scanf (Eingabe) gibt es im Probelauf nicht - Werte direkt zuweisen, z. B. int x = 5;");
@@ -1034,7 +1034,7 @@ public final class CParser {
                 Expr i = expr();
                 expect("]", "nach dem Index");
                 if (is("[")) {
-                    throw fehler("Mehrdimensionale Arrays werden nicht unterstuetzt");
+                    throw fehler("Mehrdimensionale Arrays werden nicht unterstützt");
                 }
                 return new Index(name, i, p);
             }

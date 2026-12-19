@@ -34,9 +34,16 @@
             <button type="button" class="btn btn-link px-1" data-beispiel="c">C</button>
           </div>
         </div>
-        <textarea id="code" class="form-control font-monospace" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"
-                  maxlength="50000" aria-describedby="code-hilfe"
-                  placeholder="z. B.&#10;    addi t0, zero, 5&#10;    addi t1, t0, 1"></textarea>
+        <div class="input-group flex-nowrap">
+          <!-- line numbers: the invisible digits set the width, the numbers move with the text (probelauf.js) -->
+          <div class="input-group-text position-relative overflow-hidden align-items-start px-2 font-monospace" aria-hidden="true">
+            <span id="nummern-breite" class="invisible">00</span>
+            <pre id="nummern" class="position-absolute overflow-visible fs-6 mb-0 text-body-secondary">1</pre>
+          </div>
+          <textarea id="code" class="form-control font-monospace" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"
+                    maxlength="50000" aria-describedby="code-hilfe"
+                    placeholder="z. B.&#10;    addi t0, zero, 5&#10;    addi t1, t0, 1"></textarea>
+        </div>
         <p id="code-hilfe" class="form-text">Strg + Enter führt aus. Tab rückt ein; Esc, dann Tab verlässt das Feld.</p>
 
         <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
@@ -48,17 +55,18 @@
               <option value="c">C</option>
             </select>
           </div>
-          <div id="nur-asm">
-            <div class="form-check">
-              <input type="checkbox" id="schritte" class="form-check-input">
-              <label class="form-check-label" for="schritte">Jeden Befehl zeigen (nur Assembler)</label>
-            </div>
-            <div class="form-check">
-              <input type="checkbox" id="streng" class="form-check-input">
-              <label class="form-check-label" for="streng">Aufrufkonvention streng prüfen (nur Assembler)</label>
-            </div>
-          </div>
         </div>
+        <fieldset id="nur-asm" class="mb-3">
+          <legend class="fs-6 fw-semibold mb-1">Nur für Assembler</legend>
+          <div class="form-check form-check-inline">
+            <input type="checkbox" id="schritte" class="form-check-input">
+            <label class="form-check-label" for="schritte">Jeden Befehl zeigen</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input type="checkbox" id="streng" class="form-check-input">
+            <label class="form-check-label" for="streng">Aufrufkonvention streng prüfen</label>
+          </div>
+        </fieldset>
         <p id="status" role="status" aria-live="polite"></p>
       </form>
 
@@ -67,7 +75,48 @@
           <h2 id="bericht-titel" class="h5 fw-bold mb-0">Ergebnis</h2>
           <span id="bericht-info" class="small text-body-secondary"></span>
         </div>
-        <pre id="bericht-text" class="card-body mb-0" tabindex="0"></pre>
+        <div class="card-body vstack gap-3">
+          <div id="meldungen" class="vstack gap-2"></div>
+          <p id="konvention" class="mb-0"></p>
+          <section id="ausgabe">
+            <h3 class="h6 fw-bold">Ausgabe</h3>
+            <pre class="js-text border rounded bg-body-tertiary p-2 mb-0" tabindex="0"></pre>
+          </section>
+          <p id="rueckgabe" class="mb-0">Rückgabewert: <code class="js-wert"></code></p>
+          <section id="variablen" class="table-responsive">
+            <h3 class="h6 fw-bold">Variablen am Ende</h3>
+            <table class="table table-sm w-auto mb-0">
+              <thead><tr><th scope="col" class="pe-4">Name</th><th scope="col">Wert</th></tr></thead>
+              <tbody class="font-monospace"></tbody>
+            </table>
+          </section>
+          <div id="asm-werte" class="row g-3">
+            <section id="register" class="col-md-6">
+              <h3 class="h6 fw-bold">Geänderte Register</h3>
+              <table class="table table-sm mb-0">
+                <thead><tr><th scope="col">Register</th><th scope="col" class="text-end">Dezimal</th><th scope="col" class="text-end">Hex</th></tr></thead>
+                <tbody class="font-monospace"></tbody>
+              </table>
+            </section>
+            <section id="speicher" class="col-md-6">
+              <h3 class="h6 fw-bold">Geschriebener Speicher</h3>
+              <table class="table table-sm mb-0">
+                <thead><tr><th scope="col">Adresse</th><th scope="col" class="text-end">Dezimal</th><th scope="col" class="text-end">Hex</th></tr></thead>
+                <tbody class="font-monospace"></tbody>
+              </table>
+              <p class="js-rest form-text mb-0"></p>
+            </section>
+          </div>
+          <section id="befehle">
+            <h3 class="h6 fw-bold">Ausgeführte Befehle<span class="js-rest fw-normal"></span></h3>
+            <div id="schritte-liste" class="overflow-auto border rounded" tabindex="0">
+              <table class="table table-sm text-nowrap mb-0">
+                <thead class="sticky-top"><tr><th scope="col" class="text-end pe-3">Zeile</th><th scope="col" class="d-none d-sm-table-cell">Adresse</th><th scope="col">Befehl</th><th scope="col">Änderung</th></tr></thead>
+                <tbody class="font-monospace small"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </section>
 
       <details>
@@ -109,5 +158,13 @@
     </div>
     </div>
   </main>
+
+  <!-- js-... classes: only used by probelauf.js to find the elements -->
+  <template id="meldung">
+    <div class="alert px-3 py-2 mb-0">
+      <a href="#code" class="js-zeile alert-link"></a><span class="js-text"></span>
+      <pre class="js-code mt-1 mb-0"></pre>
+    </div>
+  </template>
 </body>
 </html>

@@ -89,7 +89,8 @@ class WebApiTest {
 
     /** Custom heading with LaTeX special characters (e.g. "50% ...") must not break the document. */
     @Test
-    void ueberschriftWirdFuerLatexMaskiert() {
+    void ueberschriftWirdFuerLatexMaskiert() throws IOException {
+        ressourcenSetzen();
         String json = WebApi.erzeugen("", "shift", "50% C & Asm #1_x ~^\\{}", "1");
         assertTrue(json.startsWith("{\"ok\":true"), json);
         // every backslash is doubled in JSON
@@ -104,9 +105,25 @@ class WebApiTest {
     void probelaufAssemblerErkanntUndSchritte() {
         String json = WebApi.ausfuehren("addi t0, zero, 5\naddi t1, t0, 1\n", "", "1", "");
         assertTrue(json.startsWith("{\"ok\":true,\"sprache\":\"asm\",\"erkannt\":true,\"fehler\":false"), json);
-        assertTrue(json.contains("t1   x6  =           6"), json);
-        assertTrue(json.contains("Ausgefuehrte Befehle"), json);
-        assertFalse(WebApi.ausfuehren("addi t0, zero, 5", "asm", "", "").contains("Ausgefuehrte Befehle"));
+        assertTrue(json.contains("{\"name\":\"t1\",\"nummer\":6,\"wert\":6}"), json);
+        assertTrue(json.contains("\"befehl\":\"addi t1, t0, 1\",\"aenderungen\":[{\"ziel\":\"t1\",\"alt\":0,\"neu\":6}]"), json);
+        assertTrue(WebApi.ausfuehren("addi t0, zero, 5", "asm", "", "").contains("\"schritte\":[]"));
+    }
+
+    /** Stores show the memory cell; sb/sh only the stored bytes. */
+    @Test
+    void probelaufSchritteZeigenSpeicher() {
+        String json = WebApi.ausfuehren("addi t0, zero, -1\nsw t0, 0(gp)\nsb zero, 1(gp)\n", "asm", "1", "");
+        assertTrue(json.contains("{\"ziel\":\"Mem[0x10008000]\",\"alt\":0,\"neu\":-1}"), json);
+        assertTrue(json.contains("{\"ziel\":\"Mem[0x10008001]\",\"alt\":255,\"neu\":0}"), json);
+    }
+
+    /** Errors come before hints, with the source line. */
+    @Test
+    void probelaufFehlerZuerst() {
+        String json = WebApi.ausfuehren("lw t0, 0(gp)\nlw t1, 2(gp)\n", "asm", "", "");
+        assertTrue(json.contains("\"meldungen\":[{\"fehler\":true,\"zeile\":2,"), json);
+        assertTrue(json.contains("\"code\":\"lw t1, 2(gp)\"},{\"fehler\":false,\"zeile\":1,"), json);
     }
 
     @Test
@@ -114,7 +131,8 @@ class WebApiTest {
         String quelle = "int x = 2;\nx = x * 21;\n";
         String json = WebApi.ausfuehren(quelle, "c", "", "");
         assertTrue(json.contains("\"erkannt\":false,\"fehler\":false"), json);
-        assertTrue(json.contains(WebApi.json(de.ro.testat.probelauf.Probelauf.c(quelle, 1_000_000).text())), json);
+        assertTrue(json.contains("\"variablen\":[{\"name\":\"x\",\"wert\":\"42\"}]"), json);
+        assertTrue(de.ro.testat.probelauf.Probelauf.c(quelle, 1_000_000).text().contains("x          = 42"));
     }
 
     @Test

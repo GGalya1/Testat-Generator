@@ -258,7 +258,7 @@ class ProbelaufTest {
         assertLaufzeit("int a; int b = a + 1;", 1, "bevor sie einen Wert hat");
         assertLaufzeit("a = 1;\nb = c + 1;", 2, "nicht deklariert");
         assertLaufzeit("int a = 5;\nint b = a / (a - 5);", 2, "Division durch 0");
-        assertLaufzeit("int f[3];\nf[3] = 1;", 2, "ausserhalb");
+        assertLaufzeit("int f[3];\nf[3] = 1;", 2, "außerhalb");
         assertLaufzeit("i = 0;\nwhile (i < 3) { i = i * 1; }", 2, "Endlosschleife");
         assertLaufzeit("int f(int n) { return f(n + 1); }\nint main() { return f(0); }", 1, "Rekursion");
     }
@@ -301,7 +301,7 @@ class ProbelaufTest {
         // jalr into the middle of a pseudo-instruction: no instruction starts there
         RiscvMaschine.Ergebnis mitten = RiscvMaschine.run(
                 RiscvParser.parse("la t0, x\naddi t0, t0, -12\njalr zero, 0(t0)\nx:"), 100, 0); // x = 0x00400010
-        assertTrue(mitten.meldungen().toString().contains("ungueltige Adresse 0x00400004"), mitten.meldungen().toString());
+        assertTrue(mitten.meldungen().toString().contains("ungültige Adresse 0x00400004"), mitten.meldungen().toString());
     }
 
     @Test
@@ -317,7 +317,7 @@ class ProbelaufTest {
 
     // --- strict mode (calling convention)
 
-    private static Probelauf.Bericht streng(String asm) {
+    private static Bericht streng(String asm) {
         return Probelauf.assembler(asm, Probelauf.MAX_SCHRITTE_ASM, 0, true);
     }
 
@@ -360,9 +360,9 @@ class ProbelaufTest {
                     addi a0, zero, 0
                     ret
                 """;
-        Probelauf.Bericht b = streng(asm);
+        Bericht b = streng(asm);
         assertFalse(b.fehler(), b.text());
-        assertTrue(b.text().contains("6 Aufrufe geprueft, keine Verstoesse."), b.text());
+        assertTrue(b.text().contains("6 Aufrufe geprüft, keine Verstöße."), b.text());
         assertTrue(b.text().contains("s1   x9  =         121"), b.text());
     }
 
@@ -370,18 +370,18 @@ class ProbelaufTest {
     void strengMeldetSRegisterSpUndTRegister() throws Exception {
         String asm = new String(ProbelaufTest.class.getResourceAsStream("/probelauf/asm-konvention.s").readAllBytes(),
                 java.nio.charset.StandardCharsets.UTF_8);
-        Probelauf.Bericht b = streng(asm);
+        Bericht b = streng(asm);
         String t = b.text();
         assertTrue(b.fehler(), t);
-        assertTrue(t.contains("1 Aufruf geprueft, 4 Verstoesse"), t);
+        assertTrue(t.contains("1 Aufruf geprüft, 4 Verstöße"), t);
         assertTrue(t.contains("FEHLER in Zeile 12: Aufrufkonvention: t0 wird gelesen, bevor die Funktion f"), t);
-        assertTrue(t.contains("FEHLER in Zeile 16: Aufrufkonvention: s0 hat beim Ruecksprung aus f den Wert 4, "
+        assertTrue(t.contains("FEHLER in Zeile 16: Aufrufkonvention: s0 hat beim Rücksprung aus f den Wert 4, "
                 + "beim Aufruf in Zeile 6 war es 7"), t);
-        assertTrue(t.contains("FEHLER in Zeile 16: Aufrufkonvention: sp ist beim Ruecksprung"), t);
+        assertTrue(t.contains("FEHLER in Zeile 16: Aufrufkonvention: sp ist beim Rücksprung"), t);
         assertTrue(t.contains("FEHLER in Zeile 7: Aufrufkonvention: t0 wird gelesen, wurde aber seit dem Aufruf von f"), t);
 
         // without --streng: no message, and the values are the same in both cases
-        Probelauf.Bericht normal = Probelauf.assembler(asm, Probelauf.MAX_SCHRITTE_ASM, 0);
+        Bericht normal = Probelauf.assembler(asm, Probelauf.MAX_SCHRITTE_ASM, 0);
         assertFalse(normal.fehler(), normal.text());
         assertFalse(normal.text().contains("Aufrufkonvention"), normal.text());
         RiscvParser.Programm p = RiscvParser.parse(asm);
@@ -406,7 +406,7 @@ class ProbelaufTest {
                     jalr zero, 0(ra)
                 """;
         String t = streng(asm).text();
-        assertTrue(t.contains("FEHLER in Zeile 9: Aufrufkonvention: Ruecksprung nach 0x00400014 (Zeile 8) statt hinter den "
+        assertTrue(t.contains("FEHLER in Zeile 9: Aufrufkonvention: Rücksprung nach 0x00400014 (Zeile 8) statt hinter den "
                 + "Aufruf von aussen in Zeile 3 (0x00400008)"), t);
         assertEquals(1, t.split("Aufrufkonvention: ", -1).length - 1, "Schleife meldet dieselbe Stelle nur einmal\n" + t);
     }
@@ -428,7 +428,7 @@ class ProbelaufTest {
                         continue; // C code of the exercise
                     }
                     String asm = m.group(2).replace("%%", "%").replaceAll("(?m)^[0-9A-F]{8}  ", "          ");
-                    Probelauf.Bericht b = streng(asm);
+                    Bericht b = streng(asm);
                     assertTrue(b.text().contains("Syntax: keine Fehler"), id + " " + seed + "\n" + asm + "\n" + b.text());
                     assertFalse(b.fehler(), id + " " + seed + "\n" + asm + "\n" + b.text());
                     if (!b.text().contains("kein Funktionsaufruf")) {
@@ -443,7 +443,7 @@ class ProbelaufTest {
     @Test
     void strengOhneAufruf() {
         String t = streng("addi t0, zero, 1\nadd t1, t0, t0\n").text();
-        assertTrue(t.contains("kein Funktionsaufruf (jal/jalr/call mit ra) - nichts zu pruefen."), t);
+        assertTrue(t.contains("kein Funktionsaufruf (jal/jalr/call mit ra), nichts zu prüfen"), t);
     }
     // --- regressions
 
@@ -509,18 +509,18 @@ class ProbelaufTest {
     /** Infinite loop with printf or many written words: the report stays small (website). */
     @Test
     void berichtWirdGekuerzt() {
-        Probelauf.Bericht c = Probelauf.c("int i = 0;\nwhile (1) { printf(\"i = %d\\n\", i); i++; }\n", Probelauf.MAX_SCHRITTE_C);
-        assertTrue(c.text().length() < 30_000, "Laenge " + c.text().length());
-        assertTrue(c.text().contains("Ausgabe gekuerzt"), c.text());
-        Probelauf.Bericht a = Probelauf.assembler("""
+        Bericht c = Probelauf.c("int i = 0;\nwhile (1) { printf(\"i = %d\\n\", i); i++; }\n", Probelauf.MAX_SCHRITTE_C);
+        assertTrue(c.text().length() < 30_000, "Länge " + c.text().length());
+        assertTrue(c.text().contains("Ausgabe gekürzt"), c.text());
+        Bericht a = Probelauf.assembler("""
                 lui t1, 0x10010
                 loop: sw zero, 0(t1)
                 addi t1, t1, 4
                 jal zero, loop
                 """, Probelauf.MAX_SCHRITTE_ASM, 0);
-        assertTrue(a.text().length() < 30_000, "Laenge " + a.text().length());
-        assertTrue(a.text().contains("weitere Woerter nicht gezeigt"), a.text());
-        assertEquals("  a\n  b", Probelauf.einruecken("a\nb\n"));
+        assertTrue(a.text().length() < 30_000, "Länge " + a.text().length());
+        assertTrue(a.text().contains("weitere Wörter nicht gezeigt"), a.text());
+        assertEquals("  a\n  b", Bericht.einruecken(Probelauf.kuerzen("a\nb\n")));
     }
 
     /** a[i++]++ and a[i++] += x evaluate the index once (as in C). */
@@ -595,10 +595,10 @@ class ProbelaufTest {
     void cAnfaengerSyntaxfehler() {
         // missing } before the next function
         assertSyntax("int f(int x) {\n    if (x > 0) {\n        return 1;\n}\nint main() {\n    return f(3);\n}\n",
-                5, "fehlt davor eine schliessende '}'");
-        assertSyntax("Int x = 5;", 1, "meinten Sie 'int'? (C unterscheidet Gross- und Kleinschreibung)");
+                5, "fehlt davor eine schließende '}'");
+        assertSyntax("Int x = 5;", 1, "meinten Sie 'int'? (C unterscheidet Groß- und Kleinschreibung)");
         assertSyntax("int x = 5;\nretrun x;", 2, "meinten Sie 'return'?");
-        assertSyntax("int x = 5;\nint *p = x;", 2, "Zeiger werden nicht unterstuetzt");
+        assertSyntax("int x = 5;\nint *p = x;", 2, "Zeiger werden nicht unterstützt");
         assertSyntax("int x = 1;\nswitch (x) { case 1: x = 2; }", 2, "bitte if / else if");
         assertSyntax("int x = 0;\noben:\nx++;", 2, "Sprungmarken");
         assertSyntax("int x;\nscanf(\"%d\", &x);", 2, "scanf");
@@ -608,8 +608,8 @@ class ProbelaufTest {
         assertSyntax("int x = 1;\nif (x) {\n    break;\n}", 3, "break steht in keiner Schleife");
         assertSyntax("continue;", 1, "continue steht in keiner Schleife");
         assertSyntax("void f() {\n    return 5;\n}\nf();", 2, "void-Funktion 'f' kann keinen Wert");
-        assertSyntax("int f() {\n    return;\n}\nint x = f();", 2, "muss einen Wert zurueckgeben");
-        assertSyntax("#ifdef DEBUG\nint x;\n#endif", 1, "#ifdef wird nicht unterstuetzt");
+        assertSyntax("int f() {\n    return;\n}\nint x = f();", 2, "muss einen Wert zurückgeben");
+        assertSyntax("#ifdef DEBUG\nint x;\n#endif", 1, "#ifdef wird nicht unterstützt");
         assertSyntax("# Kommentar wie in Assembler\nint x;", 1, "Kommentare schreibt man in C mit //");
         assertSyntax("#define SQ(x) ((x) * (x))\nint y = SQ(2);", 1, "Makros mit Parametern");
         // break in a loop inside a function stays allowed, also after another function
@@ -620,7 +620,7 @@ class ProbelaufTest {
     @Test
     void cKopiertAusPdf() {
         enthaelt("int\u00a0x = 5;\u200b\n", "x          = 5");
-        assertSyntax("printf(\u201ehallo\u201c);", 1, "Typografisches Anfuehrungszeichen");
+        assertSyntax("printf(\u201ehallo\u201c);", 1, "Typografisches Anführungszeichen");
         assertSyntax("int x = 5 \u2013 3;", 1, "ist kein Minus");
     }
 
@@ -636,7 +636,7 @@ class ProbelaufTest {
     void cParameterWieImLehrbuch() {
         enthaelt("int summe(int *a, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += a[i];\n    return s;\n}\n"
                 + "int main(int argc, char *argv[]) {\n    int b[3] = {1, 2, 3};\n    return summe(b, 3);\n}\n",
-                "Rueckgabewert: 6", "Hinweis in Zeile 6: Parameter von main werden ignoriert");
+                "Rückgabewert: 6", "Hinweis in Zeile 6: Parameter von main werden ignoriert");
     }
 
     /** Warnings like gcc -Wall: the program runs, the hint explains the unexpected result. */
@@ -647,7 +647,7 @@ class ProbelaufTest {
         enthaelt("int s = 0;\nint i;\nfor (i = 0; i < 5; i++); {\n    s += i;\n}\n", "';' direkt nach for (...)");
         enthaelt("int x = 5;\nint y = 1 < x < 3;\n", "vergleicht nicht wie in der Mathematik");
         enthaelt("int x = 1;\nx == 5;\n", "'==' vergleicht nur");
-        enthaelt("// nur ein Kommentar\n/* noch einer */\n", "keinen Code zum Ausfuehren");
+        enthaelt("// nur ein Kommentar\n/* noch einer */\n", "keinen Code zum Ausführen");
     }
 
     /** Runtime: void value, variable instead of function, typo in a function name, assigning an array. */

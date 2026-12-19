@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -34,16 +35,16 @@ public final class Probelauf {
     static final int MAX_SPEICHERWORTE = 256;
 
     public static final String USAGE = """
-            Probelauf (eigenen Code ausfuehren, ohne Bewertung):
+            Probelauf (eigenen Code ausführen, ohne Bewertung):
               java -jar testat-generator-probelauf.jar <datei> [--asm | --c] [--schritte] [--streng] [--max <n>]
               java -jar testat-generator.jar ausfuehren <datei> [...]      (dasselbe im Generator-jar)
 
               <datei>      .s/.asm = RISC-V-Assembler, .c = C; sonst (z. B. .txt) wird die Sprache erkannt
               --asm, --c   Sprache erzwingen
-              --schritte   (nur Assembler) jeden ausgefuehrten Befehl mit geaenderten Registern zeigen
-              --streng     (nur Assembler) strenger Modus: zusaetzlich die Aufrufkonvention pruefen
+              --schritte   (nur Assembler) jeden ausgeführten Befehl mit geänderten Registern zeigen
+              --streng     (nur Assembler) strenger Modus: zusätzlich die Aufrufkonvention pruefen
                            (sp, ra und s0-s11 erhalten; t0-t6 und a1-a7 nach einem Aufruf nicht weiterverwenden)
-              --max <n>    Schrittlimit (Standard 100000 fuer Assembler, 1000000 fuer C)
+              --max <n>    Schrittlimit (Standard 100000 für Assembler, 1000000 für C)
             """;
 
     private Probelauf() {
@@ -125,10 +126,6 @@ public final class Probelauf {
         return b.fehler() ? 1 : 0;
     }
 
-    /** Result as text; fehler = syntax or runtime error. */
-    public record Bericht(String text, boolean fehler) {
-    }
-
     /** Language from content only (website, no file name). */
     public static Sprache erkenneAmInhalt(String quelle) {
         return erkenne("", quelle);
@@ -174,70 +171,46 @@ public final class Probelauf {
     /** Like {@link #assembler(String, int, int)}; streng = also check the calling convention (--streng). */
     public static Bericht assembler(String quelle, int maxSchritte, int traceMax, boolean streng) {
         String[] zeilen = quelle.replace("\r", "").split("\n", -1);
-        StringBuilder sb = new StringBuilder();
         RiscvParser.Programm prog = RiscvParser.parse(quelle);
-        List<Meldung> syntax = prog.meldungen();
         if (!prog.fehlerfrei()) {
-            long n = syntax.stream().filter(m -> m.art() == Meldung.Art.FEHLER).count();
-            sb.append("Syntax: ").append(n).append(" Fehler").append(" - das Programm wurde nicht ausgefuehrt.\n\n");
-            syntax.forEach(m -> sb.append(m.format(zeilen)).append("\n\n"));
-            return new Bericht(sb.toString(), true);
+            long n = prog.meldungen().stream().filter(m -> m.art() == Meldung.Art.FEHLER).count();
+            return syntaxfehler(n + " Fehler, das Programm wurde nicht ausgeführt", prog.meldungen(), zeilen);
         }
-        sb.append("Syntax: keine Fehler (").append(prog.befehle().size()).append(" Befehle).\n");
         RiscvMaschine.Ergebnis e = streng
                 ? RiscvMaschine.runMitKonvention(prog, maxSchritte, traceMax)
                 : RiscvMaschine.run(prog, maxSchritte, traceMax);
-        sb.append("Ablauf: ").append(e.endeGrund()).append(", ").append(e.schritte()).append(" Befehle ausgefuehrt.\n");
-        if (streng) {
-            sb.append("Aufrufkonvention (strenger Modus): ");
-            if (e.aufrufe() == 0) {
-                sb.append("kein Funktionsaufruf (jal/jalr/call mit ra) - nichts zu pruefen.\n");
-            } else {
-                sb.append(e.aufrufe()).append(e.aufrufe() == 1 ? " Aufruf" : " Aufrufe").append(" geprueft, ")
-                        .append(e.konventionsfehler() == 0 ? "keine Verstoesse"
-                                : e.konventionsfehler() + (e.konventionsfehler() == 1 ? " Verstoss (siehe unten)" : " Verstoesse (siehe unten)"))
-                        .append(".\n");
-            }
-        }
-        sb.append("\n");
 
-        sb.append("Register am Ende (nur geaenderte):\n");
-        boolean irgendwas = false;
+        List<Bericht.Register> register = new ArrayList<>();
         for (int r = 1; r < 32; r++) {
             if (e.ende()[r] != e.start()[r]) {
-                irgendwas = true;
-                sb.append("  ").append(links(RiscvParser.ABI[r], 4)).append(" x").append(links(Integer.toString(r), 2))
-                        .append(" = ").append(rechts(Integer.toString(e.ende()[r]), 11))
-                        .append("   (0x").append(hex8(e.ende()[r])).append(')')
-                        .append(r == 2 ? "   Start: 0x" + hex8(e.start()[r]) : "").append('\n');
+                register.add(new Bericht.Register(RiscvParser.ABI[r], r, e.start()[r], e.ende()[r]));
             }
         }
-        if (!irgendwas) {
-            sb.append("  (kein Register geaendert)\n");
-        }
-        if (!e.geschrieben().isEmpty()) {
-            sb.append("\nSpeicher (geschriebene Woerter):\n");
-            int n = 0;
-            for (java.util.Map.Entry<Integer, Integer> w : e.geschrieben().entrySet()) {
-                if (n++ == MAX_SPEICHERWORTE) {
-                    sb.append("  ... (").append(e.geschrieben().size() - MAX_SPEICHERWORTE)
-                            .append(" weitere Woerter nicht gezeigt)\n");
-                    break;
-                }
-                sb.append("  0x").append(hex8(w.getKey())).append(" = ").append(rechts(Integer.toString(w.getValue()), 11))
-                        .append("   (0x").append(hex8(w.getValue())).append(")\n");
+        List<Bericht.Wort> speicher = new ArrayList<>();
+        e.geschrieben().forEach((adresse, wert) -> {
+            if (speicher.size() < MAX_SPEICHERWORTE) {
+                speicher.add(new Bericht.Wort(adresse, wert));
             }
+        });
+        return new Bericht(e.abgebrochen() || e.konventionsfehler() > 0,
+                "keine Fehler (" + befehle(prog.befehle().size()) + ")",
+                e.endeGrund() + ", " + befehle(e.schritte()) + " ausgeführt",
+                streng ? konvention(e) : null, verbinden(prog.meldungen(), e.meldungen()), zeilen,
+                kuerzen(e.ausgabe()), null, null, register, speicher, e.geschrieben().size() - speicher.size(),
+                e.trace(), !e.trace().isEmpty() && e.trace().size() < e.schritte());
+    }
+
+    private static String befehle(int n) {
+        return n + (n == 1 ? " Befehl" : " Befehle");
+    }
+
+    private static String konvention(RiscvMaschine.Ergebnis e) {
+        if (e.aufrufe() == 0) {
+            return "kein Funktionsaufruf (jal/jalr/call mit ra), nichts zu prüfen";
         }
-        if (!e.ausgabe().isEmpty()) {
-            sb.append("\nAusgabe (ecall):\n").append(einruecken(e.ausgabe())).append("\n");
-        }
-        meldungen(sb, syntax, e.meldungen(), zeilen);
-        if (!e.trace().isEmpty()) {
-            sb.append("\nAusgefuehrte Befehle").append(e.trace().size() < e.schritte() ? " (die ersten " + e.trace().size() + ")" : "")
-                    .append(":\n");
-            e.trace().forEach(t -> sb.append("  ").append(t).append("\n"));
-        }
-        return new Bericht(sb.toString(), e.abgebrochen() || e.konventionsfehler() > 0);
+        int n = e.konventionsfehler();
+        return e.aufrufe() + (e.aufrufe() == 1 ? " Aufruf" : " Aufrufe") + " geprüft, "
+                + (n == 0 ? "keine Verstöße" : n + (n == 1 ? " Verstoß" : " Verstöße"));
     }
 
     // --- C
@@ -249,51 +222,34 @@ public final class Probelauf {
     /** Like {@link #c(String, int)}, with an own recursion limit (website). */
     public static Bericht c(String quelle, int maxSchritte, int maxTiefe) {
         String[] zeilen = quelle.replace("\r", "").split("\n", -1);
-        StringBuilder sb = new StringBuilder();
         CParser.Programm prog;
         try {
             prog = CParser.parse(quelle);
         } catch (CParser.SyntaxFehler f) {
-            sb.append("Syntax: Fehler - das Programm wurde nicht ausgefuehrt.\n\n");
-            sb.append(f.meldung().format(zeilen)).append("\n\n");
+            List<Meldung> m = new ArrayList<>(List.of(f.meldung()));
             if (erkenne("", quelle) == Sprache.ASM) {
-                sb.append("Hinweis: Der Code sieht nach RISC-V-Assembler aus - ist die richtige Sprache gewaehlt?\n\n");
+                m.add(Meldung.hinweis(0, "Der Code sieht nach RISC-V-Assembler aus - ist die richtige Sprache gewählt?"));
             }
-            sb.append("(Es wird nur der erste Syntaxfehler gezeigt.)\n");
-            return new Bericht(sb.toString(), true);
+            return syntaxfehler("das Programm wurde nicht ausgeführt, nur der erste Fehler wird gezeigt", m, zeilen);
         }
-        sb.append("Syntax: keine Fehler.\n");
-        List<Meldung> hinweise = new java.util.ArrayList<>(prog.hinweise());
+        List<Meldung> hinweise = new ArrayList<>(prog.hinweise());
         if (prog.funktionen().isEmpty() && prog.oben().stream().allMatch(x -> x instanceof CParser.Empty)) {
-            hinweise.add(Meldung.hinweis(0, "Es gibt keinen Code zum Ausfuehren (nur Kommentare oder #include?)"));
+            hinweise.add(Meldung.hinweis(0, "Es gibt keinen Code zum Ausführen (nur Kommentare oder #include?)"));
         }
         CInterpreter.Ergebnis e = CInterpreter.run(prog, maxSchritte, maxTiefe);
-        sb.append("Ablauf: ").append(e.endeGrund()).append(", ").append(e.schritte()).append(" Schritte.\n");
-        if (e.rueckgabe() != null) {
-            sb.append("Rueckgabewert: ").append(e.rueckgabe()).append("\n");
-        }
-        sb.append("\nVariablen am Ende:\n");
-        if (e.variablen().isEmpty()) {
-            sb.append("  (keine)\n");
-        }
-        e.variablen().forEach((k, v) -> sb.append("  ").append(links(k, 10)).append(" = ").append(v).append('\n'));
-        if (!e.ausgabe().isEmpty()) {
-            sb.append("\nAusgabe (printf):\n").append(einruecken(e.ausgabe())).append("\n");
-        }
-        meldungen(sb, hinweise, e.meldungen(), zeilen);
-        return new Bericht(sb.toString(), e.abgebrochen());
+        return new Bericht(e.abgebrochen(), "keine Fehler", e.endeGrund() + ", " + e.schritte() + " Schritte", null,
+                verbinden(hinweise, e.meldungen()), zeilen, kuerzen(e.ausgabe()), e.rueckgabe(), e.variablen(),
+                null, List.of(), 0, List.of(), false);
     }
 
-    private static void meldungen(StringBuilder sb, List<Meldung> a, List<Meldung> b, String[] zeilen) {
-        if (a.isEmpty() && b.isEmpty()) {
-            return;
-        }
-        sb.append("\n");
-        for (List<Meldung> l : List.of(a, b)) {
-            for (Meldung m : l) {
-                sb.append(m.format(zeilen)).append("\n");
-            }
-        }
+    private static Bericht syntaxfehler(String syntax, List<Meldung> meldungen, String[] zeilen) {
+        return new Bericht(true, syntax, null, null, meldungen, zeilen, "", null, null, null, List.of(), 0, List.of(), false);
+    }
+
+    private static List<Meldung> verbinden(List<Meldung> a, List<Meldung> b) {
+        List<Meldung> alle = new ArrayList<>(a);
+        alle.addAll(b);
+        return alle;
     }
 
     // columns without String.format widths and %n: same output in the browser (TeaVM)
@@ -314,8 +270,8 @@ public final class Probelauf {
         return "0".repeat(8 - h.length()) + h;
     }
 
-    /** Output indented; very long output is truncated. */
-    static String einruecken(String s) {
+    /** Output without the last line break; very long output is truncated. */
+    static String kuerzen(String s) {
         String t = s.endsWith("\n") ? s.substring(0, s.length() - 1) : s;
         int ende = Math.min(t.length(), MAX_AUSGABE_ZEICHEN);
         int zeilen = 0;
@@ -326,7 +282,7 @@ public final class Probelauf {
             }
         }
         String kurz = t.substring(0, ende);
-        String rest = ende < t.length() ? "\n... (Ausgabe gekuerzt: " + t.length() + " Zeichen insgesamt)" : "";
-        return "  " + (kurz + rest).replace("\n", "\n  ");
+        String rest = ende < t.length() ? "\n... (Ausgabe gekürzt: " + t.length() + " Zeichen insgesamt)" : "";
+        return kurz + rest;
     }
 }

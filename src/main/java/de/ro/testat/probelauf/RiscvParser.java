@@ -266,7 +266,7 @@ public final class RiscvParser {
                 }
                 case ".globl", ".global", ".eqv" -> {
                 }
-                default -> hinweis("Direktive " + dir + " wird nicht unterstuetzt und ignoriert");
+                default -> hinweis("Direktive " + dir + " wird nicht unterstützt und ignoriert");
             }
         } catch (Fehler f) {
             fehler(f.getMessage());
@@ -541,7 +541,7 @@ public final class RiscvParser {
         Integer r = REG.get(s.toLowerCase(Locale.ROOT));
         if (r == null) {
             if (s.matches("-?\\d+|0[xX][0-9a-fA-F]+")) {
-                throw new Fehler("Register erwartet, gefunden Zahl '" + s + "' (fuer Konstanten: addi oder li)");
+                throw new Fehler("Register erwartet, gefunden Zahl '" + s + "' (für Konstanten: addi oder li)");
             }
             if (s.contains("(")) {
                 throw new Fehler("Register erwartet, gefunden Speicheroperand '" + s + "'");
@@ -560,7 +560,7 @@ public final class RiscvParser {
             throw new Fehler("Sprungziel bitte als Marke angeben, nicht als Zahl '" + s + "'");
         }
         if (!s.matches("[A-Za-z_.$][\\w.$]*")) {
-            throw new Fehler("Ungueltige Marke '" + s + "'");
+            throw new Fehler("Ungültige Marke '" + s + "'");
         }
         return s;
     }
@@ -570,7 +570,7 @@ public final class RiscvParser {
         Matcher m = MEM.matcher(s);
         if (!m.matches()) {
             throw new Fehler("Speicheroperand der Form offset(register) erwartet, z. B. 0(" + s + ")"
-                    + (s.matches("[A-Za-z_.$][\\w.$]*") && !REG.containsKey(s) ? "; fuer Marken zuerst la verwenden" : ""));
+                    + (s.matches("[A-Za-z_.$][\\w.$]*") && !REG.containsKey(s) ? "; für Marken zuerst la verwenden" : ""));
         }
         int off = m.group(1).isBlank() ? 0 : (int) zahl(m.group(1), -2048, 2047);
         return new int[]{off, reg(m.group(2))};
@@ -600,8 +600,8 @@ public final class RiscvParser {
                     + (REG.containsKey(t.toLowerCase(Locale.ROOT)) ? " (Register an dieser Stelle nicht erlaubt)" : ""));
         }
         if (v < min || v > max) {
-            throw new Fehler("Wert " + t + " liegt ausserhalb des erlaubten Bereichs " + min + " .. " + max
-                    + (max == 2047 ? " (12-Bit-Immediate; groessere Werte mit li laden)" : ""));
+            throw new Fehler("Wert " + t + " liegt außerhalb des erlaubten Bereichs " + min + " .. " + max
+                    + (max == 2047 ? " (12-Bit-Immediate; größere Werte mit li laden)" : ""));
         }
         return v;
     }

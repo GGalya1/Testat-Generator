@@ -14,5 +14,8 @@ code { color: inherit; }
 [data-bs-theme="dark"] .btn-outline-secondary { --bs-btn-color: var(--bs-secondary-color); }
 [data-bs-theme="dark"] .text-danger { color: var(--bs-danger-text-emphasis) !important; }
 
-/* Fields and radio buttons: Bootstrap's border is too pale to see (contrast below 3:1) */
-.form-control, .form-select, .form-check-input { border-color: var(--bs-tertiary-color); }
+/* Fields, line numbers and radio buttons: Bootstrap's border is too pale to see (contrast below 3:1) */
+.form-control, .input-group-text, .form-select, .form-check-input { border-color: var(--bs-tertiary-color); }
+
+/* Long list of executed instructions scrolls inside the report (Bootstrap has no class for a maximum height) */
+#schritte-liste { max-height: 24rem; }

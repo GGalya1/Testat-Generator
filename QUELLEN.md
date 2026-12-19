@@ -129,7 +129,7 @@ Zum Nachprüfen der Pipeline-Aufgaben (Forwarding, Stalls) eignet sich [Ripes].
 | `CParser#aehnlich`, `#abstand` | „Meinten Sie …?“ per **Edit-Distanz**: dynamische Programmierung (Wagner-Fischer) mit Einfügen, Löschen, Ersetzen und Vertauschen benachbarter Zeichen. Genau genommen ist das die eingeschränkte Variante („Optimal String Alignment“), nicht die volle Damerau-Levenshtein-Distanz; bei Schwelle 1 bzw. 2 macht das praktisch keinen Unterschied. | Algorithmus: [WF74]; Distanz: [Levenshtein66]; Vertauschung: [Damerau64]. Vorbild für die Art der Hinweise: „did you mean“ in GCC/Clang | ✔ (Kommentar „Levenshtein“), ○ (GCC) |
 | `CParser` Hinweise (`if (x = 0)`, `1 < x < 3`, `;` nach `if (...)`) | Typische Anfängerfehler als Hinweis statt als Fehler | GCC-Warnungen `-Wparentheses` (in `-Wall`) und `-Wempty-body` (in `-Wextra`): [GCC-Warn]. Gestaltung von Fehlermeldungen für Anfänger: [Becker19] | ✔ (Kommentar „wie gcc -Wall“), ○ (Becker) |
 | `CInterpreter` | Tree-Walking-Interpreter, 32-Bit-`int` mit Überlauf, Division rundet Richtung 0, Schrittlimit („Fuel“) gegen Endlosschleifen, Rekursionsgrenze; `printf` mit Breite/Flags | [Nystrom21, Kap. 7–10]; Division: [ISO-C, Abschn. 6.5.5]; `INT_MIN / −1` ist in C undefiniert, hier wie [RV-M]; `printf`: [ISO-C, Abschn. 7.21.6.1] | ○ |
-| `Meldung`, `Probelauf` | Fehler und Hinweise mit Zeile/Spalte, gleiche Hinweise nur einmal je Zeile | [Becker19] (Empfehlungen für Fehlermeldungen) | ○ |
+| `Meldung`, `Probelauf`, `Bericht` | Fehler und Hinweise mit Zeile/Spalte, gleiche Hinweise nur einmal je Zeile | [Becker19] (Empfehlungen für Fehlermeldungen) | ○ |
 | `GrosserStack` | Lauf in einem Thread mit 512 MB Stack für tiefe Rekursion | [JavaThread] (Konstruktor mit `stackSize`) | ○ |
 
 ## 9. Teststrategien

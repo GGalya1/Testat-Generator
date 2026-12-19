@@ -145,6 +145,9 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`probelauf.html
   Rücksprung = `jalr zero, 0(ra)`/`ret`; `tail` wird richtig behandelt. Jede Stelle wird nur einmal gemeldet.
   Anders als `runStreng` (Generator, siehe unten) werden keine Register überschrieben: Die Werte am Ende
   sind dieselben wie ohne `--streng`. Umgesetzt in `Aufrufkonvention` (aufgerufen von `RiscvMaschine.runMitKonvention`).
+- `Probelauf` liefert einen `Bericht` (Meldungen, Ausgabe, Register, Speicher, Schritte als Daten). `Bericht.text()` ist die
+  Ausgabe der Kommandozeile, `web.ProbelaufJson` gibt dieselben Daten an die Webseite, die daraus Tabellen baut
+  (`probelauf.js`). Fehler stehen immer zuerst. `--schritte` zeigt geänderte Register und geschriebenen Speicher.
 - Beispiele: `beispiel/probelauf_beispiel.s`, `beispiel/probelauf_beispiel.c`.
 - Kontrolle: `ProbelaufTest` führt alle vom Generator erzeugten Assembler- und C-Programme
   (6 Formen × 400 Seeds) im Probelauf aus und vergleicht mit dem Interpreter des Generators.

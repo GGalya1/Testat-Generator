@@ -96,7 +96,7 @@ final class Aufrufkonvention {
         if (ziel != a.rueck()) {
             int index = p.index(ziel);
             String wohin = index >= 0 ? " (Zeile " + p.befehle().get(index).zeile() + ")" : "";
-            melde(i.zeile(), "ra", String.format("Ruecksprung nach 0x%08X", ziel) + wohin + " statt hinter den Aufruf von "
+            melde(i.zeile(), "ra", String.format("Rücksprung nach 0x%08X", ziel) + wohin + " statt hinter den Aufruf von "
                     + a.name() + " in Zeile " + a.zeile() + String.format(" (0x%08X)", a.rueck())
                     + ". Vermutlich wurde ra vor einem weiteren Aufruf nicht gesichert und danach nicht wiederhergestellt.");
             return;
@@ -108,17 +108,17 @@ final class Aufrufkonvention {
                 continue;
             }
             if (r == 2) {
-                melde(i.zeile(), "sp", String.format("sp ist beim Ruecksprung aus %s 0x%08X, beim Aufruf in Zeile %d war es 0x%08X.",
-                        a.name(), x[r], a.zeile(), a.werte()[k]) + " Der Stack muss vor dem Ruecksprung wieder freigegeben werden.");
+                melde(i.zeile(), "sp", String.format("sp ist beim Rücksprung aus %s 0x%08X, beim Aufruf in Zeile %d war es 0x%08X.",
+                        a.name(), x[r], a.zeile(), a.werte()[k]) + " Der Stack muss vor dem Rücksprung wieder freigegeben werden.");
             } else {
-                melde(i.zeile(), RiscvParser.ABI[r], RiscvParser.ABI[r] + " hat beim Ruecksprung aus " + a.name() + " den Wert "
+                melde(i.zeile(), RiscvParser.ABI[r], RiscvParser.ABI[r] + " hat beim Rücksprung aus " + a.name() + " den Wert "
                         + x[r] + ", beim Aufruf in Zeile " + a.zeile() + " war es " + a.werte()[k]
-                        + ". s-Register muss die Funktion auf dem Stack sichern und vor dem Ruecksprung wiederherstellen.");
+                        + ". s-Register muss die Funktion auf dem Stack sichern und vor dem Rücksprung wiederherstellen.");
             }
         }
         for (int r : RiscvMaschine.FLUECHTIG) {
             ungueltig[r] = "wurde aber seit dem Aufruf von " + a.name() + " in Zeile " + a.zeile()
-                    + " nicht neu gesetzt. t0-t6 und a1-a7 darf jede Funktion veraendern: den Wert vor dem Aufruf"
+                    + " nicht neu gesetzt. t0-t6 und a1-a7 darf jede Funktion verändern: den Wert vor dem Aufruf"
                     + " auf dem Stack sichern oder in ein s-Register legen.";
         }
     }

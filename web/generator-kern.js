@@ -43,13 +43,11 @@ export async function zipErzeugen(auftrag) {
 /**
  * Probelauf (run own code). Needs no LaTeX files.
  * @param {{quelle:string, sprache?:""|"asm"|"c", schritte?:boolean, streng?:boolean}} auftrag
- * @returns {{ok:true,sprache,erkannt,fehler:boolean,text,dauer}|{ok:false,fehler:string}}
+ * @returns report as in web/ProbelaufJson.java, or {ok:false,fehler:string}
  */
 export function probelauf(auftrag) {
-  const start = performance.now();
-  let r;
   try {
-    r = JSON.parse(ausfuehren(auftrag.quelle ?? "", auftrag.sprache ?? "", auftrag.schritte ? "1" : "",
+    return JSON.parse(ausfuehren(auftrag.quelle ?? "", auftrag.sprache ?? "", auftrag.schritte ? "1" : "",
       auftrag.streng ? "1" : ""));
   } catch (err) {
     // e.g. RangeError if the JS stack is not enough despite the recursion limit
@@ -58,8 +56,6 @@ export function probelauf(auftrag) {
       ? "Das Programm ist zu tief verschachtelt für den Browser (zu viele Aufrufe oder zu lange Ausdrücke)."
       : "Interner Fehler: " + text };
   }
-  if (r.ok) r.dauer = Math.round(performance.now() - start);
-  return r;
 }
 
 /** JSON answer of the WebApi; a parse error becomes {ok:false}. */

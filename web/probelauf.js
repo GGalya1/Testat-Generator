@@ -17,7 +17,7 @@ schleife:
 fertig:
         sw   t0, 0(gp)
 `,
-  c: `// Fakultaet rekursiv
+  c: `// Fakultät rekursiv
 int fak(int n) {
     if (n <= 1) return 1;
     return n * fak(n - 1);
@@ -34,7 +34,6 @@ int main() {
 const $ = (s) => document.querySelector(s);
 const code = $("#code");
 const generator = generatorStarten();
-
 
 function sprache() {
   return $("#sprache").value;
@@ -59,27 +58,115 @@ function spaeterSpeichern() {
 }
 addEventListener("pagehide", speichern);
 
+// --- line numbers
+
+/** Lines with an error in the last report (red numbers until the code changes). */
+let fehlerZeilen = new Set();
+
+function nummernZeigen() {
+  const anzahl = code.value.split("\n").length;
+  const breite = Math.max(2, String(anzahl).length);
+  $("#nummern-breite").textContent = "0".repeat(breite);
+  const teile = [];
+  for (let n = 1; n <= anzahl; n++) {
+    const text = String(n).padStart(breite);
+    if (fehlerZeilen.has(n)) {
+      const span = document.createElement("span");
+      span.className = "text-bg-danger";
+      span.textContent = text;
+      teile.push(span, "\n");
+    } else teile.push(text + "\n");
+  }
+  $("#nummern").replaceChildren(...teile);
+  nummernSchieben();
+}
+
+/** The numbers scroll with the code. */
+function nummernSchieben() {
+  $("#nummern").style.transform = `translateY(${-code.scrollTop}px)`;
+}
+
+/** Selects a line in the code field and scrolls to it. */
+function zeileZeigen(n) {
+  const zeilen = code.value.split("\n");
+  const start = zeilen.slice(0, n - 1).reduce((s, z) => s + z.length + 1, 0);
+  code.focus();
+  code.setSelectionRange(start, start + (zeilen[n - 1] ?? "").length);
+  code.scrollTop = (n - 4) * parseFloat(getComputedStyle(code).lineHeight);
+  code.scrollLeft = 0;
+}
+
 // --- show report
 
-/**
- * Report as text with coloured messages: a "FEHLER"/"Hinweis" line and the indented lines below belong
- * together.
- */
-function berichtZeigen(text) {
-  const pre = $("#bericht-text");
-  pre.replaceChildren();
-  let art = null;
-  for (const zeile of text.replace(/\n$/, "").split("\n")) {
-    const kopf = /^(FEHLER|Hinweis)\b/.test(zeile);
-    if (kopf) art = zeile.startsWith("FEHLER") ? "text-danger" : "text-warning-emphasis";
-    else if (!zeile.startsWith("    ")) art = null;
-    const span = document.createElement("span");
-    span.textContent = zeile + "\n";
-    // only the message itself may wrap; source, arrow and tables stay aligned
-    if (art) span.className = kopf ? `${art} d-block text-wrap text-break` : art;
-    else if (/^\S.*:$/.test(zeile)) span.className = "fw-bold";
-    pre.append(span);
-  }
+const hex = (zahl) => "0x" + (zahl >>> 0).toString(16).toUpperCase().padStart(8, "0");
+
+/** Fills a table body; a cell is a text or {text, klasse}. */
+function tabelle(tbody, zeilen) {
+  tbody.replaceChildren(...zeilen.map((zellen) => {
+    const tr = document.createElement("tr");
+    for (const z of zellen) {
+      const td = tr.insertCell();
+      td.textContent = z.text ?? z;
+      if (z.klasse) td.className = z.klasse;
+    }
+    return tr;
+  }));
+}
+
+const rechts = (text) => ({ text, klasse: "text-end" });
+
+function meldungenZeigen(meldungen) {
+  $("#meldungen").hidden = !meldungen.length;
+  $("#meldungen").replaceChildren(...meldungen.map((m) => {
+    const box = document.importNode($("#meldung").content, true).firstElementChild;
+    box.classList.add(m.fehler ? "alert-danger" : "alert-warning");
+    const link = box.querySelector(".js-zeile");
+    if (m.zeile) {
+      link.textContent = `Zeile ${m.zeile}`;
+      link.addEventListener("click", (e) => { e.preventDefault(); zeileZeigen(m.zeile); });
+    } else link.remove();
+    box.querySelector(".js-text").textContent = (m.zeile ? ": " : "") + m.text;
+    const quelltext = box.querySelector(".js-code");
+    const einzug = Math.max(0, m.code.search(/\S/)); // without indentation, the arrow below moves along
+    quelltext.textContent = m.code.split("\n").map((z) => z.slice(einzug)).join("\n");
+    quelltext.hidden = !m.code;
+    return box;
+  }));
+}
+
+/** Errors first, then output and values. Empty parts are hidden. */
+function berichtZeigen(r) {
+  meldungenZeigen(r.meldungen);
+  $("#konvention").hidden = !r.konvention;
+  $("#konvention").textContent = `Aufrufkonvention: ${r.konvention}.`;
+
+  $("#ausgabe").hidden = !r.ausgabe;
+  $("#ausgabe .js-text").textContent = r.ausgabe;
+  $("#rueckgabe").hidden = r.rueckgabe === null;
+  $("#rueckgabe .js-wert").textContent = r.rueckgabe;
+
+  const variablen = r.variablen ?? [];
+  $("#variablen").hidden = !variablen.length;
+  tabelle($("#variablen tbody"), variablen.map((v) => [{ text: v.name, klasse: "pe-4" }, v.wert]));
+
+  const register = r.register ?? [];
+  $("#asm-werte").hidden = !register.length && !r.speicher.length;
+  $("#register").hidden = !register.length;
+  tabelle($("#register tbody"), register.map((x) => [`${x.name} (x${x.nummer})`, rechts(x.wert), rechts(hex(x.wert))]));
+  $("#speicher").hidden = !r.speicher.length;
+  tabelle($("#speicher tbody"), r.speicher.map((w) => [hex(w.adresse), rechts(w.wert), rechts(hex(w.wert))]));
+  $("#speicher .js-rest").textContent = r.speicherRest ? `${r.speicherRest} weitere Wörter nicht gezeigt` : "";
+
+  $("#befehle").hidden = !r.schritte.length;
+  $("#befehle .js-rest").textContent = r.gekuerzt ? ` (die ersten ${r.schritte.length})` : "";
+  tabelle($("#befehle tbody"), r.schritte.map((s) => [{ text: s.zeile, klasse: "text-end pe-3" },
+    { text: hex(s.adresse), klasse: "d-none d-sm-table-cell" }, s.befehl,
+    s.aenderungen.map((a) => `${a.ziel}: ${a.alt} → ${a.neu}`).join(", ")]));
+  $("#schritte-liste").scrollTop = 0;
+
+  // nothing to say (e.g. a program without any effect): header only
+  const inhalt = $("#bericht .card-body");
+  inhalt.hidden = [...inhalt.children].every((e) => e.hidden);
 }
 
 async function ausfuehrenKlick(e) {
@@ -102,9 +189,12 @@ async function ausfuehrenKlick(e) {
   meldung("");
   const bericht = $("#bericht");
   karteFaerben(bericht, r.fehler ? "danger" : "success");
-  $("#bericht-titel").textContent = r.fehler ? "Fehler gefunden" : "Ohne Fehler durchgelaufen";
-  $("#bericht-info").textContent = `${r.sprache === "asm" ? "RISC-V-Assembler" : "C"}${r.erkannt ? " (erkannt)" : ""}, ${r.dauer} ms`;
-  berichtZeigen(r.text);
+  $("#bericht-titel").textContent = r.ablauf === null ? "Syntaxfehler" : r.fehler ? "Fehler gefunden" : "Ohne Fehler durchgelaufen";
+  const erkannt = r.erkannt ? `${r.sprache === "asm" ? "Assembler" : "C"} erkannt, ` : "";
+  $("#bericht-info").textContent = erkannt + (r.ablauf ?? r.syntax);
+  berichtZeigen(r);
+  fehlerZeilen = new Set(r.meldungen.filter((m) => m.fehler).map((m) => m.zeile));
+  nummernZeigen();
   bericht.hidden = false;
   if (bericht.getBoundingClientRect().top > innerHeight * 0.6) bericht.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -136,7 +226,12 @@ code.addEventListener("keydown", (e) => {
   }
   escGedrueckt = false;
 });
-code.addEventListener("input", spaeterSpeichern);
+code.addEventListener("input", () => {
+  fehlerZeilen.clear();
+  nummernZeigen();
+  spaeterSpeichern();
+});
+code.addEventListener("scroll", nummernSchieben);
 
 for (const b of document.querySelectorAll("[data-beispiel]")) {
   b.addEventListener("click", () => {
@@ -144,6 +239,8 @@ for (const b of document.querySelectorAll("[data-beispiel]")) {
     const leerOderBeispiel = !code.value.trim() || Object.values(BEISPIELE).includes(code.value);
     if (!leerOderBeispiel && !confirm("Den Code im Feld durch das Beispiel ersetzen?")) return;
     code.value = neu;
+    fehlerZeilen.clear();
+    nummernZeigen();
     $("#sprache").value = b.dataset.beispiel;
     spracheAnpassen();
     spaeterSpeichern();
@@ -157,6 +254,7 @@ for (const b of document.querySelectorAll("[data-beispiel]")) {
 
 const alt = gemerkt(SPEICHER);
 if (typeof alt.quelle === "string") code.value = alt.quelle;
+nummernZeigen();
 if (["", "asm", "c"].includes(alt.sprache)) $("#sprache").value = alt.sprache;
 $("#schritte").checked = alt.schritte === true;
 $("#streng").checked = alt.streng === true;

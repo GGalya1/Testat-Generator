@@ -29,10 +29,20 @@ public record Meldung(Art art, int zeile, int spalte, String text) {
             sb.append(" in Zeile ").append(zeile);
         }
         sb.append(": ").append(text);
+        String code = quelltext(quelle);
+        if (!code.isEmpty()) {
+            sb.append("\n    ").append(code.replace("\n", "\n    "));
+        }
+        return sb.toString();
+    }
+
+    /** Source line and (if the column is known) an arrow below it; empty if there is no line. */
+    public String quelltext(String[] quelle) {
+        StringBuilder sb = new StringBuilder();
         if (zeile > 0 && zeile <= quelle.length) {
             String roh = quelle[zeile - 1];
             String z = roh.replace("\t", "    ");
-            sb.append("\n    ").append(z.stripTrailing());
+            sb.append(z.stripTrailing());
             if (spalte > 0) {
                 // spalte counts a tab as one character; it is shown as 4 spaces
                 int bis = Math.min(spalte - 1, roh.length());
@@ -42,7 +52,7 @@ public record Meldung(Art art, int zeile, int spalte, String text) {
                         tabs++;
                     }
                 }
-                sb.append("\n    ").append(" ".repeat(Math.max(0, spalte - 1 + 3 * tabs))).append("^");
+                sb.append("\n").append(" ".repeat(Math.max(0, spalte - 1 + 3 * tabs))).append("^");
             }
         }
         return sb.toString();

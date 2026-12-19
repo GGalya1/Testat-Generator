@@ -26,11 +26,9 @@ function unterschied(jvm, js) {
     return `JS-Ausgabe ist kein JSON: ${js.slice(0, 300)}`;
   }
   if (!b.ok) return `JS meldet Fehler: ${b.fehler}`;
-  // long texts: sheets (dateien) or the Probelauf report (text)
-  const lang = a.dateien ? a.dateien : { text: a.text };
-  const langJs = a.dateien ? b.dateien ?? {} : { text: b.text };
-  for (const [datei, inhalt] of Object.entries(lang)) {
-    const anders = langJs[datei];
+  // long texts: the LaTeX files
+  for (const [datei, inhalt] of Object.entries(a.dateien ?? {})) {
+    const anders = b.dateien?.[datei];
     if (anders === inhalt) continue;
     if (anders === undefined) return `Datei ${datei} fehlt in JS`;
     let i = 0;
@@ -39,7 +37,7 @@ function unterschied(jvm, js) {
     return `${datei}, Zeile ${zeile}:\n    JVM: ${JSON.stringify(inhalt.slice(Math.max(0, i - 60), i + 60))}\n    JS : ${JSON.stringify(anders.slice(Math.max(0, i - 60), i + 60))}`;
   }
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (k !== "dateien" && k !== "text" && JSON.stringify(a[k]) !== JSON.stringify(b[k])) {
+    if (k !== "dateien" && JSON.stringify(a[k]) !== JSON.stringify(b[k])) {
       return `Feld "${k}":\n    JVM: ${JSON.stringify(a[k]).slice(0, 200)}\n    JS : ${JSON.stringify(b[k]).slice(0, 200)}`;
     }
   }

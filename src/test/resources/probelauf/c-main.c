@@ -16,7 +16,7 @@ int main() {
 }
 
 // Erwartetes Ergebnis (ProbelaufBeispieleTest):
-// ERWARTET: Rueckgabewert: 6
+// ERWARTET: Rückgabewert: 6
 // ERWARTET: fak(5) = 120, hex 78
 // ERWARTET: OK
 // ERWARTET: a = {1, 2, 6, 24, 120}

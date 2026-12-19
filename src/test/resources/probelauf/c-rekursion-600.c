@@ -10,5 +10,5 @@ int main() {
 
 // Erwartetes Ergebnis (ProbelaufBeispieleTest):
 // ERWARTET: Rekursion zu tief (mehr als 500
-// ERWARTET-CLI: Rueckgabewert: 0
+// ERWARTET-CLI: Rückgabewert: 0
 // ERWARTET-CLI: 600

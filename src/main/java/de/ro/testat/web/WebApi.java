@@ -3,6 +3,7 @@ package de.ro.testat.web;
 import de.ro.testat.exercise.Exercise;
 import de.ro.testat.exercise.Exercises;
 import de.ro.testat.latex.DocumentBuilder;
+import de.ro.testat.probelauf.Bericht;
 import de.ro.testat.probelauf.Probelauf;
 import de.ro.testat.testat.Templates;
 import de.ro.testat.testat.Testate;
@@ -171,8 +172,7 @@ public final class WebApi {
      * @param sprache  "asm", "c" or empty (detect from content)
      * @param schritte "1" = show each executed instruction (like --schritte)
      * @param streng   "1" = check the calling convention (like --streng)
-     * @return {@code {"ok":true,"sprache":"asm"|"c","erkannt":bool,"fehler":bool,"text":"..."}}
-     *         or {@code {"ok":false,"fehler":"..."}}
+     * @return report (see {@link ProbelaufJson#bericht}) or {@code {"ok":false,"fehler":"..."}}
      */
     @JSExport
     public static String ausfuehren(String quelle, String sprache, String schritte, String streng) {
@@ -211,12 +211,11 @@ public final class WebApi {
         } else {
             throw new IllegalArgumentException("Unbekannte Sprache: " + sprache);
         }
-        Probelauf.Bericht b = sp == Probelauf.Sprache.ASM
+        Bericht b = sp == Probelauf.Sprache.ASM
                 ? Probelauf.assembler(q, Probelauf.MAX_SCHRITTE_ASM, schritte.equals("1") ? Probelauf.SCHRITTE_ANZEIGEN : 0,
                         streng.equals("1"))
                 : Probelauf.c(q, Probelauf.MAX_SCHRITTE_C, MAX_TIEFE_WEB);
-        return new Json().objekt().feld("ok", true).feld("sprache", sp == Probelauf.Sprache.ASM ? "asm" : "c")
-                .feld("erkannt", erkannt).feld("fehler", b.fehler()).feld("text", b.text()).ende().toString();
+        return ProbelaufJson.bericht(b, sp == Probelauf.Sprache.ASM ? "asm" : "c", erkannt);
     }
 
     // --- helpers
