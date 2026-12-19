@@ -15,37 +15,30 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Schnittstelle fuer die Webseite. Wird mit TeaVM nach JavaScript uebersetzt (mvn -Pweb package)
- * und laeuft komplett im Browser - es gibt keinen Server, der rechnet.
+ * Interface for the website, compiled to JavaScript with TeaVM; runs fully in the browser. Practice sheets
+ * only (no keys or .werk files). Only JSON strings cross the Java/JS boundary.
  *
- * Nur Uebungsblaetter: Seeds kommen zufaellig von der Webseite. Schluessel, .werk-Dateien und
- * Zuordnungsdateien gibt es hier bewusst nicht, echte Testate entstehen weiter offline.
- *
- * Ueber die Grenze Java/JavaScript gehen nur Strings (Ein- und Ausgabe als JSON-Text), das ist mit
- * TeaVM am einfachsten und robust. Die Klasse laeuft auch normal auf der JVM (siehe WebApiTest).
+ * <p>Sources: [TeaVM], [TeaVM-Modules]. See QUELLEN.md.
  */
 public final class WebApi {
 
-    /** Hoechstens so viele Blaetter auf einmal. */
+    /** Maximum number of sheets at once. */
     public static final int MAX_BLAETTER = 20;
 
-    /**
-     * Rekursionsgrenze fuer C im Probelauf auf der Webseite. Im Browser gibt es keinen Thread mit
-     * grossem Stack; der JavaScript-Stack reicht fuer etwa 800 Aufrufe (Kommandozeile: 2000).
-     */
+    /** C recursion limit on the website: no large-stack thread in the browser (CLI: 2000). */
     public static final int MAX_TIEFE_WEB = 500;
 
-    /** Laengster Quelltext fuer den Probelauf (Zeichen). */
+    /** Maximum source length for the Probelauf (characters). */
     public static final int MAX_QUELLE = 50_000;
 
-    /** Statische LaTeX-Dateien (praeambel.tex, ...), von der Webseite hereingereicht. */
+    /** Static LaTeX files (praeambel.tex, ...), passed in by the website. */
     private static final Map<String, String> RESSOURCEN = new HashMap<>();
 
     private WebApi() {
     }
 
     /**
-     * Alles, was die Webseite fuer die Auswahl braucht:
+     * Everything the website needs for the selection:
      * {@code {"vorlagen":[{"id","titel","aufgaben":[...]}], "typen":[{"id","hilfe"}], "ressourcen":[...]}}
      */
     @JSExport
@@ -71,21 +64,21 @@ public final class WebApi {
         return j.ende().feld("ressourcen", DocumentBuilder.resourceNames()).ende().toString();
     }
 
-    /** Die Webseite laedt praeambel.tex usw. und gibt sie hier einmal herein. */
+    /** The website loads praeambel.tex etc. and passes them in once. */
     @JSExport
     public static void setzeRessource(String name, String inhalt) {
         RESSOURCEN.put(name, inhalt);
     }
 
     /**
-     * Erzeugt Uebungsblaetter.
+     * Generates practice sheets.
      *
-     * @param vorlage id einer Vorlage, oder leer, dann gilt {@code kette}
-     * @param kette   eigene Aufgabenkette wie bei --aufgaben, z. B. "asm2bin:B,J bin2asm"
-     * @param titel   Ueberschrift fuer eine eigene Kette (leer: "Uebung")
-     * @param seeds   Seeds als Hex, durch Komma getrennt; ein Seed = ein Blatt
+     * @param vorlage template id, or empty, then {@code kette} applies
+     * @param kette   custom chain as in --aufgaben, e.g. "asm2bin:B,J bin2asm"
+     * @param titel   heading for a custom chain (empty: "Uebung")
+     * @param seeds   seeds as hex, comma-separated; one seed = one sheet
      * @return {@code {"ok":true,"name":...,"beschreibung":...,"blaetter":[{"name","seed","fragen":[...]}],
-     *         "dateien":{"main.tex":...}}} oder {@code {"ok":false,"fehler":"..."}}
+     *         "dateien":{"main.tex":...}}} or {@code {"ok":false,"fehler":"..."}}
      */
     @JSExport
     public static String erzeugen(String vorlage, String kette, String titel, String seeds) {
@@ -94,15 +87,12 @@ public final class WebApi {
         } catch (IllegalArgumentException e) {
             return fehler(e.getMessage());
         } catch (Throwable e) {
-            // z. B. IllegalStateException, wenn eine Loesung die Pruefung nicht besteht
+            // e.g. IllegalStateException if a solution fails its check
             return fehler("Interner Fehler: " + e);
         }
     }
 
-    /**
-     * Wie {@link #erzeugen}, aber ohne Fehler abzufangen: eine Ausnahme kommt mit dem
-     * JavaScript-Stack bei der Webseite an. Nur zur Fehlersuche (web/test/smoke.mjs).
-     */
+    /** Like {@link #erzeugen} without catching errors, so the JS stack trace arrives (web/test/smoke.mjs). */
     @JSExport
     public static String erzeugenOhneSchutz(String vorlage, String kette, String titel, String seeds) {
         return erzeugenOderFehler(leer(vorlage), leer(kette), leer(titel), leer(seeds));
@@ -170,18 +160,17 @@ public final class WebApi {
         return j.ende().ende().toString();
     }
 
-    // ------------------------------------------------------------------ Probelauf
+    // --- Probelauf
 
     /**
-     * Probelauf: fuehrt eigenen Code aus, wie {@code java -jar testat-generator-probelauf.jar},
-     * ohne Bewertung.
+     * Probelauf: runs own code without grading.
      *
-     * @param quelle   RISC-V-Assembler oder C
-     * @param sprache  "asm", "c" oder leer (am Inhalt erkennen)
-     * @param schritte "1" = bei Assembler jeden ausgefuehrten Befehl zeigen (wie --schritte)
-     * @param streng   "1" = bei Assembler die Aufrufkonvention pruefen (wie --streng)
+     * @param quelle   RISC-V assembly or C
+     * @param sprache  "asm", "c" or empty (detect from content)
+     * @param schritte "1" = show each executed instruction (like --schritte)
+     * @param streng   "1" = check the calling convention (like --streng)
      * @return {@code {"ok":true,"sprache":"asm"|"c","erkannt":bool,"fehler":bool,"text":"..."}}
-     *         (fehler = Syntax- oder Laufzeitfehler im Programm) oder {@code {"ok":false,"fehler":"..."}}
+     *         or {@code {"ok":false,"fehler":"..."}}
      */
     @JSExport
     public static String ausfuehren(String quelle, String sprache, String schritte, String streng) {
@@ -194,7 +183,7 @@ public final class WebApi {
         }
     }
 
-    /** Wie {@link #ausfuehren}, aber ohne Fehler abzufangen. Nur zur Fehlersuche (web/test/smoke.mjs). */
+    /** Like {@link #ausfuehren} without catching errors (web/test/smoke.mjs). */
     @JSExport
     public static String ausfuehrenOhneSchutz(String quelle, String sprache, String schritte, String streng) {
         return ausfuehrenOderFehler(quelle == null ? "" : quelle, leer(sprache), leer(schritte), leer(streng));
@@ -228,19 +217,19 @@ public final class WebApi {
                 .feld("erkannt", erkannt).feld("fehler", b.fehler()).feld("text", b.text()).ende().toString();
     }
 
-    // ------------------------------------------------------------------ Hilfen
+    // --- helpers
 
-    // ------------------------------------------------------------------ Automat ueben (AutomatJson, exercise.cpu.FsmTrainer)
+    // --- Automat ueben (AutomatJson, exercise.cpu.FsmTrainer)
 
-    /** Befehle, Bausteine und Signale fuer die Seite "Automat üben" (siehe {@link AutomatJson#katalog()}). */
+    /** Instructions, building blocks and signals for "Automat üben" (see {@link AutomatJson#katalog()}). */
     @JSExport
     public static String fsmKatalog() {
         return mitFehlern(AutomatJson::katalog);
     }
 
     /**
-     * Ein Befehl, auch ein eigener ("eigen:rd,pc,mem"): {@code {"ok":true,"id","gruppe","syntax","format","wirkung"}}
-     * oder {@code {"ok":false,"fehler":"..."}} (z. B. "Kein RISC-V-Format hat rd, rs2 und ein Immediate ...").
+     * One instruction, also custom ("eigen:rd,pc,mem"): {@code {"ok":true,"id","gruppe","syntax","format","wirkung"}}
+     * or {@code {"ok":false,"fehler":"..."}}.
      */
     @JSExport
     public static String fsmBefehl(String id) {
@@ -248,17 +237,17 @@ public final class WebApi {
     }
 
     /**
-     * Prueft die Zustaende fuer einen Befehl (siehe {@link AutomatJson#pruefen}).
+     * Checks the states for an instruction (see {@link AutomatJson#pruefen}).
      *
-     * @param befehl  id aus {@link #fsmKatalog()}, z. B. "lw" oder "jalm", oder ein eigener ("eigen:rd,pc,mem")
-     * @param eingabe Zustaende durch Zeilenumbruch getrennt, die Felder eines Zustands durch Tabulator
+     * @param befehl  id from {@link #fsmKatalog()}, e.g. "lw" or "jalm", or custom ("eigen:rd,pc,mem")
+     * @param eingabe states separated by line breaks, fields by tabs
      */
     @JSExport
     public static String fsmPruefen(String befehl, String eingabe) {
         return mitFehlern(() -> AutomatJson.pruefen(leer(befehl), eingabe));
     }
 
-    /** IllegalArgumentException = Meldung fuer Studierende, alles andere = interner Fehler; beides als {ok:false}. */
+    /** IllegalArgumentException = message for students, anything else = internal error; both as {ok:false}. */
     private static String mitFehlern(java.util.function.Supplier<String> aufruf) {
         try {
             return aufruf.get();
@@ -277,7 +266,7 @@ public final class WebApi {
         return new Json().objekt().feld("ok", false).feld("fehler", text == null ? "Unbekannter Fehler" : text).ende().toString();
     }
 
-    /** Hex-Text (1-16 Stellen, ohne Vorzeichen) -> long. Von Hand, damit es sicher auch in TeaVM geht. */
+    /** Hex text (1-16 digits, unsigned) -&gt; long. By hand so it surely works in TeaVM. */
     static long hexZuLong(String s) {
         if (s.isEmpty() || s.length() > 16) {
             throw new IllegalArgumentException("Ungültiger Seed: " + s);
@@ -293,13 +282,13 @@ public final class WebApi {
         return v;
     }
 
-    /** long -> 16 Hex-Stellen, wie %016x. */
+    /** long -&gt; 16 hex digits, like %016x. */
     static String hex16(long v) {
         String h = Long.toHexString(v);
         return "0".repeat(16 - h.length()) + h;
     }
 
-    /** String als JSON-Literal mit Anfuehrungszeichen (siehe {@link Json#text}). */
+    /** String as a JSON literal (see {@link Json#text}). */
     static String json(String s) {
         return Json.text(s);
     }

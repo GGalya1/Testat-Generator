@@ -4,13 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Kodiert einen Befehl in sein 32-Bit-Befehlswort und liefert die Felder fuer die Loesung. */
+/**
+ * Encodes an instruction into its 32-bit word and returns the fields for the solution.
+ *
+ * <p>Sources: [RV-Unpriv, ch. RV32I], [HH21, ch. 6]. See QUELLEN.md.
+ */
 public final class Encoder {
 
     private Encoder() {
     }
 
-    /** Ein Feld mit seinem Wert im Befehlswort. */
+    /** A field with its value in the instruction word. */
     public record Field(FieldSpec spec, int value) {
         public String bits() {
             return binary(value, spec.width());
@@ -51,7 +55,7 @@ public final class Encoder {
         return new Encoded(word, List.copyOf(fields));
     }
 
-    /** Immediate so, wie es bitweise verteilt wird (U-Typ: um 12 nach links). */
+    /** Immediate as distributed bitwise (U type: shifted left by 12). */
     static long immValue(Instance in) {
         if (in.imm() == null) {
             return 0;
@@ -59,7 +63,7 @@ public final class Encoder {
         return in.format() == Format.U ? ((long) in.imm()) << 12 : in.imm();
     }
 
-    /** Bits der Immediate-Zwischenzeile, MSB zuerst: jeweils {Bitnummer, Wert}. Leer bei R/Shift. */
+    /** Bits of the immediate row, MSB first: {bit number, value}. Empty for R/shift. */
     public static List<int[]> immRowBits(Instance in) {
         Format.ImmRow row = in.format().immRow();
         List<int[]> out = new ArrayList<>();

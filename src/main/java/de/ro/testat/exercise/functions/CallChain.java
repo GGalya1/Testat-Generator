@@ -10,20 +10,16 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Zufaelliges C-Programm aus zwei nicht rekursiven Funktionen fuer {@link CallToAssembler}:
- * eine Blattfunktion g (if/else oder Schleife, ruft nichts auf) und eine Funktion f, die g in
- * einer Schleife, unter einer Bedingung oder zweimal hintereinander aufruft. Dazu die
- * Musterloesung in RISC-V, Kontrollargumente und Hinweise.
- *
- * <p>Kombinationen, deren C-Code nicht schnell endet oder sehr grosse Werte liefert, werden
- * verworfen und neu gezogen (gemessen mit dem C-Interpreter).
+ * Random C program for {@link CallToAssembler}: a leaf function g and a function f that calls it (in a
+ * loop, under a condition or twice), with model solution, check arguments and hints. Combinations that
+ * do not end quickly or give huge values are drawn again.
  */
 final class CallChain {
 
     private CallChain() {
     }
 
-    /** Blattfunktion g; stellen = Anzahl Argumente. */
+    /** Leaf function g; stellen = number of arguments. */
     enum Blatt {
         BEDINGUNG(1), MAXMIN(2), SUMME_SCHLEIFE(1), ABZIEHEN(1), BEGRENZEN(1), POTENZ(2);
 
@@ -34,17 +30,17 @@ final class CallChain {
         }
     }
 
-    /** Aufrufende Funktion f. */
+    /** Calling function f. */
     enum Rufer {
-        /** s = s + g(..) in einer for-Schleife */
+        /** s = s + g(..) in a for loop */
         SUMME,
-        /** zaehlt, wie oft g(..) eine Schwelle ueberschreitet */
+        /** counts how often g(..) exceeds a threshold */
         ZAEHLEN,
-        /** x = g(x), bis x klein genug ist (nur einstellige g) */
+        /** x = g(x) until x is small enough (single-argument g only) */
         ITERATION,
-        /** u = g(..), v = g(..), danach if/else */
+        /** u = g(..), v = g(..), then if/else */
         ZWEI_AUFRUFE,
-        /** while-Schleife, g nur fuer gerade/ungerade n */
+        /** while loop, g only for even/odd n */
         BEDINGT
     }
 
@@ -54,17 +50,14 @@ final class CallChain {
     record Funktion(String name, List<String> params, String cCode, AsmText asm, List<int[]> kontrolle) {
     }
 
-    /**
-     * zaehlCode: nur bei ITERATION der C-Code von f in der Fassung "return k;" (Anzahl der
-     * Schleifendurchlaeufe), sonst null.
-     */
+    /** zaehlCode: for ITERATION only, f with "return k;" (number of iterations), otherwise null. */
     record Programm(Blatt blatt, Rufer rufer, Funktion g, Funktion f, int[] aufgabe, List<String> hinweise, String zaehlCode) {
-        /** C-Code beider Funktionen (g zuerst, damit f es aufrufen kann). */
+        /** C code of both functions (g first, so f can call it). */
         String cCode() {
             return g.cCode() + "\n" + f.cCode();
         }
 
-        /** f und g in Assembler (f zuerst). */
+        /** f and g in assembly (f first). */
         AsmText asm() {
             return new AsmText().anhaengen(f.asm()).raw("").anhaengen(g.asm());
         }
@@ -87,7 +80,7 @@ final class CallChain {
         throw new IllegalStateException("Keine brauchbare Kombination fuer aufruf gefunden: " + rufer + " / " + blaetter);
     }
 
-    /** Endet schnell, Werte nicht zu gross, Ergebnis der Aufgabe nicht trivial. */
+    /** Ends quickly, values not too large, result not trivial. */
     private static boolean brauchbar(Programm p) {
         List<int[]> alle = new ArrayList<>(p.f().kontrolle());
         alle.add(p.aufgabe());
@@ -98,7 +91,7 @@ final class CallChain {
             }
         }
         if (p.rufer() == Rufer.ITERATION) {
-            // mindestens zwei Schleifendurchlaeufe in der Aufgabe
+            // at least two iterations in the exercise
             String probe = p.g().cCode() + "\n" + p.zaehlCode();
             Integer k = ConventionCheck.cWert(probe, ConventionCheck.aufruf(p.f().name(), p.aufgabe()), 50_000);
             return k != null && k >= 2;
@@ -110,7 +103,7 @@ final class CallChain {
         return s[rng.nextInt(s.length)];
     }
 
-    // --------------------------------------------------------------------------------------- Blatt
+    // --- leaf function
 
     private static Funktion blatt(Blatt b, String n, Random rng) {
         AsmText t = new AsmText();
@@ -288,7 +281,7 @@ final class CallChain {
         return new Funktion(n, params, c, t, kontrolle);
     }
 
-    /** Kontrollargumente ohne Wiederholungen. */
+    /** Check arguments without repetitions. */
     private static List<int[]> eindeutig(int[]... args) {
         Map<String, int[]> m = new LinkedHashMap<>();
         for (int[] a : args) {
@@ -317,7 +310,7 @@ final class CallChain {
         }
     }
 
-    // --------------------------------------------------------------------------------------- Rufer
+    // --- caller
 
     private static Programm erzeuge(Rufer r, Blatt b, Random rng) {
         String gn = G_NAMEN.get(rng.nextInt(G_NAMEN.size()));
@@ -331,7 +324,7 @@ final class CallChain {
         };
     }
 
-    /** Argumentausdruecke fuer g mit Schleifenvariable v und evtl. Parameter a. */
+    /** Argument expressions for g with loop variable v and possibly parameter a. */
     private static List<String> argumente(Blatt b, String v, Random rng) {
         if (b.stellen == 1) {
             return List.of(wahl(rng, v, "a + " + v, "a * " + v));
@@ -389,7 +382,7 @@ final class CallChain {
         String cmp = wahl(rng, ">", "<");
         int schwelle = 0;
         if (r == Rufer.ZAEHLEN) {
-            // Schwelle = Wert von g in der Mitte der Schleife der Aufgabe -> Ergebnis nicht trivial
+            // threshold = value of g in the middle of the loop -> result not trivial
             Map<String, Integer> env = new HashMap<>();
             env.put("a", a);
             env.put("i", (start + n) / 2);
@@ -510,7 +503,7 @@ final class CallChain {
                 + "        return u - v;\n"
                 + "    return u + v;\n"
                 + "}\n";
-        // nach dem ersten Aufruf gebraucht: x/y, falls im zweiten Aufruf benutzt, und u
+        // needed after the first call: x/y if used in the second call, and u
         List<String> gesichert = new ArrayList<>();
         for (String v : List.of("x", "y")) {
             if (args2.stream().anyMatch(s -> List.of(s.split(" ")).contains(v))) {

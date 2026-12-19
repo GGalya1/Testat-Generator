@@ -15,26 +15,24 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * "Cache-Zugriffe nachvollziehen": Eine Folge von Lesezugriffen auf einen kleinen Cache
- * (direkt abgebildet, satzassoziativ oder voll assoziativ, LRU). Gefragt sind Satz, Tag,
- * Hit/Miss und Art des Misses je Zugriff, der Endinhalt und die Miss-Rate.
+ * "Cache-Zugriffe nachvollziehen": a read sequence on a small cache with hits, evictions and at least one
+ * conflict (or capacity) miss. Checked by a second, independent LRU simulation.
  *
- * <p>Die Folge wird so gezogen, dass Treffer, Verdraengungen und mindestens ein Conflict- (bzw.
- * bei voll assoziativ ein Capacity-) Miss vorkommen. Kontrolle: Treffer laut Modell ==
- * Treffer einer zweiten, unabhaengig geschriebenen LRU-Simulation (Listen je Satz).
+ * <p>Sources: [HH21, ch. 8], [Hill87], [HS89]. See QUELLEN.md.
  */
 public final class CacheSimulation implements Exercise {
 
-    /** Kapazitaet und Blockgroesse in Woertern, Wege. */
+    /** Capacity and block size in words, ways. */
     record Konfig(int kapWorte, int blockWorte, int wege) {
         CacheModel cache() {
             return new CacheModel(4 * kapWorte, 4 * blockWorte, wege);
         }
 
         /**
-         * Ausdruecklich, weil daraus die Namen der Pfeil-Marken entstehen: Den automatischen
-         * hashCode eines record legt Java nicht fest, TeaVM (Browser) rechnet ihn anders als das JDK.
-         * Die Formel ist die des JDK, auf der JVM aendert sich also nichts (MemoryTest.konfigHashWieJdkRecord).
+         * Explicit because arrow labels depend on it: Java does not specify the record hashCode and TeaVM differs.
+         * Same formula as the JDK (MemoryTest.konfigHashWieJdkRecord).
+         *
+         * <p>Sources: [JavaRecord]. See QUELLEN.md.
          */
         @Override
         public int hashCode() {
@@ -53,7 +51,7 @@ public final class CacheSimulation implements Exercise {
         this("zufall");
     }
 
-    /** @param auswahl "direkt", "assoziativ", "voll" oder "zufall" */
+    /** @param auswahl "direkt", "assoziativ", "voll" or "zufall" */
     public CacheSimulation(String auswahl) {
         this.auswahl = Auswahl.variante(auswahl, "cache-sim", "direkt", "assoziativ", "voll");
     }
@@ -146,15 +144,14 @@ public final class CacheSimulation implements Exercise {
         return new Part("Cache-Zugriffe nachvollziehen", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** Zugriffsfolge: einige Bloecke im selben Satz (Konflikte), etwas Lokalitaet. */
+    /** Access sequence: some blocks in the same set (conflicts), some locality. */
     static List<Integer> folge(Konfig k, Random rng) {
         CacheModel muster = k.cache();
         for (int versuch = 0; versuch < 2000; versuch++) {
             int s0 = rng.nextInt(muster.saetze);
-            List<Integer> bloecke = new ArrayList<>(); // Blocknummern
+            List<Integer> bloecke = new ArrayList<>(); // block numbers
             int imSatz = muster.wege + 1 + (muster.saetze == 1 ? rng.nextInt(2) : rng.nextInt(2));
-            // TreeSet: aufsteigend wie bisher; HashSet war nur zufaellig sortiert (kleine Integer, eine
-            // Implementierungseigenschaft des JDK) - der Browser muss nicht dieselbe Reihenfolge liefern.
+            // TreeSet: sorted order; HashSet order is a JDK detail that the browser does not share
             Set<Integer> tags = new TreeSet<>();
             while (tags.size() < imSatz) {
                 tags.add(rng.nextInt(Math.max(8, imSatz + 4)));
@@ -208,7 +205,11 @@ public final class CacheSimulation implements Exercise {
         return hits >= 2 && f.size() - hits >= 4 && verdraengt >= 1 && (voll ? kapazitaet >= 1 : konflikt >= 1);
     }
 
-    /** Zweite LRU-Simulation, bewusst anders geschrieben: je Satz eine Liste, juengster Block hinten. */
+    /**
+     * Second LRU simulation, deliberately different: one list per set, most recent block last.
+     *
+     * <p>Sources: [Avizienis85]. See QUELLEN.md.
+     */
     static boolean[] lruUnabhaengig(Konfig k, List<Integer> folge) {
         int saetze = k.kapWorte() / k.blockWorte() / k.wege();
         List<LinkedList<Integer>> satz = new ArrayList<>();
@@ -228,15 +229,15 @@ public final class CacheSimulation implements Exercise {
         return hit;
     }
 
-    /** Pfeil von Zugriff von nach Zugriff nach (Indizes ab 0). */
+    /** Arrow from access von to access nach (0-based). */
     record Pfeil(int von, int nach, boolean gestrichelt, String farbe) {
     }
 
     private static final String[] FARBEN = {"red", "orange", "violet", "brown", "teal", "magenta", "olive", "cyan!60!black"};
 
     /**
-     * Hit: Pfeil vom letzten Zugriff auf denselben Block. Miss auf einen schon einmal geladenen
-     * Block: durchgezogen vom verdraengenden Zugriff, gestrichelt vom letzten Zugriff auf den Block.
+     * Hit: arrow from the last access to the same block. Miss on a block loaded before: solid from the
+     * evicting access, dashed from the last access to the block.
      */
     static List<Pfeil> abhaengigkeiten(CacheModel c, List<Integer> folge, List<CacheModel.MissArt> arten) {
         Map<Integer, Integer> zuletzt = new HashMap<>();
@@ -282,7 +283,7 @@ public final class CacheSimulation implements Exercise {
                 + "\\renewcommand{\\arraystretch}{1}\n";
     }
 
-    /** Pfeile rechts neben der Tabelle; Spuren so verteilt, dass sich Pfeile nicht ueberdecken. */
+    /** Arrows to the right of the table, in lanes so that they do not overlap. */
     private static String pfeilBild(List<Pfeil> pfeile, String praefix) {
         if (pfeile.isEmpty()) {
             return "";
@@ -315,7 +316,7 @@ public final class CacheSimulation implements Exercise {
         return sb.append("\\end{tikzpicture}%\n").toString();
     }
 
-    /** Ablaufdiagramm zur Einteilung eines Zugriffs (Hinweis in der Musterloesung). */
+    /** Flow chart for classifying an access (hint in the model solution). */
     static final String ABLAUF = String.join("\n",
             "\\begin{center}",
             "\\begin{tikzpicture}[node distance=0.55cm and 1.1cm, font=\\small,",

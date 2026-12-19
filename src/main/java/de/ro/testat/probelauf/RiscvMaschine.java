@@ -13,19 +13,17 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Fuehrt ein eingelesenes RISC-V-Programm aus. Startwerte wie in RARS: alle Register 0,
- * sp = 0x7FFFEFFC, gp = 0x10008000, ra = 0 (ret am Ende beendet das Programm).
- * Ende: letzte Zeile erreicht, ret/Sprung nach Adresse 0, ecall 10/93 oder Schrittlimit.
+ * Runs a parsed RISC-V program. Initial values as in RARS (sp = 0x7FFFEFFC, gp = 0x10008000, rest 0).
+ * Ends at the last line, ret/jump to 0, ecall 10/93 or the step limit.
+ *
+ * <p>Sources: [RV-Unpriv], [RARS], [RARS-Ecalls], [MARS06]. See QUELLEN.md.
  */
 public final class RiscvMaschine {
 
     public static final int SP_START = 0x7FFF_EFFC;
     public static final int GP_START = 0x1000_8000;
 
-    /**
-     * Ergebnis eines Laufs. aufrufe und konventionsfehler zaehlen nur mit Pruefung der
-     * Aufrufkonvention ({@link #runMitKonvention}), sonst 0.
-     */
+    /** Result of a run. aufrufe and konventionsfehler are only counted with {@link #runMitKonvention}. */
     public record Ergebnis(int[] start, int[] ende, Map<Integer, Integer> geschrieben, String ausgabe,
                            int schritte, String endeGrund, boolean abgebrochen, List<Meldung> meldungen,
                            List<String> trace, int aufrufe, int konventionsfehler) {
@@ -54,16 +52,8 @@ public final class RiscvMaschine {
     }
 
     /**
-     * Wie {@link #run(Programm, int, int)}, prueft dabei die Aufrufkonvention (Probelauf --streng)
-     * und meldet jeden Verstoss als FEHLER mit Zeile:
-     * <ul>
-     * <li>sp und s0-s11 sind nach dem Ruecksprung anders als beim Aufruf,</li>
-     * <li>der Ruecksprung fuehrt nicht hinter den Aufruf (ra nicht gesichert),</li>
-     * <li>der Aufrufer liest nach einem Aufruf t0-t6 oder a1-a7, ohne sie neu zu setzen,</li>
-     * <li>die aufgerufene Funktion liest t0-t6 des Aufrufers.</li>
-     * </ul>
-     * Register werden dabei nicht veraendert (anders als {@link #runStreng}): Die Werte am Ende
-     * sind dieselben wie ohne Pruefung.
+     * Like {@link #run(Programm, int, int)} and checks the calling convention (--streng); violations are
+     * reported with line. Registers are not changed (unlike {@link #runStreng}).
      */
     public static Ergebnis runMitKonvention(Programm p, int maxSchritte, int traceMax) {
         RiscvMaschine m = new RiscvMaschine(p, traceMax);
@@ -71,17 +61,14 @@ public final class RiscvMaschine {
         return m.lauf(maxSchritte);
     }
 
-    /** Mit vorgegebenen Startwerten einzelner Register (Registernummer -> Wert). */
+    /** With initial values for single registers (register number -&gt; value). */
     public static Ergebnis run(Programm p, int maxSchritte, Map<Integer, Integer> startwerte) {
         RiscvMaschine m = new RiscvMaschine(p, 0);
         startwerte.forEach((r, v) -> m.x[r] = v);
         return m.lauf(maxSchritte);
     }
 
-    /**
-     * Haelt an, bevor der Befehl mit Index befehl zum mal-ten Mal ausgefuehrt wird (Haltepunkt).
-     * endeGrund ist dann "Haltepunkt"; ende() und geschrieben() zeigen den Zustand in diesem Moment.
-     */
+    /** Stops before instruction befehl is executed for the mal-th time (breakpoint). */
     public static Ergebnis runBis(Programm p, int maxSchritte, Map<Integer, Integer> startwerte, int befehl, int mal) {
         RiscvMaschine m = new RiscvMaschine(p, 0);
         startwerte.forEach((r, v) -> m.x[r] = v);
@@ -95,24 +82,19 @@ public final class RiscvMaschine {
     private java.util.Random streng;
 
     /**
-     * Strenger Modus fuer die Pruefung der Aufrufkonvention: Bei jedem Ruecksprung
-     * (jalr zero, 0(ra)) werden alle Register, die eine Funktion nicht erhalten muss
-     * (t0-t6, a1-a7), mit Zufallswerten ueberschrieben. Ein Aufrufer, der sich nach einem
-     * Aufruf noch auf diese Register verlaesst, liefert dann ein falsches Ergebnis.
+     * Strict mode: on every return (jalr zero, 0(ra)) t0-t6 and a1-a7 are overwritten with random values,
+     * so a caller relying on them gets a wrong result.
      */
     public static Ergebnis runStreng(Programm p, int maxSchritte, Map<Integer, Integer> startwerte, long seed) {
         RiscvMaschine m = new RiscvMaschine(p, 0);
         startwerte.forEach((r, v) -> m.x[r] = v);
-        m.streng = new de.ro.testat.testat.JdkRandom(seed); // nicht java.util.Random: im Browser andere Folge
+        m.streng = new de.ro.testat.testat.JdkRandom(seed); // not java.util.Random: different sequence in the browser
         return m.lauf(maxSchritte);
     }
 
     private List<int[]> zugriffe;
 
-    /**
-     * Fuehrt das Programm aus und liefert alle Datenspeicherzugriffe in Reihenfolge als
-     * {Adresse, 0 = lesen / 1 = schreiben} (fuer Cache-Aufgaben).
-     */
+    /** Runs the program and returns all data memory accesses as {address, 0 = read / 1 = write} (cache exercises). */
     public static List<int[]> speicherzugriffe(Programm p, int maxSchritte) {
         RiscvMaschine m = new RiscvMaschine(p, 0);
         m.zugriffe = new ArrayList<>();
@@ -123,10 +105,10 @@ public final class RiscvMaschine {
         return m.zugriffe;
     }
 
-    /** t0-t6 und a1-a7: darf eine Funktion veraendern (a0 = Rueckgabewert). */
+    /** t0-t6 and a1-a7: may be changed by a function (a0 = return value). */
     static final int[] FLUECHTIG = {5, 6, 7, 28, 29, 30, 31, 11, 12, 13, 14, 15, 16, 17};
 
-    /** Pruefung der Aufrufkonvention (nur runMitKonvention), sonst null. */
+    /** Calling-convention check (runMitKonvention only), otherwise null. */
     private Aufrufkonvention konvention;
 
     private Ergebnis lauf(int maxSchritte) {
@@ -197,7 +179,7 @@ public final class RiscvMaschine {
         return p.adresse(index);
     }
 
-    /** Fuehrt einen Befehl aus, liefert den naechsten Befehlsindex. */
+    /** Executes one instruction, returns the next instruction index. */
     private int schritt(Befehl i, int pc) {
         if (konvention != null) {
             konvention.vorDemBefehl(i);
@@ -219,6 +201,7 @@ public final class RiscvMaschine {
             case MULH -> set(i.rd(), (int) (((long) a * (long) c) >> 32));
             case MULHU -> set(i.rd(), (int) ((Integer.toUnsignedLong(a) * Integer.toUnsignedLong(c)) >>> 32));
             case MULHSU -> set(i.rd(), (int) (((long) a * Integer.toUnsignedLong(c)) >> 32));
+            // division by zero and overflow as in [RV-M], See QUELLEN.md.
             case DIV -> {
                 if (c == 0) {
                     hinweisNullDivision(i);
@@ -373,7 +356,7 @@ public final class RiscvMaschine {
         meldungen.add(Meldung.hinweis(aktuelleZeile, String.format("Lesen von Adresse 0x%08X, an die nie geschrieben wurde (Wert 0)", adr)));
     }
 
-    /** Zeilen, fuer die der Hinweis auf Division durch 0 schon da ist (in einer Schleife sonst bei jedem Durchlauf). */
+    /** Lines that already have the division-by-zero hint (once per line in loops). */
     private final Set<Integer> nullDivisionGemeldet = new HashSet<>();
 
     private void hinweisNullDivision(Befehl i) {

@@ -4,7 +4,7 @@ import de.ro.testat.rv.Encoder;
 
 import static de.ro.testat.latex.Tex.f;
 
-/** Befehlswort gross in 4er-Gruppen, darunter je eine Klammer mit der Hex-Ziffer. */
+/** Instruction word in groups of 4 bits, each with a brace and its hex digit. */
 public final class NibbleDiagram {
 
     private static final double PITCH = 0.42;

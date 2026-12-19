@@ -4,13 +4,12 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Zufaellige rekursive Funktion int f(int n) nach festen Formen, mit C-Code, Wert und
- * Musterloesung in RISC-V (Aufrufkonvention: n in a0, Ergebnis in a0, ra und s-Register auf
- * dem Stack). Grundlage fuer {@link StackTrace} und die klassischen Formen in {@link RecursionForms}.
+ * Random recursive function int f(int n) of fixed shapes, with C code, value and RISC-V model solution
+ * (n and result in a0, ra and s registers on the stack). Used by {@link StackTrace} and {@link RecursionForms}.
  */
 final class RecursiveFunction {
 
-    /** Form der Rekursion. eineRekursion = ein Aufruf pro Ebene (fuer die Stack-Aufgabe). */
+    /** Shape of the recursion. eineRekursion = one call per level (for the stack exercise). */
     enum Form {
         /** n &lt; c ? b : (n + a) * f(n - 1) */
         PROD(true),
@@ -51,7 +50,7 @@ final class RecursiveFunction {
         return mit(formen.get(rng.nextInt(formen.size())), rng);
     }
 
-    /** Zufaellige Konstanten und Name fuer eine feste Form. */
+    /** Random constants and name for a fixed shape. */
     static RecursiveFunction mit(Form f, Random rng) {
         String name = NAMEN.get(rng.nextInt(NAMEN.size()));
         return switch (f) {
@@ -63,7 +62,7 @@ final class RecursiveFunction {
         };
     }
 
-    /** Wert in 32-Bit-Arithmetik wie in C. */
+    /** Value in 32-bit arithmetic as in C. */
     int wert(int n) {
         return switch (form) {
             case PROD -> n < c ? b : (n + a) * wert(n - 1);
@@ -74,7 +73,7 @@ final class RecursiveFunction {
         };
     }
 
-    /** Basisfall erreicht? */
+    /** Base case reached? */
     boolean basis(int n) {
         return switch (form) {
             case PROD -> n < c;
@@ -107,8 +106,8 @@ final class RecursiveFunction {
     }
 
     /**
-     * Musterloesung mit Hauptprogramm, das f(k) aufruft. markiereBasis: Befehl des Basisfalls
-     * mit (*) markieren (Haltepunkt fuer die Stack-Aufgabe).
+     * Model solution with a main program calling f(k). markiereBasis: mark the base-case instruction with (*)
+     * (breakpoint for the stack exercise).
      */
     AsmText asm(int k, boolean markiereBasis) {
         AsmText t = new AsmText();
@@ -121,7 +120,7 @@ final class RecursiveFunction {
         return t.anhaengen(funktion(markiereBasis));
     }
 
-    /** Nur die Funktion selbst (ohne Hauptprogramm). */
+    /** The function only (without main program). */
     AsmText funktion(boolean markiereBasis) {
         boolean zwei = !form.eineRekursion;
         AsmText t = new AsmText();
@@ -183,7 +182,7 @@ final class RecursiveFunction {
         return t;
     }
 
-    /** Groesse eines Stackrahmens in Byte. */
+    /** Size of a stack frame in bytes. */
     int rahmen() {
         return ConventionCheck.rahmen(form.eineRekursion ? 1 : 2);
     }

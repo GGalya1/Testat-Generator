@@ -12,12 +12,9 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * "Virtueller Speicher" (Harris &amp; Harris, Kap. 8.4): Bitbreiten von Seitenoffset, VPN und PPN,
- * Groesse der Seitentabelle und Uebersetzung virtueller Adressen mit TLB und Seitentabelle
- * (Treffer im TLB, Treffer in der Seitentabelle, Seitenfehler).
+ * "Virtueller Speicher" (H&amp;H, ch. 8.4): bit widths, page table size and address translation with TLB.
  *
- * <p>Kontrolle: Uebersetzung per Bitoperationen == per Division/Rest, physische Adresse passt
- * in die physische Adressbreite, TLB-Eintraege stimmen mit der Seitentabelle ueberein.
+ * <p>Sources: [HH21, sec. 8.4], [PH20, ch. 5]. See QUELLEN.md.
  */
 public final class VirtualMemory implements Exercise {
 
@@ -43,7 +40,7 @@ public final class VirtualMemory implements Exercise {
         int ppnBits = paBits - off;
         long seite = 1L << off;
 
-        // Seitentabellen-Ausschnitt: 6 Eintraege, 4 gueltig
+        // page table excerpt: 6 entries, 4 valid
         Map<Integer, Eintrag> tabelle = new LinkedHashMap<>();
         while (tabelle.size() < 6) {
             int vpn = rng.nextInt(1 << vpnBits);
@@ -55,7 +52,7 @@ public final class VirtualMemory implements Exercise {
         List<Eintrag> gueltig = tabelle.values().stream().filter(Eintrag::gueltig).toList();
         List<Eintrag> ungueltig = tabelle.values().stream().filter(e -> !e.gueltig()).toList();
         List<Eintrag> tlb = List.of(gueltig.get(0), gueltig.get(1));
-        // Uebersetzungen: 1 TLB-Treffer, 2 nur Seitentabelle, 1 Seitenfehler
+        // translations: 1 TLB hit, 2 page table only, 1 page fault
         List<Eintrag> ziele = new ArrayList<>(List.of(gueltig.get(rng.nextInt(2)), gueltig.get(2), gueltig.get(3),
                 ungueltig.get(rng.nextInt(2))));
         JdkRandom.mischen(ziele, rng);

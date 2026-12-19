@@ -1,13 +1,13 @@
 package de.ro.testat.rv;
 
 /**
- * Ein Feld im 32-Bit-Befehlswort.
+ * A field in the 32-bit instruction word.
  *
- * @param name  opcode, funct3, funct7, rd, rs1, rs2, shamt oder imm
- * @param hi    hoechstes Bit im Befehlswort
- * @param lo    niedrigstes Bit im Befehlswort
- * @param immHi bei imm-Feldern: hoechstes Immediate-Bit, das hier liegt (sonst -1)
- * @param immLo bei imm-Feldern: niedrigstes Immediate-Bit, das hier liegt (sonst -1)
+ * @param name  opcode, funct3, funct7, rd, rs1, rs2, shamt or imm
+ * @param hi    highest bit in the instruction word
+ * @param lo    lowest bit in the instruction word
+ * @param immHi for imm fields: highest immediate bit stored here (otherwise -1)
+ * @param immLo for imm fields: lowest immediate bit stored here (otherwise -1)
  */
 public record FieldSpec(String name, int hi, int lo, int immHi, int immLo) {
 
@@ -27,7 +27,7 @@ public record FieldSpec(String name, int hi, int lo, int immHi, int immLo) {
         return hi - lo + 1;
     }
 
-    /** Beschriftung, z. B. "rs1" oder "imm[10:5]". */
+    /** Label, e.g. "rs1" or "imm[10:5]". */
     public String label() {
         if (!isImm()) {
             return name;

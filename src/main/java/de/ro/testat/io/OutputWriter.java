@@ -11,10 +11,10 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Schreibt das Zip fuer ShareLaTeX und die Zuordnungsdatei. */
+/** Writes the ShareLaTeX zip and the assignment file. */
 public final class OutputWriter {
 
-    /** Eine Zeile der Zuordnungsdatei. */
+    /** One line of the assignment file. */
     public record MappingRow(String matrikel, String thema, String optionen, long seed, boolean mitSchluessel,
                              String aufgabe, String frage, String antwort) {
     }
@@ -32,7 +32,7 @@ public final class OutputWriter {
         }
     }
 
-    /** CSV mit Semikolon (oeffnet sich in deutschem Excel/LibreOffice direkt in Spalten). */
+    /** CSV with semicolon (opens in columns in German Excel/LibreOffice). */
     public static void writeMapping(Path csv, List<MappingRow> rows) throws IOException {
         try (Writer w = Files.newBufferedWriter(csv, StandardCharsets.UTF_8)) {
             w.write("matrikelnummer;thema;optionen;seed;schluessel;aufgabe;frage;antwort\n");
@@ -46,9 +46,9 @@ public final class OutputWriter {
     }
 
     /**
-     * Ein CSV-Feld: Zeilenumbrueche werden zu Leerzeichen (eine Zeile pro Aufgabe); enthaelt das
-     * Feld ; oder ", steht es in Anfuehrungszeichen und " wird verdoppelt (RFC 4180). Frueher wurde
-     * ; durch , ersetzt - das hat C-Code wie for (i = 0; i < n; i++) verfaelscht.
+     * One CSV field: line breaks become spaces; fields with ; or " are quoted and " is doubled.
+     *
+     * <p>Sources: [RFC4180]. See QUELLEN.md.
      */
     static String feld(String s) {
         String t = s.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ');

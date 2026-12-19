@@ -14,10 +14,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Das kleine jar fuer Studierende (testat-generator-probelauf.jar) enthaelt nur, was pom.xml bei
- * "probelauf-jar" unter includes nennt. Braucht der Probelauf eine Klasse aus einem anderen Paket, die dort
- * fehlt, laeuft im jar nichts mehr (so geschehen mit JdkRandom: NoClassDefFoundError bei jedem
- * Assemblerprogramm) - die anderen Tests merken das nicht, sie haben alle Klassen im Klassenpfad.
+ * The student jar contains only what pom.xml lists under "probelauf-jar" includes. A missing class from
+ * another package breaks the jar, which the other tests cannot notice (they have the full classpath).
  */
 class ProbelaufJarTest {
 
@@ -50,7 +48,7 @@ class ProbelaufJarTest {
         assertTrue(fehlend.isEmpty(), "Im Probelauf-jar fehlen (pom.xml, includes von probelauf-jar): " + fehlend);
     }
 
-    /** Ant-Muster wie im maven-jar-plugin: ** = beliebige Pfade, * = beliebige Zeichen ohne '/'. */
+    /** Ant patterns as in maven-jar-plugin: ** = any path, * = any characters except '/'. */
     private static boolean passt(String muster, String pfad) {
         StringBuilder regex = new StringBuilder();
         for (int i = 0; i < muster.length(); i++) {

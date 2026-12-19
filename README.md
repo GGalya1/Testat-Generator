@@ -62,3 +62,6 @@ The site itself is in German.
 
 How the exercises are generated, how tutors create the real Testate and how to contribute:
 **[ENTWICKLUNG.md](ENTWICKLUNG.md)** (in German).
+
+Which algorithms, textbooks and specifications the generator is based on, with links for further
+reading: **[QUELLEN.md](QUELLEN.md)** (in German; the `Sources:` lines in the code use the same keys).

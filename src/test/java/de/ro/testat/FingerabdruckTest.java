@@ -13,9 +13,9 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Gleicher Seed = gleiches Blatt: vergleicht die Ausgabe aller Vorlagen, Aufgabentypen, Probelauf-Beispiele
- * und des Katalogs mit src/test/resources/fingerabdruck.txt. Bei einer absichtlichen Aenderung die Datei
- * mit "Fingerabdruck --schreiben" neu erzeugen (siehe {@link Fingerabdruck}).
+ * Same seed = same sheet (golden master). Regenerate with "Fingerabdruck --schreiben".
+ *
+ * <p>Sources: [Feathers04, ch. 13], [FIPS180-4]. See QUELLEN.md.
  */
 class FingerabdruckTest {
 

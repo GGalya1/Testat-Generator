@@ -7,10 +7,9 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * "Multiplikation und Division durch Shift" (wie Uebung 3.6): n * c mit zwei gesetzten Bits
- * (Shift + add), n * c als Differenz zweier Zweierpotenzen (Shift + sub) und n / 2^k mit
- * Vorzeichen (Rundung Richtung 0 wie in C). Jede Musterloesung wird fuer viele n im Simulator
- * mit Java-Arithmetik verglichen.
+ * "Multiplikation und Division durch Shift": n * c with shift + add/sub, signed n / 2^k rounding towards 0.
+ *
+ * <p>Sources: [Warren13, sec. 8-4, 10-1], [Bernstein86], [ISO-C, sec. 6.5.5]. See QUELLEN.md.
  */
 public final class ShiftArithmetic implements Exercise {
 
@@ -73,7 +72,7 @@ public final class ShiftArithmetic implements Exercise {
         return new Part("Multiplikation und Division durch Shift", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** n * c mit Shifts: zwei gesetzte Bits -> add, sonst 2^p - 2^q -> sub. */
+    /** n * c with shifts: two set bits -&gt; add, otherwise 2^p - 2^q -&gt; sub. */
     static AsmText mal(int c) {
         int p = 31 - Integer.numberOfLeadingZeros(c);
         AsmText t = new AsmText();
@@ -100,14 +99,14 @@ public final class ShiftArithmetic implements Exercise {
         return t;
     }
 
-    /** "8 + 2" bzw. "16 - 1". */
+    /** "8 + 2" or "16 - 1". */
     static String zerlegung(int c, boolean plus) {
         int p = 31 - Integer.numberOfLeadingZeros(c);
         int q = Integer.numberOfTrailingZeros(c);
         return plus ? (1 << p) + " + " + (1 << q) : (1 << (p + 1)) + " - " + (1 << q);
     }
 
-    /** n / 2^k mit Rundung Richtung 0. */
+    /** n / 2^k rounding towards 0. */
     static AsmText durch(int k) {
         AsmText t = new AsmText();
         t.b("srai t0, a0, 31", "0 oder -1 (Vorzeichen)");

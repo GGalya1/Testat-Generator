@@ -19,7 +19,7 @@ import de.ro.testat.exercise.control.Ast.While;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Programm als C-Code (fuer lstlisting). */
+/** Program as C code (for lstlisting). */
 public final class CRenderer {
 
     private static final String IND = "    ";
@@ -40,7 +40,7 @@ public final class CRenderer {
         return String.join("\n", out);
     }
 
-    /** Einzeilige Fassung fuer die Zuordnungsdatei. */
+    /** Single-line version for the assignment file. */
     public static String oneLine(Program p) {
         return program(p).replaceAll("\\s+", " ").trim();
     }

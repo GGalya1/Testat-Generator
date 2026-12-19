@@ -10,7 +10,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Ein Testatblatt: eine geordnete Kette von Aufgaben.
+ * A test sheet: an ordered chain of exercises. Each exercise gets its own random generator derived from
+ * seed and position, so changing exercise 3 keeps exercises 1 and 2.
  *
  * <pre>
  *   Testat t = Testat.builder("kodierung", "Befehlskodierung")
@@ -18,10 +19,6 @@ import java.util.stream.Collectors;
  *           .add(new MachineCodeToAsm())
  *           .build();
  * </pre>
- *
- * Jede Aufgabe bekommt einen eigenen, aus Seed und Position abgeleiteten
- * Zufallsgenerator. Aendert man Aufgabe 3, bleiben Aufgabe 1 und 2 fuer
- * dieselbe Matrikelnummer unveraendert.
  */
 public final class Testat {
 
@@ -36,8 +33,8 @@ public final class Testat {
     }
 
     /**
-     * @param id    Kurzname ohne Leerzeichen (geht in Seed und Dateinamen ein)
-     * @param title Ueberschrift auf dem Blatt
+     * @param id    short name without spaces (part of the seed and file names)
+     * @param title heading on the sheet
      */
     public static Builder builder(String id, String title) {
         return new Builder(id, title);
@@ -55,14 +52,14 @@ public final class Testat {
         return exercises;
     }
 
-    /** z. B. "asm2bin(B,J) bin2asm(zufall)" - fuer die Zuordnungsdatei. */
+    /** e.g. "asm2bin(B,J) bin2asm(zufall)" - for the assignment file. */
     public String describe() {
         return exercises.stream().map(Exercise::describe).collect(Collectors.joining(" "));
     }
 
-    /** Alle Praeambel-Zeilen der Aufgaben, ohne Doppelte, in Reihenfolge des ersten Auftretens. */
+    /** All preamble lines of the exercises, without duplicates, in order of first appearance. */
     public List<String> preamble() {
-        // LinkedHashSet statt stream().distinct(): distinct() entfernt in TeaVM (Browser) keine Doppelten
+        // LinkedHashSet instead of stream().distinct(): distinct() does not remove duplicates in TeaVM
         Set<String> zeilen = new LinkedHashSet<>();
         for (Exercise e : exercises) {
             zeilen.addAll(e.preamble());
@@ -70,7 +67,7 @@ public final class Testat {
         return List.copyOf(zeilen);
     }
 
-    /** Erzeugt alle Aufgaben fuer einen Seed. */
+    /** Generates all exercises for one seed. */
     public List<Exercise.Part> generate(long seed) {
         List<Exercise.Part> parts = new ArrayList<>();
         for (int i = 0; i < exercises.size(); i++) {
@@ -79,7 +76,11 @@ public final class Testat {
         return List.copyOf(parts);
     }
 
-    /** SplitMix64-Mischung: unabhaengige Seeds je Position. */
+    /**
+     * SplitMix64: independent seed per position; equals the (index+1)-th SplitMix64 output.
+     *
+     * <p>Sources: [Vigna], [SLF14]. See QUELLEN.md.
+     */
     static long subSeed(long seed, int index) {
         long z = seed + (index + 1) * 0x9E3779B97F4A7C15L;
         z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;

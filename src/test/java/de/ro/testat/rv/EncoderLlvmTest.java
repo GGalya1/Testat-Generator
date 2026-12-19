@@ -14,8 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Vergleicht die eigene Kodierung mit dem LLVM-Assembler.
- * Wird uebersprungen, wenn llvm-mc nicht installiert ist.
+ * Compares our encoding with llvm-mc (skipped if llvm-mc is missing).
+ *
+ * <p>Sources: [McKeeman98], [LLVM-MC]. See QUELLEN.md.
  */
 class EncoderLlvmTest {
 

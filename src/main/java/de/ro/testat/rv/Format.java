@@ -2,7 +2,11 @@ package de.ro.testat.rv;
 
 import java.util.List;
 
-/** Befehlsformate von RV32I mit Feldlayout. */
+/**
+ * RV32I instruction formats with field layout.
+ *
+ * <p>Sources: [RV-Unpriv, ch. RV32I], [HH21, ch. 6]. See QUELLEN.md.
+ */
 public enum Format {
     R("R-Typ", "R-Typ (Register-Register-Arithmetik)", Layouts.R, null),
     I("I-Typ", "I-Typ (Arithmetik mit Immediate)", Layouts.I, new ImmRow(11, 0)),
@@ -14,7 +18,7 @@ public enum Format {
     U("U-Typ", "U-Typ", Layouts.U, new ImmRow(31, 12)),
     J("J-Typ", "J-Typ (jal)", Layouts.J, new ImmRow(20, 0));
 
-    /** Welche Immediate-Bits im Schema als Zwischenzeile gezeigt werden. */
+    /** Immediate bits shown as the middle row in the diagram. */
     public record ImmRow(int hi, int lo) {
         public int length() {
             return hi - lo + 1;
@@ -41,17 +45,17 @@ public enum Format {
         return longName;
     }
 
-    /** Felder vom hoechsten zum niedrigsten Bit. */
+    /** Fields from highest to lowest bit. */
     public List<FieldSpec> layout() {
         return layout;
     }
 
-    /** null, wenn das Format kein Immediate hat (R, Shift). */
+    /** null if the format has no immediate (R, shift). */
     public ImmRow immRow() {
         return immRow;
     }
 
-    /** B- und J-Typ: Sprung relativ zum PC. */
+    /** B and J type: PC-relative jump. */
     public boolean isPcRelative() {
         return this == B || this == J;
     }

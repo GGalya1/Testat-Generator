@@ -29,13 +29,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * Verzeichnis aller Aufgabentypen, damit sie auch ohne Programmieren per
- * Kommandozeile kombiniert werden koennen. Neuen Typ hier mit einer Zeile eintragen.
- */
+/** Registry of all exercise types (for --aufgaben). Add new types here with one line. */
 public final class Exercises {
 
-    /** id -> Fabrik, die den Parameter-Text (nach dem Doppelpunkt, evtl. leer) bekommt. */
+    /** id -&gt; factory that gets the parameter text (after the colon, may be empty). */
     private static final Map<String, Function<String, Exercise>> REGISTRY = new LinkedHashMap<>();
     private static final Map<String, String> HELP = new LinkedHashMap<>();
 
@@ -78,12 +75,12 @@ public final class Exercises {
         HELP.put(id, help);
     }
 
-    /** Alle Aufgabentypen in fester Reihenfolge (nur lesen). */
+    /** All exercise types in fixed order (read-only). */
     public static Set<String> ids() {
         return Collections.unmodifiableSet(REGISTRY.keySet());
     }
 
-    /** id -> Hilfetext (nur lesen). */
+    /** id -&gt; help text (read-only). */
     public static Map<String, String> help() {
         return Collections.unmodifiableMap(HELP);
     }
@@ -96,10 +93,7 @@ public final class Exercises {
         return f.apply(args == null ? "" : args);
     }
 
-    /**
-     * Kette aus der Kommandozeile, durch Leerzeichen getrennt:
-     * {@code "asm2bin:B,J asm2bin:S bin2asm"}.
-     */
+    /** Chain from the command line, separated by spaces: {@code "asm2bin:B,J asm2bin:S bin2asm"}. */
     public static List<Exercise> parseChain(String spec) {
         List<Exercise> out = new ArrayList<>();
         for (String item : spec.trim().split("\\s+")) {

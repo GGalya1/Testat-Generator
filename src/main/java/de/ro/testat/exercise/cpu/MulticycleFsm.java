@@ -13,16 +13,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * "Erweiterung des Steuerwerks fuer den Mehrtakt-Prozessor".
+ * "Erweiterung des Steuerwerks fuer den Mehrtakt-Prozessor": add a random instruction to the given FSM
+ * (states S0-S10 and signals as in Harris &amp; Harris).
  *
- * Gegeben ist das Steuerwerk (FSM) mit lw und evtl. einer weiteren Befehlsklasse;
- * gesucht sind Befehlstyp/Opcode, die neuen Zustaende und Uebergaenge und die
- * Steuersignale fuer einen zufaelligen Befehl. Zustaende und Signale wie im
- * Mehrtakt-Prozessor aus Harris &amp; Harris, RISC-V Edition (S0-S10).
+ * <p>Sources: [HH21, ch. 7]. See QUELLEN.md.
  */
 public final class MulticycleFsm implements Exercise {
 
-    /** Zustand mit Steuersignalen und Position im Diagramm (cm). */
+    /** State with control signals and position in the diagram (cm). */
     enum State {
         S0("Fetch", 0, 0, "AdrSrc = 0", "IRWrite", "ALUSrcA = 00", "ALUSrcB = 10", "ALUOp = 00", "ResultSrc = 10", "PCUpdate"),
         S1("Decode", 4, 0, "ALUSrcA = 01", "ALUSrcB = 01", "ALUOp = 00"),
@@ -49,7 +47,7 @@ public final class MulticycleFsm implements Exercise {
         }
     }
 
-    /** Befehlsklasse: Opcode und Zustandsfolge ab Fetch. */
+    /** Instruction class: opcode and state sequence from Fetch. */
     enum Kind {
         LW("lw", "0000011", State.S0, State.S1, State.S2, State.S3, State.S4),
         SW("sw", "0100011", State.S0, State.S1, State.S2, State.S5),
@@ -69,7 +67,7 @@ public final class MulticycleFsm implements Exercise {
         }
     }
 
-    /** Befehl, der erweitert werden soll, mit Beispiel fuer die Aufgabe. */
+    /** Instruction to add, with an example for the exercise. */
     record Target(String mnemonic, String example, Kind kind) {
     }
 
@@ -86,7 +84,7 @@ public final class MulticycleFsm implements Exercise {
             new Target("beq", "beq rs1, rs2, label", Kind.BEQ),
             new Target("jal", "jal rd, label", Kind.JAL));
 
-    /** Bedeutung der Steuersignale fuer die Loesung. */
+    /** Meaning of the control signals for the solution. */
     static final Map<String, String> MEANING = Map.ofEntries(
             Map.entry("AdrSrc = 0", "Speicheradresse = PC (Befehl holen)"),
             Map.entry("AdrSrc = 1", "Speicheradresse = Result (Datenadresse aus ALUOut)"),
@@ -115,9 +113,7 @@ public final class MulticycleFsm implements Exercise {
         this("zufall");
     }
 
-    /**
-     * @param auswahl "zufall", Befehle ("sw,beq,mul") oder Klassen ("R", "I", "sw", "beq", "jal")
-     */
+    /** @param auswahl "zufall", instructions ("sw,beq,mul") or classes ("R", "I", "sw", "beq", "jal") */
     public MulticycleFsm(String auswahl) {
         this.auswahl = auswahl == null || auswahl.isBlank() ? "zufall" : auswahl.trim();
         this.pool = resolve(this.auswahl);
@@ -164,7 +160,7 @@ public final class MulticycleFsm implements Exercise {
     @Override
     public Part generate(Random rng) {
         Target t = pool.get(rng.nextInt(pool.size()));
-        // Gegeben: lw, in der Haelfte der Faelle eine weitere Klasse (nicht die gesuchte)
+        // given: lw, in half of the cases one more class (not the one asked for)
         List<Kind> given = new ArrayList<>(List.of(Kind.LW));
         if (rng.nextBoolean()) {
             List<Kind> extra = Arrays.stream(Kind.values()).filter(k -> k != Kind.LW && k != t.kind()).toList();
@@ -176,7 +172,7 @@ public final class MulticycleFsm implements Exercise {
         Set<State> givenStates = states(given);
         List<State> neu = t.kind().path.stream().filter(s -> !givenStates.contains(s)).toList();
 
-        // ---------------- Aufgabe
+        // --- exercise
         String bisher = given.stream().map(k -> k == Kind.LW ? "\\texttt{lw}" : kindName(k)).collect(Collectors.joining(" und "));
         StringBuilder a = new StringBuilder();
         a.append("Betrachtet wird der Mehrtakt-Prozessor aus der Vorlesung. Sein Steuerwerk unterst\\\"utzt bisher ")
@@ -192,7 +188,7 @@ public final class MulticycleFsm implements Exercise {
                 + "Wie viele Takte ben\\\"otigt \\texttt{").append(t.mnemonic()).append("}?\n");
         a.append("\\end{enumerate}\n");
 
-        // ---------------- Loesung
+        // --- solution
         StringBuilder l = new StringBuilder();
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item ");
@@ -213,7 +209,6 @@ public final class MulticycleFsm implements Exercise {
         return new Part("Erweiterung des Steuerwerks f\\\"ur den Mehrtakt-Prozessor", a.toString(), l.toString(), frage, antwort);
     }
 
-    // ------------------------------------------------------------------
 
     static Set<State> states(List<Kind> kinds) {
         Set<State> s = new LinkedHashSet<>();
@@ -288,11 +283,9 @@ public final class MulticycleFsm implements Exercise {
         return sb.toString();
     }
 
-    // ------------------------------------------------------------------
-    // TikZ
-    // ------------------------------------------------------------------
+    // --- TikZ ---
 
-    /** Beginn eines Zustandsdiagramms im Stil der Vorlesung (auch fuer {@link NewInstructionFsm}). */
+    /** Start of a state diagram in lecture style (also used by {@link NewInstructionFsm}). */
     static final String TIKZ_OPEN = "\\begin{tikzpicture}[scale=0.8, every node/.style={transform shape},\n"
             + "  state/.style={circle, draw, thick, minimum size=2.5cm, inner sep=1pt, align=center, font=\\scriptsize\\sffamily},\n"
             + "  neu/.style={draw=fsmNeu, fill=fsmNeu!6, very thick},\n"
@@ -300,14 +293,14 @@ public final class MulticycleFsm implements Exercise {
             + "  trNeu/.style={-{Latex[length=2.5mm]}, fsmNeu, very thick},\n"
             + "  lbl/.style={font=\\footnotesize\\sffamily\\bfseries, align=center}]\n";
 
-    /** Zustand als Kreis: Name farbig, darunter die Steuersignale. */
+    /** State as a circle: coloured name, control signals below. */
     static String stateNode(String id, String title, double x, double y, List<String> signals, boolean isNew) {
         return String.format(Locale.ROOT,
                 "\\node[state%s] (%s) at (%.1f,%.1f) {{\\color{%s}\\small\\bfseries %s: %s}\\\\%s};\n",
                 isNew ? ",neu" : "", id, x, y, isNew ? "fsmNeu" : "fsmName", id, title, String.join("\\\\", signals));
     }
 
-    /** Kante mit Bedingung (null = ohne) und Lage der Beschriftung (TikZ-Optionen). */
+    /** Edge with condition (null = none) and label position (TikZ options). */
     record Edge(State from, State to, String label, String place) {
     }
 
@@ -345,11 +338,7 @@ public final class MulticycleFsm implements Exercise {
         return e;
     }
 
-    /**
-     * Zustandsdiagramm im Stil der Vorlesung (Harris &amp; Harris): Kreise, Zustandsname blau,
-     * Rueckkehr zu S0 ueber eine gemeinsame Linie unten. Zustaende/Kanten der Klassen in
-     * highlight werden farbig, sofern sie neu sind.
-     */
+    /** State diagram in lecture style; new states/edges of the classes in highlight are coloured. */
     static String diagram(List<Kind> kinds, Set<Kind> highlight) {
         List<Kind> base = kinds.stream().filter(k -> !highlight.contains(k)).toList();
         Set<State> baseStates = states(base);
@@ -374,7 +363,7 @@ public final class MulticycleFsm implements Exercise {
             }
             sb.append(";\n");
         }
-        // Rueckkehr zu S0: Endzustaende fuehren senkrecht auf die Linie von S4 (unten links)
+        // return to S0: final states go straight down to the line from S4 (bottom left)
         double bottom = State.S4.y;
         double right = all.stream().mapToDouble(st -> st.x).max().orElse(0) + 2.0;
         for (State s : all) {

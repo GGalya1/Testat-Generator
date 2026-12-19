@@ -1,5 +1,4 @@
-// Bedienung der Seite "Code ausprobieren" (Probelauf). Ausgefuehrt wird im Web Worker
-// (generator-kern.js -> WebApi.ausfuehren), wie java -jar testat-generator-probelauf.jar.
+// Page "Code ausprobieren" (Probelauf), run in the web worker (WebApi.ausfuehren).
 import { generatorStarten } from "./verbindung.js";
 import { gemerkt, meldung, merken } from "./seite.js";
 
@@ -49,14 +48,14 @@ function spracheAnpassen() {
   }
 }
 
-// ---------------------------------------------------------------- Merken (nur in diesem Browser)
+// --- remember (this browser only)
 
 function speichern() {
   clearTimeout(merkenTimer);
   merken(SPEICHER, { quelle: code.value, sprache: sprache(), schritte: $("#schritte").checked, streng: $("#streng").checked });
 }
 
-/** Beim Tippen nicht bei jedem Zeichen speichern; beim Ausfuehren und Verlassen sofort. */
+/** Do not save on every keystroke; save immediately when running or leaving. */
 let merkenTimer = 0;
 function spaeterSpeichern() {
   clearTimeout(merkenTimer);
@@ -64,11 +63,11 @@ function spaeterSpeichern() {
 }
 addEventListener("pagehide", speichern);
 
-// ---------------------------------------------------------------- Bericht anzeigen
+// --- show report
 
 /**
- * Bericht als Text, Meldungen farbig: Eine Zeile mit "FEHLER"/"Hinweis" und die eingerueckten
- * Zeilen darunter (Quelltextzeile, Pfeil) gehoeren zusammen.
+ * Report as text with coloured messages: a "FEHLER"/"Hinweis" line and the indented lines below belong
+ * together.
  */
 function berichtZeigen(text) {
   const pre = $("#bericht-text");
@@ -80,7 +79,7 @@ function berichtZeigen(text) {
     else if (!zeile.startsWith("    ")) art = null;
     const span = document.createElement("span");
     span.textContent = zeile + "\n";
-    // nur die Meldung selbst darf umbrechen; Quelltext, Pfeil und Tabellen bleiben spaltengenau
+    // only the message itself may wrap; source, arrow and tables stay aligned
     if (art) span.className = kopf ? `${art} z-meldung` : art;
     else if (/^\S.*:$/.test(zeile)) span.className = "z-abschnitt";
     pre.append(span);
@@ -114,12 +113,12 @@ async function ausfuehrenKlick(e) {
   if (bericht.getBoundingClientRect().top > innerHeight * 0.6) bericht.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-// ---------------------------------------------------------------- Eingabefeld
+// --- input field
 
 let escGedrueckt = false;
 
 function einfuegen(text) {
-  // execCommand haelt Rueckgaengig (Strg+Z) intakt; sonst setRangeText
+  // execCommand keeps undo (Ctrl+Z) working; otherwise setRangeText
   if (!document.execCommand || !document.execCommand("insertText", false, text)) {
     code.setRangeText(text, code.selectionStart, code.selectionEnd, "end");
   }
@@ -158,7 +157,7 @@ for (const b of document.querySelectorAll("[data-beispiel]")) {
   });
 }
 
-// ---------------------------------------------------------------- Start
+// --- start
 
 const alt = gemerkt(SPEICHER);
 if (typeof alt.quelle === "string") code.value = alt.quelle;

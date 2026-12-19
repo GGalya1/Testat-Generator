@@ -19,7 +19,7 @@ class ControlTest {
 
     private static final int SEEDS = 1500;
 
-    /** Kern der Selbstkontrolle: Assembler (simuliert) == C-Programm (interpretiert), fuer alle Formen. */
+    /** Core self-check: assembly (simulated) == C program (interpreted), for all shapes. */
     @Test
     void assemblerMatchesInterpreterForAllShapes() {
         List<String> pool = List.of("t0", "a1", "a3");

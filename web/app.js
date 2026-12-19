@@ -1,9 +1,9 @@
-// Bedienung der Seite "Uebungsblaetter". Die eigentliche Arbeit macht generator-kern.js (im Web Worker).
+// Page "Uebungsblaetter". The work is done by generator-kern.js (in a web worker).
 import { generatorStarten } from "./verbindung.js";
 import { gemerkt, meldung, merken } from "./seite.js";
 
-// Die vier Testate (Karten bei "Ganzes Testat" und Gruppen bei "Eigene Auswahl") kommen aus dem Katalog:
-// Testate.java im Generator, je { nr, titel, vorlage, aufgaben, typen }. Unbekannte Typen landen unter "Weitere".
+// The four Testate (cards and groups) come from the catalogue (Testate.java), each
+// { nr, titel, vorlage, aufgaben, typen }. Unknown types go to "Weitere".
 let testate = [];
 
 const MAX_AUFGABEN = 12;
@@ -14,9 +14,9 @@ const $ = (s) => document.querySelector(s);
 
 const generator = generatorStarten();
 
-// ---------------------------------------------------------------- Anzeige
+// --- display
 
-/** Kopie eines <template> direkt im Dokument (nicht im inerten Template-Dokument). */
+/** Copy of a <template> in the document (not in the inert template document). */
 function vonVorlage(sel) {
   return document.importNode($(sel).content, true).firstElementChild;
 }
@@ -25,7 +25,7 @@ function pfeile(text) {
   return text.replace(/->/g, "→");
 }
 
-/** Aufgabentypen nach Testat gruppiert (fuer die Auswahlliste bei "Eigene Auswahl"). */
+/** Exercise types grouped by Testat (for "Eigene Auswahl"). */
 function gruppiert(ids) {
   const gruppen = testate.map((t) => ({ name: `Testat ${t.nr}: ${t.titel}`, ids: t.typen.filter((id) => ids.includes(id)) }));
   const bekannt = new Set(testate.flatMap((t) => t.typen));
@@ -34,7 +34,7 @@ function gruppiert(ids) {
   return gruppen.filter((g) => g.ids.length);
 }
 
-/** Eine Karte je Testat, sofern der Generator die Vorlage kennt. */
+/** One card per Testat, if the generator knows the template. */
 function testateZeigen(katalog, gewaehlt) {
   const ziel = $("#vorlagen");
   ziel.replaceChildren();
@@ -84,7 +84,7 @@ function aufgabeHinzufuegen(typ = null, param = "") {
   const zeile = vonVorlage("#aufgabe-zeile");
   const select = typAuswahl();
   zeile.querySelector(".a-typ").append(select);
-  liste.append(zeile); // erst einfuegen, dann Werte setzen
+  liste.append(zeile); // insert first, then set values
   const input = zeile.querySelector(".a-param input");
   const hilfe = zeile.querySelector(".a-hilfe");
   select.value = typ && typen.some((t) => t.id === typ) ? typ : typen[0].id;
@@ -125,7 +125,7 @@ function modusZeigen() {
   $("#bereich-eigen").hidden = !eigen;
 }
 
-/** "zufall" oder "eigen" (Seed eingeben: genau ein Blatt mit diesem Seed). */
+/** "zufall" or "eigen" (seed given: exactly one sheet with this seed). */
 function seedModus() {
   return document.querySelector('input[name="seedmodus"]:checked').value;
 }
@@ -136,20 +136,20 @@ function seedModusZeigen() {
   $(".anzahl").hidden = eigen;
 }
 
-/** Eingegebener Seed als Hex (wie unter "Fertig" angezeigt), 0x und Leerzeichen erlaubt; sonst null. */
+/** Entered seed as hex (0x and spaces allowed); otherwise null. */
 function seedLesen() {
   const s = $("#seed").value.replace(/\s+/g, "").replace(/^0x/i, "").toLowerCase();
   return /^[0-9a-f]{1,16}$/.test(s) ? s : null;
 }
 
-/** Wie man das Blatt weitergibt: Testat-Nummer bzw. "eigene Auswahl", dazu der Seed. */
+/** How to share the sheet: Testat number or "eigene Auswahl", plus the seed. */
 function teilenText(auftrag) {
   if (auftrag.modus === "eigen") return "dieselbe eigene Auswahl";
   const t = testate.find((x) => x.vorlage === auftrag.vorlage);
   return t ? `Testat ${t.nr}` : "dieselbe Vorlage";
 }
 
-// ---------------------------------------------------------------- Erzeugen
+// --- generate
 
 function auftragLesen() {
   const anzahl = Math.min(MAX_BLAETTER, Math.max(1, parseInt($("#anzahl").value, 10) || 1));
@@ -182,8 +182,8 @@ async function erzeugenKlick(e) {
     }
     seeds = [seed];
   }
-  merken(SPEICHER, auftrag); // eigene Auswahl bleibt, wenn ein ganzes Testat erzeugt wird
-  if (seeds) auftrag.anzahl = 1; // gemerkte Anzahl bleibt fuer "Zufaellig"
+  merken(SPEICHER, auftrag); // the custom selection stays when a whole Testat is generated
+  if (seeds) auftrag.anzahl = 1; // the remembered count stays for "Zufaellig"
   knopf.disabled = true;
   meldung(auftrag.anzahl === 1 ? "Blatt wird erzeugt …" : `${auftrag.anzahl} Blätter werden erzeugt …`);
 
@@ -224,7 +224,7 @@ async function erzeugenKlick(e) {
   link.click();
 }
 
-/** Knopf, der den Seed in die Zwischenablage kopiert. */
+/** Button that copies the seed to the clipboard. */
 function kopierKnopf(seed) {
   const k = document.createElement("button");
   k.type = "button";
@@ -236,7 +236,7 @@ function kopierKnopf(seed) {
       await navigator.clipboard.writeText(seed);
       k.textContent = "Kopiert";
     } catch {
-      // ohne Zwischenablage (z. B. http): Seed markieren, dann Strg+C
+      // no clipboard (e.g. http): select the seed, then Ctrl+C
       getSelection().selectAllChildren(k.previousElementSibling);
       k.textContent = "Markiert – Strg+C";
     }
@@ -245,7 +245,7 @@ function kopierKnopf(seed) {
   return k;
 }
 
-// ---------------------------------------------------------------- Start
+// --- start
 
 async function start() {
   const r = await generator("katalog");
@@ -263,11 +263,10 @@ async function start() {
   for (const z of zeilen) aufgabeHinzufuegen(z.typ, z.param ?? "");
   if (typeof alt.titel === "string") $("#titel").value = alt.titel;
   if (alt.anzahl) $("#anzahl").value = alt.anzahl;
-  // Immer mit "Ganzes Testat" starten (auch wenn zuletzt "Eigene Auswahl" benutzt wurde);
-  // die eigene Auswahl selbst bleibt gemerkt und steht beim Umschalten wieder da.
+  // always start with "Ganzes Testat"; the custom selection is remembered
   document.querySelector('input[name="modus"][value="vorlage"]').checked = true;
   modusZeigen();
-  // Seed nur auf ausdruecklichen Wunsch: beim Laden immer "Zufaellig"
+  // seed only on explicit request: always "Zufaellig" on load
   document.querySelector('input[name="seedmodus"][value="zufall"]').checked = true;
   seedModusZeigen();
   for (const r of document.querySelectorAll('input[name="seedmodus"]')) {

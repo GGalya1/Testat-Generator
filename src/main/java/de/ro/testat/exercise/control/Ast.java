@@ -3,16 +3,17 @@ package de.ro.testat.exercise.control;
 import java.util.List;
 
 /**
- * Kleines Programmmodell fuer die Kontrollstruktur-Aufgaben.
- * Aus einem {@link Program} werden C-Code, RISC-V-Code und die erwarteten Werte erzeugt.
- * Bewusst ohne Verschachtelung: Rumpf von if/Schleifen besteht nur aus Zuweisungen.
+ * Program model for the control-structure exercises (no nesting). C code, RISC-V code and expected values
+ * are generated from it.
+ *
+ * <p>Sources: [Nystrom21, ch. 5]. See QUELLEN.md.
  */
 public final class Ast {
 
     private Ast() {
     }
 
-    /** Vergleichsoperator. GT und LE gibt es in RV32I nicht direkt (Operanden tauschen). */
+    /** Comparison operator. GT and LE do not exist in RV32I (swap operands). */
     public enum RelOp {
         EQ("==", "="), NE("!=", "\\neq"), LT("<", "<"), GE(">=", "\\geq"), GT(">", ">"), LE("<=", "\\leq");
 
@@ -43,7 +44,7 @@ public final class Ast {
             };
         }
 
-        /** Gleiche Bedeutung bei vertauschten Operanden: a < b  <=>  b > a. */
+        /** Same meaning with swapped operands: a &lt; b &lt;=&gt; b &gt; a. */
         public RelOp mirror() {
             return switch (this) {
                 case EQ -> EQ;
@@ -102,7 +103,7 @@ public final class Ast {
     public record Const(int value) implements Operand, Expr {
     }
 
-    /** Immer "Variable op Operand", z. B. result = result + 3. */
+    /** Always "variable op operand", e.g. result = result + 3. */
     public record BinOp(Op op, Var left, Operand right) implements Expr {
     }
 
@@ -121,7 +122,7 @@ public final class Ast {
     public record Branch(Cond cond, List<Assign> body) {
     }
 
-    /** if / else if ... / else. orElse leer = kein else-Zweig. */
+    /** if / else if ... / else. Empty orElse = no else branch. */
     public record IfChain(List<Branch> branches, List<Assign> orElse) implements Stmt {
     }
 

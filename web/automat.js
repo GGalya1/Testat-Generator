@@ -1,5 +1,5 @@
-// Bedienung der Seite "Automat üben": Zustaende nach Fetch/Decode anlegen, mit Steuersignalen fuellen und pruefen.
-// Gerechnet wird im Web Worker (generator-kern.js -> WebApi.fsmKatalog / fsmBefehl / fsmPruefen = FsmTrainer).
+// Page "Automat üben": add states after Fetch/Decode, fill in control signals and check.
+// Computed in the web worker (WebApi.fsmKatalog / fsmBefehl / fsmPruefen = FsmTrainer).
 import { generatorStarten } from "./verbindung.js";
 import { gemerkt, meldung, merken } from "./seite.js";
 
@@ -10,11 +10,11 @@ const $ = (s) => document.querySelector(s);
 const generator = generatorStarten();
 
 let katalog = null;
-/** Aktueller Befehl {id, syntax, format, wirkung} oder null (eigener Befehl ohne gueltige Wahl). */
+/** Current instruction {id, syntax, format, wirkung} or null (custom without a valid choice). */
 let aktuell = null;
-/** Eingaben je Befehl (nur in diesem Browser): {id: [[feld, ...], ...]}, die Zahl der Zustaende inklusive. */
+/** Inputs per instruction (this browser only): {id: [[field, ...], ...]}, including the number of states. */
 let felderJeBefehl = {};
-/** Laufende Nummer, damit eine alte Antwort von fsmBefehl keinen neueren Befehl ueberschreibt. */
+/** Request counter, so an old fsmBefehl answer does not overwrite a newer instruction. */
 let wahlNummer = 0;
 
 function element(tag, klasse, text) {
@@ -24,7 +24,7 @@ function element(tag, klasse, text) {
   return e;
 }
 
-// ---------------------------------------------------------------- Automat zeichnen
+// --- draw the FSM
 
 function pfeil() {
   const p = element("li", "fsm-pfeil", "↓");
@@ -32,7 +32,7 @@ function pfeil() {
   return p;
 }
 
-/** Fester Zustand (S0, S1): nur Signale zeigen. */
+/** Fixed state (S0, S1): only show signals. */
 function gegebenerZustand(z) {
   const li = element("li", "fsm-zustand gegeben");
   const kopf = element("div", "z-kopf");
@@ -67,7 +67,7 @@ function zustandZeichnen(i, werte, letzter, gesperrt) {
   return li;
 }
 
-/** Zeichnet S0, S1 und die Zustaende aus werte (mindestens einer). */
+/** Draws S0, S1 and the states from werte (at least one). */
 function automatZeichnen(werte) {
   const n = Math.min(Math.max(werte.length, 1), katalog.maxZustaende);
   const liste = $("#zustaende");
@@ -84,7 +84,7 @@ function automatZeichnen(werte) {
   ergebnisLeeren();
 }
 
-// ---------------------------------------------------------------- Befehl
+// --- instruction
 
 function befehlZeigen(b) {
   aktuell = b;
@@ -102,7 +102,7 @@ function eigenId() {
   return `eigen:${$("#eigen-rd").value},${$("#eigen-pc").value},${$("#eigen-mem").value}`;
 }
 
-/** Nach jeder Aenderung der Auswahl: Katalogbefehl direkt, eigener Befehl ueber fsmBefehl (Format, Fehler). */
+/** After each selection change: catalogue instruction directly, custom via fsmBefehl (format, errors). */
 async function befehlWaehlen() {
   const nummer = ++wahlNummer;
   const wert = $("#befehl").value;
@@ -126,7 +126,7 @@ async function befehlWaehlen() {
   speichern();
 }
 
-// ---------------------------------------------------------------- Eingaben
+// --- inputs
 
 function eingaben() {
   return [...document.querySelectorAll(".fsm-zustand.offen")].map((z) =>
@@ -162,7 +162,7 @@ function zustaendeAendern(dazu) {
   }
 }
 
-// ---------------------------------------------------------------- Ergebnis
+// --- result
 
 function ergebnisLeeren() {
   $("#ergebnis").hidden = true;
@@ -184,7 +184,7 @@ function absatz(p, text) {
   p.hidden = !text;
 }
 
-/** Eingabefehler an den Feldern markieren (Zustand -1: Meldung in der Statuszeile). */
+/** Mark input errors at the fields (state -1: message in the status line). */
 function eingabefehlerZeigen(fehler, zustaende) {
   for (const f of fehler) {
     const z = zustaende[f.zustand];
@@ -203,7 +203,7 @@ function eingabefehlerZeigen(fehler, zustaende) {
   if (zustaende.length && fehler.some((f) => zustaende[f.zustand])) meldung("Bitte die markierten Eingaben korrigieren.", true);
 }
 
-/** "Was passiert" in jedem Zustand. */
+/** "Was passiert" in each state. */
 function ablaufZeigen(ablauf, zustaende) {
   ablauf.forEach((wirkungen, i) => {
     const ul = element("ul", "z-wirkung");
@@ -213,7 +213,7 @@ function ablaufZeigen(ablauf, zustaende) {
   });
 }
 
-/** Kasten "Ergebnis" und die Markierung im Automaten. */
+/** Box "Ergebnis" and the marking in the FSM. */
 function ergebnisZeigen(r, zustaende) {
   const ergebnis = $("#ergebnis");
   ergebnis.hidden = false;
@@ -270,9 +270,9 @@ async function pruefen(e) {
   zeigen(r);
 }
 
-// ---------------------------------------------------------------- Start
+// --- start
 
-/** Optionen aus [{id, text}] (text fehlt bei der datalist). */
+/** Options from [{id, text}] (text missing for the datalist). */
 function optionen(select, eintraege) {
   select.replaceChildren(...eintraege.map((b) => {
     const o = element("option", "", b.text);
@@ -314,7 +314,7 @@ function zufall() {
   befehlWaehlen();
 }
 
-/** Gemerkten Wert setzen, wenn es ihn (noch) gibt. */
+/** Set the remembered value if it (still) exists. */
 function setzen(select, wert) {
   if ([...select.options].some((o) => o.value === wert)) select.value = wert;
 }
@@ -331,7 +331,7 @@ async function starten() {
   const alt = gemerkt(SPEICHER);
   felderJeBefehl = alt.felder && typeof alt.felder === "object" ? alt.felder : {};
   setzen($("#befehl"), alt.befehl);
-  // Vorschlag fuer den eigenen Befehl: rd <- PC + 4, PC <- Mem[rs1 + imm] (wie jalm)
+  // suggestion for a custom instruction: rd <- PC + 4, PC <- Mem[rs1 + imm] (like jalm)
   setzen($("#eigen-rd"), alt.eigen?.rd ?? "pc4");
   setzen($("#eigen-pc"), alt.eigen?.pc ?? "m_rs1imm");
   setzen($("#eigen-mem"), alt.eigen?.mem ?? "-");

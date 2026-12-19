@@ -6,24 +6,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Cache-Modell nach Harris &amp; Harris (Kap. 8): 32-Bit-Byteadressen, Woerter zu 4 Byte,
- * Bloecke aus b Woertern, N-fach satzassoziativ (N = 1: direkt abgebildet, N = Anzahl
- * Bloecke: voll assoziativ), Ersetzung LRU. Adresse = Tag | Satz | Block-Offset | Byte-Offset.
+ * Cache model after Harris &amp; Harris: 32-bit byte addresses, 4-byte words, N-way set associative, LRU.
+ * A new block goes into the first free way, otherwise it replaces the LRU block.
  *
- * <p>Ein neuer Block kommt in den ersten freien Weg des Satzes (Weg 0 zuerst), sonst ersetzt er
- * den am laengsten nicht benutzten Block. Schreibstrategien: Write-Back mit Write-Allocate oder
- * Write-Through ohne Write-Allocate.
+ * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See QUELLEN.md.
  */
 final class CacheModel {
 
     enum Strategie {
-        /** Schreiben nur in den Cache (Dirty-Bit), bei Schreib-Miss Block laden. */
+        /** Write only to the cache (dirty bit); on a write miss load the block. */
         WRITE_BACK,
-        /** Jedes Schreiben geht in den Speicher, bei Schreib-Miss kein Laden des Blocks. */
+        /** Every write goes to memory; on a write miss the block is not loaded. */
         WRITE_THROUGH
     }
 
-    /** Ergebnis eines Zugriffs; verdraengt = Tag des ersetzten Blocks oder null. */
+    /** Result of an access; verdraengt = tag of the replaced block or null. */
     record Zugriff(int adresse, boolean schreiben, int satz, int tag, int weg, boolean hit, Integer verdraengt,
                    boolean verdraengtDirty, int bloeckeGelesen, int worteGeschrieben, int bloeckeGeschrieben) {
     }
@@ -65,12 +62,12 @@ final class CacheModel {
         this(kapazitaetBytes, blockBytes, wege, Strategie.WRITE_BACK);
     }
 
-    /** Neuer, leerer Cache mit denselben Parametern. */
+    /** New empty cache with the same parameters. */
     CacheModel leer() {
         return new CacheModel(kapazitaet, blockBytes, wege, strategie);
     }
 
-    /** Misses einer Lesefolge auf einem leeren Cache mit diesen Parametern (dieser Cache bleibt unveraendert). */
+    /** Misses of a read sequence on an empty cache with these parameters (this cache stays unchanged). */
     int misses(List<Integer> folge) {
         CacheModel c = leer();
         int m = 0;
@@ -80,7 +77,7 @@ final class CacheModel {
         return m;
     }
 
-    /** Gleiche Groesse, gleicher Block, aber voll assoziativ (fuer die Einteilung der Misses). */
+    /** Same size and block, but fully associative (for classifying misses). */
     CacheModel vollAssoziativ() {
         return new CacheModel(kapazitaet, blockBytes, kapazitaet / blockBytes, strategie);
     }
@@ -93,7 +90,7 @@ final class CacheModel {
         return blockBytes / 4;
     }
 
-    // ------------------------------------------------------------------ Adresszerlegung
+    // --- address decomposition
 
     static final int BYTE_OFFSET_BITS = 2;
 
@@ -129,12 +126,12 @@ final class CacheModel {
         return adr & 3;
     }
 
-    /** Erste Byteadresse des Blocks mit Tag tag in Satz satz. */
+    /** First byte address of the block with tag tag in set satz. */
     int blockAdresse(int tag, int satz) {
         return (tag * saetze + satz) * blockBytes;
     }
 
-    // ------------------------------------------------------------------ Zugriffe
+    // --- accesses
 
     Zugriff lesen(int adr) {
         return zugriff(adr, false);
@@ -159,7 +156,7 @@ final class CacheModel {
                 return new Zugriff(adr, schreiben, s, t, w, true, null, false, 0, worte, 0);
             }
         }
-        // Miss
+        // miss
         if (schreiben && strategie == Strategie.WRITE_THROUGH) {
             return new Zugriff(adr, true, s, t, -1, false, null, false, 0, 1, 0);
         }
@@ -187,7 +184,7 @@ final class CacheModel {
         return new Zugriff(adr, schreiben, s, t, ziel, false, alt, altDirty, 1, 0, altDirty ? 1 : 0);
     }
 
-    /** Tag in Satz s, Weg w oder null (ungueltig). */
+    /** Tag in set s, way w, or null (invalid). */
     Integer inhalt(int s, int w) {
         return zeilen[s][w].gueltig ? zeilen[s][w].tag : null;
     }
@@ -196,7 +193,7 @@ final class CacheModel {
         return zeilen[s][w].gueltig && zeilen[s][w].dirty;
     }
 
-    // ------------------------------------------------------------------ 3C-Einteilung
+    // --- 3C classification
 
     enum MissArt {
         HIT, COMPULSORY, CAPACITY, CONFLICT;
@@ -212,9 +209,10 @@ final class CacheModel {
     }
 
     /**
-     * Lesefolge auf einem frischen Cache mit diesen Parametern; Einteilung der Misses: erster
-     * Zugriff auf den Block = compulsory; sonst capacity, wenn auch ein gleich grosser voll
-     * assoziativer LRU-Cache verfehlt, sonst conflict.
+     * Classifies misses: first access = compulsory; capacity if a fully associative LRU cache of the same
+     * size also misses; otherwise conflict.
+     *
+     * <p>Sources: [Hill87], [HS89]. See QUELLEN.md.
      */
     static List<MissArt> klassifiziere(CacheModel leer, List<Integer> adressen) {
         CacheModel c = leer.leer();
@@ -230,7 +228,7 @@ final class CacheModel {
         return out;
     }
 
-    // ------------------------------------------------------------------ Hilfen
+    // --- helpers
 
     static int log2(int x) {
         if (Integer.bitCount(x) != 1) {
@@ -264,7 +262,7 @@ final class CacheModel {
         return wege + "-fach satzassoziativ";
     }
 
-    /** Kurzbeschreibung fuer Aufgabentexte. */
+    /** Short description for exercise texts. */
     String beschreibung() {
         return groesse(kapazitaet) + " (" + (kapazitaet / 4) + "~W\\\"orter), " + organisation() + ", Blockgr\\\"o\\ss{}e "
                 + (blockBytes / 4) + (blockBytes == 4 ? "~Wort" : "~W\\\"orter") + " (" + blockBytes + "~Byte)";

@@ -4,11 +4,11 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 /**
- * "RISC-V zu Hochsprache": Assembler gegeben (mit Zeilennummern), C gesucht.
+ * "RISC-V zu Hochsprache": assembly given (with line numbers), C wanted.
  *
  * <pre>
- *   new AssemblerToC()                 // beliebige Form
- *   new AssemblerToC("schleife")       // nur Schleifen
+ *   new AssemblerToC()                 // any shape
+ *   new AssemblerToC("schleife")       // loops only
  * </pre>
  */
 public final class AssemblerToC extends ControlExercise {

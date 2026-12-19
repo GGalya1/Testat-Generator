@@ -39,7 +39,7 @@ class WerkFileTest {
                 "abc", "123456", " 345678 "));
         assertEquals("geheim-schluessel-1", w.key().orElseThrow());
         assertEquals(List.of("123456", "345678"), w.matrikel());
-        assertEquals(2, w.warnings().size()); // "abc" und das Duplikat
+        assertEquals(2, w.warnings().size()); // "abc" and the duplicate
     }
 
     @Test
@@ -49,7 +49,7 @@ class WerkFileTest {
         assertEquals(1, w.warnings().size());
     }
 
-    /** Die TU Darmstadt vergibt 7-stellige Matrikelnummern; 6-stellige bleiben erlaubt. */
+    /** TU Darmstadt uses 7-digit matriculation numbers; 6 digits stay allowed. */
     @Test
     void siebenstelligeMatrikelnummern() {
         WerkFile w = WerkFile.parse(List.of("geheim-schluessel-7", "2512345", "123456", "12345678"));
@@ -57,7 +57,7 @@ class WerkFileTest {
         assertEquals(1, w.warnings().size());
     }
 
-    /** Frueher wurde "1234567  # Anna" in der ersten Zeile still zum Schluessel, und Anna fehlte. */
+    /** "1234567  # Anna" in the first line is a matriculation number, not a key. */
     @Test
     void matrikelMitKommentarIstKeinSchluessel() {
         WerkFile w = WerkFile.parse(List.of("1234567  # Anna", "2345678\t# Ben", "345678"));
@@ -71,7 +71,7 @@ class WerkFileTest {
         WerkFile w = WerkFile.parse(List.of("mein # schluessel 42", "123456"));
         assertEquals("mein # schluessel 42", w.key().orElseThrow());
     }
-    /** Datei im alten Windows-Format (ANSI) mit Umlaut im Kommentar: frueher MalformedInputException. */
+    /** File in old Windows encoding (ANSI) with an umlaut in a comment. */
     @Test
     void ansiDateiWirdGelesen() throws Exception {
         java.nio.file.Path p = java.nio.file.Files.createTempFile("ansi", ".werk");

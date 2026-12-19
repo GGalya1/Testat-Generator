@@ -6,12 +6,10 @@ import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 /**
- * Fuehrt C-Laeufe in einem wiederverwendeten Hintergrund-Thread mit grossem Stack aus, damit auch
- * tiefe Rekursion (bis 2000 Aufrufe) geht. Frueher wurde fuer jeden Lauf ein neuer Thread gestartet;
- * der Generator ruft den Interpreter aber pro Aufgabe 10-20-mal auf.
+ * Runs C programs in a reused thread with a large stack (deep recursion, up to 2000 calls). JVM only;
+ * in the browser the interpreter runs directly.
  *
- * Nur fuer die JVM (Kommandozeile). Im Browser wird diese Klasse nie geladen, dort laeuft der
- * Interpreter direkt (siehe {@link CInterpreter#setAusfuehrung}).
+ * <p>Sources: [JavaThread]. See QUELLEN.md.
  */
 public final class GrosserStack implements CInterpreter.Ausfuehrung {
 
@@ -24,7 +22,7 @@ public final class GrosserStack implements CInterpreter.Ausfuehrung {
     private GrosserStack() {
     }
 
-    /** Schaltet den C-Interpreter auf den Thread mit grossem Stack um. */
+    /** Switches the C interpreter to the large-stack thread. */
     public static void aktivieren() {
         CInterpreter.setAusfuehrung(new GrosserStack());
     }

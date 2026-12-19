@@ -1,8 +1,6 @@
 package de.ro.testat.probelauf;
 
-/**
- * Fehler oder Hinweis zu einer Stelle im Quelltext (Zeile/Spalte ab 1, 0 = unbekannt).
- */
+/** Error or hint at a source position (line/column from 1, 0 = unknown). */
 public record Meldung(Art art, int zeile, int spalte, String text) {
 
     public enum Art { FEHLER, HINWEIS }
@@ -23,7 +21,7 @@ public record Meldung(Art art, int zeile, int spalte, String text) {
         return new Meldung(Art.HINWEIS, zeile, spalte, text);
     }
 
-    /** Formatiert mit der betroffenen Quelltextzeile und (falls bekannt) einem Pfeil auf die Spalte. */
+    /** Formatted with the source line and (if known) an arrow at the column. */
     public String format(String[] quelle) {
         StringBuilder sb = new StringBuilder();
         sb.append(art == Art.FEHLER ? "FEHLER" : "Hinweis");
@@ -36,7 +34,7 @@ public record Meldung(Art art, int zeile, int spalte, String text) {
             String z = roh.replace("\t", "    ");
             sb.append("\n    ").append(z.stripTrailing());
             if (spalte > 0) {
-                // spalte zaehlt einen Tabulator als ein Zeichen, angezeigt wird er als 4 Leerzeichen
+                // spalte counts a tab as one character; it is shown as 4 spaces
                 int bis = Math.min(spalte - 1, roh.length());
                 int tabs = 0;
                 for (int i = 0; i < bis; i++) {

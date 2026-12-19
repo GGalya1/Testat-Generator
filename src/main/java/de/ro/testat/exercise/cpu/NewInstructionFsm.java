@@ -21,18 +21,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * "Neuer Befehl im Mehrtakt-Steuerwerk": Ein (meist ausgedachter) Befehl aus bekannten Bausteinen
- * soll ins Steuerwerk eingebaut werden. Gegeben sind nur Fetch/Decode oder zusaetzlich die
- * lw-Zustaende als Stuetze.
- *
- * <p>Die Loesung wird nicht aus einer Tabelle genommen, sondern berechnet: {@link Datapath#shortest}
- * sucht die kuerzeste Steuerfolge auf dem unveraenderten Datenpfad, vorhandene Zustaende werden
- * wiederverwendet, wo es passt, und {@link Datapath#simulate} prueft das Ergebnis mit konkreten Zahlen.
- * Neue Befehle: Eintrag in {@link #CATALOG}; nicht umsetzbare Befehle werden automatisch verworfen.
+ * "Neuer Befehl im Mehrtakt-Steuerwerk": a (usually invented) instruction from known building blocks is
+ * added to the FSM. The solution is computed ({@link Datapath#shortest}), existing states are reused and
+ * the result is checked with {@link Datapath#simulate}. New instructions: add to {@link #CATALOG};
+ * impossible ones are discarded automatically.
  */
 public final class NewInstructionFsm implements Exercise {
 
-    /** Befehl: Schreibweise, Format, Opcode (null = frei waehlbarer custom-Opcode) und Wirkung. */
+    /** Instruction: syntax, format, opcode (null = free custom opcode) and effect. */
     record Instr(String mnemonic, String syntax, String format, String opcode, Goal goal) {
     }
 
@@ -50,12 +46,12 @@ public final class NewInstructionFsm implements Exercise {
             new Instr("jalm", "jalm rd, imm(rs1)", "I-Typ", null, new Goal("pc+4", "M[rs1+imm]", null, null)),
             new Instr("jmpc", "jmpc imm", "I-Typ (rd und rs1 werden nicht verwendet)", null, new Goal(null, "M[pc+imm]", null, null)));
 
-    /** Im RISC-V-Standard fuer eigene Erweiterungen reservierte Opcodes (custom-0 bis custom-3). */
+    /** Opcodes reserved for custom extensions (custom-0 to custom-3). */
     static final List<String> CUSTOM_OPCODES = List.of("0001011", "0101011", "1011011", "1111011");
 
     static final String LW_OPCODE = "0000011";
 
-    /** Was im gegebenen Steuerwerk schon steht. */
+    /** What the given FSM already contains. */
     enum Given {
         FETCH_DECODE("nur Fetch und Decode", State.S0, State.S1),
         WITH_LW("Fetch, Decode und die Zust\\\"ande f\\\"ur \\texttt{lw}", State.S0, State.S1, State.S2, State.S3, State.S4);
@@ -68,7 +64,7 @@ public final class NewInstructionFsm implements Exercise {
             this.states = List.of(states);
         }
 
-        /** Nachfolger im gegebenen Steuerwerk ("S0" = zurueck zu Fetch). */
+        /** Successors in the given FSM ("S0" = back to Fetch). */
         String successor(State s) {
             return switch (s) {
                 case S2 -> "S3";
@@ -79,14 +75,14 @@ public final class NewInstructionFsm implements Exercise {
         }
     }
 
-    /** Zustand im Pfad des neuen Befehls. existing = Zustand des gegebenen Steuerwerks, der wiederverwendet wird. */
+    /** State on the path of the new instruction. existing = reused state of the given FSM. */
     record Node(String id, String title, List<String> signals, List<String> effects, State existing) {
         boolean isNew() {
             return existing == null;
         }
     }
 
-    /** Berechnete Loesung fuer einen Befehl und ein gegebenes Steuerwerk. */
+    /** Computed solution for one instruction and a given FSM. */
     record Plan(Instr ins, Given given, List<Step> steps, List<Node> nodes) {
         int cycles() {
             return steps.size() + 2;
@@ -97,7 +93,7 @@ public final class NewInstructionFsm implements Exercise {
         }
     }
 
-    /** H&amp;H-Zustaende, deren Namen fuer gleiche Signale uebernommen werden (allgemeine Bausteine). */
+    /** H&amp;H states whose names are kept for the same signals. */
     private static final Set<State> GENERIC = Set.of(State.S2, State.S3, State.S4, State.S5, State.S7);
 
     private static final Map<String, Optional<Plan>> CACHE = new HashMap<>();
@@ -109,7 +105,7 @@ public final class NewInstructionFsm implements Exercise {
         this("zufall");
     }
 
-    /** @param auswahl "zufall" oder Befehle, z. B. "jalm,lwi,swpc" */
+    /** @param auswahl "zufall" or instructions, e.g. "jalm,lwi,swpc" */
     public NewInstructionFsm(String auswahl) {
         this.auswahl = Auswahl.normal(auswahl);
         this.pool = Auswahl.liste(auswahl, CATALOG, Instr::mnemonic, false, "mehrtakt-neu");
@@ -130,9 +126,7 @@ public final class NewInstructionFsm implements Exercise {
         return new MulticycleFsm().preamble();
     }
 
-    // ------------------------------------------------------------------
-    // Planung
-    // ------------------------------------------------------------------
+    // --- Planning ---
 
     static synchronized Optional<Plan> plan(Instr ins, Given given) {
         return CACHE.computeIfAbsent(ins.mnemonic() + "|" + given, k -> compute(ins, given));
@@ -158,13 +152,13 @@ public final class NewInstructionFsm implements Exercise {
         return Optional.of(best);
     }
 
-    /** Mehr Wiederverwendung, dann weniger Signale, dann fest (deterministisch). */
+    /** More reuse, then fewer signals, then fixed order (deterministic). */
     private static boolean better(Plan p, Plan q) {
         long rp = p.nodes().size() - p.newStates(), rq = q.nodes().size() - q.newStates();
         if (rp != rq) {
             return rp > rq;
         }
-        // Zustaende, die es so in der Vorlesung gibt, sind fuer Studierende vertrauter
+        // states known from the lecture are more familiar to students
         long kp = p.steps().stream().filter(s -> match(s).isPresent()).count();
         long kq = q.steps().stream().filter(s -> match(s).isPresent()).count();
         if (kp != kq) {
@@ -188,7 +182,7 @@ public final class NewInstructionFsm implements Exercise {
         return Optional.empty();
     }
 
-    /** Ordnet den Takten Zustaende zu: gegebene wiederverwenden, wenn Signale und Nachfolger passen. */
+    /** Assigns states to the cycles: reuses given ones if signals and successors match. */
     static Plan map(Instr ins, Given given, List<Step> steps) {
         int n = steps.size();
         State[] m = new State[n];
@@ -214,7 +208,7 @@ public final class NewInstructionFsm implements Exercise {
                 }
             }
         }
-        // Namen fuer neue Zustaende
+        // names for new states
         Set<String> ids = new HashSet<>();
         given.states.forEach(s -> ids.add(s.name()));
         for (int i = 0; i < n; i++) {
@@ -257,9 +251,7 @@ public final class NewInstructionFsm implements Exercise {
         return new Plan(ins, given, steps, nodes);
     }
 
-    // ------------------------------------------------------------------
-    // Aufgabe
-    // ------------------------------------------------------------------
+    // --- Exercise ---
 
     @Override
     public Part generate(Random rng) {
@@ -323,7 +315,7 @@ public final class NewInstructionFsm implements Exercise {
         return new Part("Neuer Befehl im Mehrtakt-Steuerwerk", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** Wirkung als Registertransfer: rd, Speicher, PC. */
+    /** Effect as register transfer: rd, memory, PC. */
     static String rtl(Goal g) {
         List<String> parts = new ArrayList<>();
         if (g.rd() != null) {
@@ -340,9 +332,7 @@ public final class NewInstructionFsm implements Exercise {
         return "\\texttt{" + String.join(";\\enspace ", parts) + "}";
     }
 
-    // ------------------------------------------------------------------
-    // Zeichnung
-    // ------------------------------------------------------------------
+    // --- Drawing ---
 
     private static final double NEW_X = 4.0;
 
@@ -350,7 +340,7 @@ public final class NewInstructionFsm implements Exercise {
         return -4.8 - 3.5 * k;
     }
 
-    /** Knoten im Bild. */
+    /** Node in the picture. */
     private record DNode(String id, String title, double x, double y, List<String> signals, boolean isNew) {
     }
 
@@ -359,7 +349,7 @@ public final class NewInstructionFsm implements Exercise {
         for (State s : p.given().states) {
             nodes.put(s.name(), new DNode(s.name(), s.title, s.x, s.y, s.signals, false));
         }
-        // Kanten: (von, nach) -> Befehle, die sie benutzen; Endzustaende -> zurueck zu S0
+        // edges: (from, to) -> instructions using them; final states -> back to S0
         Map<String, LinkedHashSet<String>> base = new LinkedHashMap<>();
         Set<String> baseTerminals = new LinkedHashSet<>();
         base.computeIfAbsent("S0>S1", k -> new LinkedHashSet<>());
@@ -429,7 +419,7 @@ public final class NewInstructionFsm implements Exercise {
         return edges.keySet().stream().collect(Collectors.groupingBy(k -> k.substring(0, k.indexOf('>')), Collectors.counting()));
     }
 
-    /** Beschriftung: aus S1 immer, sonst bei Verzweigung; S2 -> S3 wie in der Vorlesung immer. */
+    /** Label: always from S1, otherwise at branches; S2 -&gt; S3 always (as in the lecture). */
     private static Map<String, String> labels(Map<String, LinkedHashSet<String>> edges, Map<String, String> opc,
                                               Map<String, Long> outDegree) {
         Map<String, String> out = new HashMap<>();
@@ -467,7 +457,7 @@ public final class NewInstructionFsm implements Exercise {
         return "midway, fill=white, inner sep=1pt";
     }
 
-    /** Fuer Tests: alle Befehle, die mit diesem Steuerwerk eine Aufgabe ergeben. */
+    /** For tests: all instructions that give an exercise with this FSM. */
     static List<Plan> plans(Given g) {
         return CATALOG.stream().map(i -> plan(i, g)).flatMap(Optional::stream)
                 .sorted(Comparator.comparing(pl -> pl.ins().mnemonic())).toList();

@@ -6,9 +6,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 
-/** Grundform des Programms. Keine Verschachtelung. */
+/** Basic shape of the program. No nesting. */
 public enum Shape {
-    IF_IF("if-if", false),            // zwei if hintereinander
+    IF_IF("if-if", false),            // two ifs in a row
     IF_ELSEIF_ELSE("if-elseif", false), // if () {} else if () {} else {}
     IF_ELSE("if-else", false),
     WHILE("while", true),
@@ -31,10 +31,7 @@ public enum Shape {
         return loop;
     }
 
-    /**
-     * "zufall" (alle), "if" (alle Verzweigungen), "schleife" (alle Schleifen)
-     * oder eine Liste von IDs, z. B. "while,for".
-     */
+    /** "zufall" (all), "if" (all branches), "schleife" (all loops) or a list of ids, e.g. "while,for". */
     public static List<Shape> resolve(String sel) {
         String s = sel == null ? "" : sel.trim().toLowerCase(Locale.ROOT);
         if (s.isEmpty() || s.equals("zufall")) {
@@ -51,7 +48,7 @@ public enum Shape {
                                 + " (erlaubt: zufall, if, schleife, " + ids() + ")")));
             }
         }
-        // LinkedHashSet statt stream().distinct(): distinct() entfernt in TeaVM (Browser) keine Doppelten
+        // LinkedHashSet instead of stream().distinct(): distinct() does not remove duplicates in TeaVM
         return List.copyOf(new LinkedHashSet<>(out));
     }
 

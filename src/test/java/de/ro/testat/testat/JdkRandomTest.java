@@ -10,7 +10,11 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** JdkRandom muss auf der JVM genau dieselben Zahlen liefern wie java.util.Random. */
+/**
+ * JdkRandom must give exactly the same numbers as java.util.Random on the JVM.
+ *
+ * <p>Sources: [JavaRandom]. See QUELLEN.md.
+ */
 class JdkRandomTest {
 
     private static final int[] GRENZEN = {1, 2, 3, 5, 7, 8, 10, 16, 31, 32, 100, 1000, 4096, 65536,

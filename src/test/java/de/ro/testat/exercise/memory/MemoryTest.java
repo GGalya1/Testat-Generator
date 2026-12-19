@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MemoryTest {
 
-    /** Jede Aufgabe und jede Variante: deterministisch, Selbstkontrollen laufen, keine Loesung im Aufgabentext. */
+    /** Every exercise and variant: deterministic, self-checks run, no solution in the exercise text. */
     @Test
     void allExercisesGenerateDeterministically() {
         List<Exercise> alle = List.of(
@@ -22,7 +22,7 @@ class MemoryTest {
                 new AccessTime(), new WritePolicy(), new VirtualMemory());
         for (Exercise e : alle) {
             for (long seed = 0; seed < 150; seed++) {
-                long gemischt = seed * 0x9E3779B97F4A7C15L + 12345; // aufeinanderfolgende Seeds liefern sonst fast gleiche erste Zufallszahlen
+                long gemischt = seed * 0x9E3779B97F4A7C15L + 12345; // consecutive seeds give almost the same first random numbers
                 Exercise.Part a = e.generate(new Random(gemischt));
                 assertEquals(a, e.generate(new Random(gemischt)), e.describe() + " seed " + seed);
                 assertTrue(!a.aufgabe().contains("Miss-Rate $"), e.describe());
@@ -30,13 +30,13 @@ class MemoryTest {
         }
     }
 
-    /** Harris &amp; Harris, Beispiel: direkt abgebildet, 8 Woerter, b = 1, Schleife 5x lw 0x4, 0xC, 0x8 -> 3/15. */
+    /** Harris &amp; Harris example: direct mapped, 8 words, b = 1, loop 5x lw 0x4, 0xC, 0x8 -&gt; 3/15. */
     @Test
     void textbookLoopDirectMapped() {
         assertEquals(3L, (long) new CacheModel(32, 4, 1).misses(schleife(5, 0x4, 0xC, 0x8)));
     }
 
-    /** Harris &amp; Harris: lw 0x4, 0x24 im Wechsel, 5x: direkt abgebildet 10/10, 2-fach 2/10. */
+    /** Harris &amp; Harris: lw 0x4, 0x24 alternating, 5x: direct mapped 10/10, 2-way 2/10. */
     @Test
     void textbookConflictAndTwoWay() {
         List<Integer> f = schleife(5, 0x4, 0x24);
@@ -46,7 +46,7 @@ class MemoryTest {
         assertEquals(8L, arten.stream().filter(x -> x == CacheModel.MissArt.CONFLICT).count());
     }
 
-    /** Harris &amp; Harris: 8-Wort-Cache, direkt abgebildet, b = 1: Satz 3 Bit, Tag 27 Bit. */
+    /** Harris &amp; Harris: 8-word cache, direct mapped, b = 1: set 3 bits, tag 27 bits. */
     @Test
     void textbookBitWidths() {
         CacheModel c = new CacheModel(32, 4, 1);
@@ -58,7 +58,7 @@ class MemoryTest {
         assertEquals(30L, (long) v.tagBits());
     }
 
-    /** Cache-Modell gegen die zweite LRU-Simulation fuer viele zufaellige Konfigurationen und Folgen. */
+    /** Cache model vs. the second LRU simulation for many random configurations and sequences. */
     @Test
     void modelMatchesIndependentLru() {
         Random r = new Random(1);
@@ -77,12 +77,12 @@ class MemoryTest {
             for (int j = 0; j < f.size(); j++) {
                 assertEquals(ref[j], c.lesen(f.get(j)).hit(), k + " Zugriff " + j);
             }
-            // voll assoziativ hat keine Conflict-Misses
+            // fully associative has no conflict misses
             assertTrue(CacheModel.klassifiziere(c.vollAssoziativ(), f).stream().noneMatch(x -> x == CacheModel.MissArt.CONFLICT));
         }
     }
 
-    /** Adresszerlegung fuer viele Parameter und Adressen (wirft bei Abweichung). */
+    /** Address decomposition for many parameters and addresses (throws on mismatch). */
     @Test
     void addressSplitConsistent() {
         Random r = new Random(2);
@@ -104,7 +104,7 @@ class MemoryTest {
         return f;
     }
 
-    /** Vergleich: ein record ohne eigenen hashCode, also mit dem automatischen des JDK. */
+    /** Reference: a record without its own hashCode, i.e. the JDK's automatic one. */
     private record OhneEigenenHash(int kapWorte, int blockWorte, int wege) {
     }
 

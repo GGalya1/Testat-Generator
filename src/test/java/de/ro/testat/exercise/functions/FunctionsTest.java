@@ -15,12 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FunctionsTest {
 
-    /** Jede Aufgabe: deterministisch, Selbstkontrolle laeuft (wirft sonst), keine Loesung im Aufgabentext. */
+    /** Every exercise: deterministic, self-check runs (throws otherwise), no solution in the exercise text. */
     @Test
     void allExercisesGenerateDeterministically() {
         for (Exercise e : List.of(new RecursionToAssembler(), new CallToAssembler(), new StackTrace(), new ArrayToAssembler(), new ShiftArithmetic())) {
             for (long seed = 0; seed < 300; seed++) {
-                long gemischt = seed * 0x9E3779B97F4A7C15L + 12345; // aufeinanderfolgende Seeds liefern sonst fast gleiche erste Zufallszahlen
+                long gemischt = seed * 0x9E3779B97F4A7C15L + 12345; // consecutive seeds give almost the same first random numbers
                 Exercise.Part a = e.generate(new Random(gemischt));
                 assertEquals(a, e.generate(new Random(gemischt)), e.id() + " seed " + seed);
                 assertTrue(!a.aufgabe().contains("Kontrollwert"), e.id());
@@ -28,7 +28,7 @@ class FunctionsTest {
         }
     }
 
-    /** Jede Rekursionsform mit vielen Konstanten: Selbstkontrolle (C-Interpreter vs. Simulator, streng) laeuft. */
+    /** Every recursion shape with many constants: self-check (C interpreter vs. simulator, strict) runs. */
     @Test
     void recursionAllForms() {
         for (RecursionForms.Form form : RecursionForms.Form.values()) {
@@ -40,7 +40,7 @@ class FunctionsTest {
         }
     }
 
-    /** Jede Aufruferform, und dabei jede Blattfunktion mindestens einmal. */
+    /** Every caller shape, and each leaf function at least once. */
     @Test
     void callChainAllForms() {
         Set<CallChain.Blatt> blaetter = new HashSet<>();
@@ -54,7 +54,7 @@ class FunctionsTest {
         assertEquals(CallChain.Blatt.values().length, blaetter.size());
     }
 
-    /** Strenger Modus: wer sich nach einem Aufruf auf ein t-Register verlaesst, faellt auf. */
+    /** Strict mode: relying on a t register after a call is detected. */
     @Test
     void strictModeCatchesCallerSavedMisuse() {
         String prog = "main:\n addi t1, zero, 5\n jal ra, g\n add a0, a0, t1\n addi a7, zero, 10\n ecall\n"
@@ -70,7 +70,7 @@ class FunctionsTest {
         assertEquals(10L, (long) falsch);
     }
 
-    /** Listing-Adressen wie in RARS: jeder Befehl genau 4 Byte, jal-Ruecksprungadressen passen. */
+    /** Listing addresses as in RARS: each instruction 4 bytes, jal return addresses match. */
     @Test
     void stackTraceAddressesMatchParser() {
         for (long seed = 0; seed < 200; seed++) {
@@ -80,7 +80,7 @@ class FunctionsTest {
             long befehle = t.zeilen().stream().filter(z -> z.befehl() != null).count();
             assertEquals(befehle, (long) p.befehle().size(), "keine Pseudobefehle, die RARS aufteilt");
             assertTrue(t.listing(true, false).contains("00400000"));
-            // erwarteter Stack laesst sich bilden und endet beim Basisfall
+            // expected stack can be built and ends at the base case
             List<StackTrace.Eintrag> st = StackTrace.erwartet(f, 3, 0x7FFF_F000, 42, t);
             assertEquals(0, st.size() % 2);
             assertEquals(0x7FFF_F000 - 4, st.get(0).adresse());
@@ -92,7 +92,7 @@ class FunctionsTest {
         for (ArrayToAssembler.Form form : ArrayToAssembler.Form.values()) {
             ArrayToAssembler ex = new ArrayToAssembler(form.name().toLowerCase());
             for (long seed = 0; seed < 150; seed++) {
-                Exercise.Part p = ex.generate(new Random(seed)); // Selbstkontrolle Simulator vs. C-Interpreter
+                Exercise.Part p = ex.generate(new Random(seed)); // self-check simulator vs. C interpreter
                 assertTrue(p.frage().startsWith(form.name().toLowerCase()), p.frage());
             }
         }

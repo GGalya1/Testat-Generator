@@ -6,9 +6,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Minimaler RISC-V-Simulator fuer genau die Befehle, die {@link RiscvRenderer} erzeugt.
- * Dient nur zur Selbstkontrolle: Der erzeugte Assemblercode muss dieselben Endwerte
- * liefern wie der Interpreter auf dem C-Programm.
+ * Minimal simulator for exactly the instructions {@link RiscvRenderer} emits; self-check against the
+ * interpreter.
+ *
+ * <p>Sources: [McKeeman98], [Avizienis85]. See QUELLEN.md.
  */
 public final class RvSim {
 
@@ -16,10 +17,10 @@ public final class RvSim {
     }
 
     /**
-     * @param code     Assemblercode (Marken "L1:", ein Befehl pro Zeile, # Kommentare)
-     * @param init     Startwerte der Register (ABI-Namen)
-     * @param maxSteps Abbruch nach so vielen Befehlen
-     * @return Registerinhalte am Ende
+     * @param code     assembly (labels "L1:", one instruction per line, # comments)
+     * @param init     initial register values (ABI names)
+     * @param maxSteps stop after this many instructions
+     * @return register contents at the end
      */
     public static Map<String, Integer> run(String code, Map<String, Integer> init, int maxSteps) {
         List<String[]> prog = new ArrayList<>();

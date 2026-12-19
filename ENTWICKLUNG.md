@@ -215,6 +215,10 @@ prüft das. Neues Beispiel: Ergebnis von Hand überlegen und eintragen.
 `EncoderLlvmTest` vergleicht die Kodierung von ~2200 zufälligen Befehlen mit `llvm-mc`
 (LLVM-Assembler). Ist `llvm-mc` nicht installiert, wird der Test übersprungen.
 
+**Quellen:** Auf welchen Lehrbüchern, Spezifikationen und Algorithmen die Klassen beruhen, steht in
+[QUELLEN.md](QUELLEN.md). Im Javadoc verweist eine Zeile `Sources: [Kürzel] ... See QUELLEN.md.` darauf.
+Neue Klasse mit bekanntem Verfahren: diese Zeile ergänzen und in `QUELLEN.md` eintragen.
+
 ### Struktur
 
 ```

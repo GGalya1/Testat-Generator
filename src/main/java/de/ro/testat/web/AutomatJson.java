@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * JSON fuer die Seite "Automat üben" (web/automat.js); die Exporte stehen in {@link WebApi}
- * (fsmKatalog, fsmBefehl, fsmPruefen). Fehler gehen als {@code {"ok":false,"fehler":"..."}} zurueck.
+ * JSON for the page "Automat üben" (web/automat.js); exports are in {@link WebApi}.
+ * Errors are returned as {@code {"ok":false,"fehler":"..."}}.
  */
 final class AutomatJson {
 
@@ -20,7 +20,7 @@ final class AutomatJson {
     /**
      * {@code {"ok":true,"felder":5,"maxZustaende":6,"vorschlaege":[...],"gegeben":[{"name","titel","signale":[...]}],
      * "befehle":[{"id","gruppe","syntax","format","wirkung"}],"eigen":{"rd":[{"id","text"}],"pc":[...],"mem":[...]}}}.
-     * Die kleinste Zahl der Zustaende steht bewusst nicht darin (gehoert zur Aufgabe).
+     * The minimal number of states is deliberately not included (part of the exercise).
      */
     static String katalog() {
         Json j = new Json().objekt().feld("ok", true)
@@ -42,20 +42,20 @@ final class AutomatJson {
         return j.ende().ende().toString();
     }
 
-    /** {@code {"ok":true,"id","gruppe","syntax","format","wirkung"}}; IllegalArgumentException mit Text bei Fehlern. */
+    /** {@code {"ok":true,"id","gruppe","syntax","format","wirkung"}}; IllegalArgumentException with text on errors. */
     static String befehl(String id) {
         return befehl(new Json().objekt().feld("ok", true), FsmKatalog.befehlOderFehler(id)).ende().toString();
     }
 
     /**
-     * Prueft eine Eingabe: Zustaende durch Zeilenumbruch getrennt, die Felder eines Zustands durch Tabulator.
+     * Checks an input: states separated by line breaks, fields of a state by tabs.
      * {@code {"ok":true,"richtig","hinweis","eingabefehler":[{"zustand","feld","text"}],"ablauf":[[...]],
-     * "fehler":{"zustand","text","hinweise":[...]} oder null,"folge":[...]}}
+     * "fehler":{"zustand","text","hinweise":[...]} or null,"folge":[...]}}
      */
     static String pruefen(String befehl, String eingabe) {
         FsmBefehl b = FsmKatalog.befehlOderFehler(befehl);
         List<List<String>> felder = new ArrayList<>();
-        // nicht trimmen: leere Zustaende am Anfang oder Ende sind Tabulatoren und Zeilenumbrueche
+        // do not trim: empty states at the start or end are tabs and line breaks
         for (String zustand : (eingabe == null ? "" : eingabe).split("\n", -1)) {
             felder.add(List.of(zustand.split("\t", -1)));
         }
@@ -79,7 +79,7 @@ final class AutomatJson {
         return j.feld("folge", r.folge()).ende().toString();
     }
 
-    /** Felder eines Befehls in das offene Objekt. */
+    /** Fields of an instruction into the open object. */
     private static Json befehl(Json j, FsmBefehl b) {
         return j.feld("id", b.id()).feld("gruppe", b.gruppe().kennung()).feld("syntax", b.syntax())
                 .feld("format", b.format()).feld("wirkung", b.wirkung());

@@ -19,17 +19,15 @@ import java.util.Map;
 
 import static de.ro.testat.latex.Tex.f;
 
-/** Aufgabentext und Loesung fuer die Kodier-Aufgaben. */
+/** Exercise text and solution for the encoding exercises. */
 public final class EncodingTex {
 
     private EncodingTex() {
     }
 
-    // ------------------------------------------------------------------
-    // Aufgabe (fuer das Blatt der Studierenden)
-    // ------------------------------------------------------------------
+    // --- Exercise (student sheet) ---
 
-    /** Ueberschrift der Aufgabe (die Klasse tudaexercise setzt "Aufgabe N:" davor). */
+    /** Heading of the exercise (tudaexercise adds "Aufgabe N:"). */
     public static String titel(Direction dir) {
         return dir == Direction.ASM2BIN ? "Assembler $\\rightarrow$ Maschinencode"
                 : "Maschinencode $\\rightarrow$ Assembler";
@@ -55,9 +53,7 @@ public final class EncodingTex {
         return L.toString();
     }
 
-    // ------------------------------------------------------------------
-    // Loesung (fuer Tutor:innen)
-    // ------------------------------------------------------------------
+    // --- Solution (tutors) ---
 
     public static String loesung(Instance in, Encoded enc, Direction dir) {
         List<Field> fields = enc.fields();
@@ -130,7 +126,6 @@ public final class EncodingTex {
         return L.toString();
     }
 
-    // ------------------------------------------------------------------
 
     private static String regsText(Instance in, List<Field> fields) {
         Map<String, Integer> order = Map.of("rd", 0, "rs1", 1, "rs2", 2);

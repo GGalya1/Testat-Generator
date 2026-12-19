@@ -14,31 +14,23 @@ import java.util.Map;
 import static de.ro.testat.latex.Tex.f;
 
 /**
- * Baut das ShareLaTeX-Projekt auf Basis der TU-Klasse {@code tudaexercise}:
- * <pre>
- *   main.tex            Aufgabenblaetter (solution=false) - zum Drucken
- *   loesungen.tex       dieselben Blaetter mit Loesungen (solution=true) - fuer Tutor:innen
- *   praeambel.tex       gemeinsame Praeambel (aus src/main/resources/latex)
- *   kopf.tex            Autor:innen, Semester, Kurztitel (aus src/main/resources/latex)
- *   riscv.tex           listings-Stil fuer RISC-V (aus src/main/resources/latex)
- *   zusatz.tex          Pakete, die die Aufgaben dieses Testats brauchen (erzeugt)
- *   blaetter/NNNNNN.tex ein Blatt pro Matrikelnummer, Aufgaben + Loesungen
- * </pre>
- * main.tex und loesungen.tex binden dieselben Blaetter ein; die Klassenoption
- * {@code solution} entscheidet, ob die {@code solution}-Umgebungen gedruckt werden.
+ * Builds the ShareLaTeX project on the TU class {@code tudaexercise}. main.tex (sheets) and loesungen.tex
+ * (with solutions) include the same sheets; only the class option {@code solution} differs.
+ *
+ * <p>Sources: [TUDa-CI], [PGF], [Listings]. See QUELLEN.md.
  */
 public final class DocumentBuilder {
 
-    /** Ein Studierender mit seinen Aufgaben. */
+    /** One student with their exercises. */
     public record Entry(String matrikel, long seed, List<Exercise.Part> parts) {
     }
 
-    /** Statische Dateien, die unveraendert ins Projekt kopiert werden. */
+    /** Static files copied unchanged into the project. */
     private static final List<String> RESOURCES = List.of("praeambel.tex", "kopf.tex", "riscv.tex");
 
     /**
-     * Klassenoptionen wie in der TU-Vorlage; LOESUNG = true/false fuer die Loesungen.
-     * Ohne String.format: das "%%" darin bringt den Formatter von TeaVM (Browser) durcheinander.
+     * Class options as in the TU template; LOESUNG = true/false.
+     * No String.format: the "%%" in it confuses the TeaVM formatter.
      */
     private static final String DOCUMENTCLASS = """
             \\documentclass[
@@ -58,20 +50,19 @@ public final class DocumentBuilder {
     private DocumentBuilder() {
     }
 
-    /** Liefert Pfad im Zip -> Dateiinhalt. */
+    /** Returns path in zip -&gt; file content. */
     public static Map<String, String> build(Testat testat, String werkName, List<Entry> entries) {
         return build(testat, werkName, entries, DocumentBuilder::resource);
     }
 
-    /** Namen der statischen Dateien (praeambel.tex, ...), die {@code ressourcen} liefern muss. */
+    /** Names of the static files (praeambel.tex, ...) that {@code ressourcen} must provide. */
     public static List<String> resourceNames() {
         return RESOURCES;
     }
 
     /**
-     * Wie {@link #build(Testat, String, List)}, aber die statischen Dateien kommen von
-     * {@code ressourcen} (Name -> Inhalt) statt aus dem Klassenpfad. Fuer den Browser: dort gibt
-     * es kein getResourceAsStream, die Webseite laedt die Dateien selbst und reicht sie herein.
+     * Like {@link #build(Testat, String, List)}, but static files come from {@code ressourcen} instead of the
+     * classpath (the browser has no getResourceAsStream).
      */
     public static Map<String, String> build(Testat testat, String werkName, List<Entry> entries,
                                             java.util.function.Function<String, String> ressourcen) {
@@ -90,7 +81,7 @@ public final class DocumentBuilder {
             body.append("\\input{blaetter/").append(e.matrikel()).append("}\n");
             files.put("blaetter/" + e.matrikel() + ".tex", blatt(testat, e));
         }
-        // Titel und Dateiname koennen vom Benutzer kommen: im Kommentar nur ohne Zeilenumbruch
+        // title and file name may come from the user: no line breaks inside the comment
         String comment = "% " + einzeilig(testat.title()) + " (" + einzeilig(werkName) + "), Vorlage: " + testat.id() + "\n";
         files.put("main.tex", comment + "% Aufgabenblaetter zum Drucken\n" + document(false, body));
         files.put("loesungen.tex", comment + "% Loesungen fuer Tutor:innen\n" + document(true, body));
@@ -101,7 +92,7 @@ public final class DocumentBuilder {
         return DOCUMENTCLASS.replace("LOESUNG", Boolean.toString(solution)) + "\\input{praeambel}\n\n\\begin{document}\n" + body + "\\end{document}\n";
     }
 
-    /** Ein Blatt: Titelbox mit Matrikelnummer, dann die Aufgaben in tudaexercise-Umgebungen. */
+    /** One sheet: title box with matriculation number, then the exercises. */
     static String blatt(Testat testat, Entry e) {
         StringBuilder L = new StringBuilder();
         L.append("% Matrikelnummer ").append(e.matrikel()).append(f(", Seed %016x\n", e.seed()));
@@ -118,7 +109,7 @@ public final class DocumentBuilder {
         for (int i = 0; i < parts.size(); i++) {
             Exercise.Part p = parts.get(i);
             if (i > 0) {
-                L.append("\\IfSolutionT{\\clearpage}\n"); // im Loesungsdokument jede Aufgabe auf eigener Seite
+                L.append("\\IfSolutionT{\\clearpage}\n"); // in the solution document each exercise on its own page
             }
             L.append("\\begin{task}{").append(p.titel()).append("}\n");
             L.append(p.aufgabe());

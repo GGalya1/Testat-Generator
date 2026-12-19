@@ -8,14 +8,10 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 
 /**
- * Seeds fuer die Aufgaben.
+ * Seeds. With key: first 8 bytes of HMAC-SHA256(key, topic + "|" + matriculation number), top bit cleared;
+ * unpredictable without the key. Without key: random (reproducible only via the assignment file).
  *
- * Mit Schluessel: seed = HMAC-SHA256(schluessel, thema + "|" + matrikelnummer).
- * Gleicher Schluessel + gleiche Matrikelnummer + gleiches Thema = gleiche Aufgabe,
- * aber ohne Schluessel laesst sich die Aufgabe nicht vorhersagen.
- * Fuer eine Wiederholung (Nachtestat) einfach einen neuen Schluessel verwenden.
- *
- * Ohne Schluessel: zufaelliger Seed; reproduzierbar nur ueber die Zuordnungsdatei.
+ * <p>Sources: [RFC2104], [FIPS180-4], [RFC4231]. See QUELLEN.md.
  */
 public final class SeedDeriver {
 

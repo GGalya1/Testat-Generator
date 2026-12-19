@@ -7,14 +7,11 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * "Rekursive Funktion in RISC-V" (wie Uebung 3.4/3.7): Eine zufaellige rekursive C-Funktion
- * aus {@link RecursionForms} ist nach der Aufrufkonvention in Assembler zu uebersetzen, dazu
- * ein Hauptprogramm, das sie aufruft.
+ * "Rekursive Funktion in RISC-V": translate a random recursive C function ({@link RecursionForms})
+ * following the calling convention, plus a main program. Checked against the C interpreter, also in
+ * strict mode.
  *
- * <p>Kontrolle: Die Kontrollwerte berechnet der C-Interpreter aus genau dem C-Code der Aufgabe;
- * die Musterloesung muss im Simulator fuer alle Kontrollargumente dieselben Werte liefern,
- * auch im strengen Modus (t- und a-Register nach jedem Ruecksprung zerstoert), und sp sowie
- * alle s-Register wiederherstellen.
+ * <p>Sources: [HH21, ch. 6], [RV-psABI]. See QUELLEN.md.
  */
 public final class RecursionToAssembler implements Exercise {
 
@@ -25,7 +22,7 @@ public final class RecursionToAssembler implements Exercise {
         this("zufall");
     }
 
-    /** @param auswahl "zufall" oder Formen, z. B. "potenz,binom" */
+    /** @param auswahl "zufall" or shapes, e.g. "potenz,binom" */
     public RecursionToAssembler(String auswahl) {
         this.auswahl = Auswahl.normal(auswahl);
         this.pool = Auswahl.formen(auswahl, RecursionForms.Form.class, false, "rekursion");
@@ -51,7 +48,7 @@ public final class RecursionToAssembler implements Exercise {
         RecursionForms.Form form = pool.get(rng.nextInt(pool.size()));
         RecursionForms.Instanz f = RecursionForms.erzeuge(form, rng);
 
-        // Werte aus dem C-Interpreter, Musterloesung dagegen pruefen
+        // values from the C interpreter, check the model solution against them
         List<String> kontrolle = ConventionCheck.kontrollwerte(f.cCode(), f.funktion(), f.name(), f.params(), f.kontrolle());
         String aufruf = ConventionCheck.aufruf(f.name(), f.aufgabe());
         int ergebnis = ConventionCheck.geprueft(f.cCode(), f.funktion(), f.name(), f.params(), f.aufgabe());
@@ -89,7 +86,7 @@ public final class RecursionToAssembler implements Exercise {
         return new Part("Rekursive Funktion in RISC-V", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** "Das Argument n steht in a0" bzw. "Die Argumente x, n stehen in a0, a1". */
+    /** "Das Argument n steht in a0" or "Die Argumente x, n stehen in a0, a1". */
     static String argumentText(List<String> params) {
         if (params.size() == 1) {
             return "Das Argument \\texttt{" + params.get(0) + "} steht in \\texttt{a0}";

@@ -9,7 +9,7 @@ import de.ro.testat.rv.Mnemonic;
 import java.util.List;
 import java.util.Random;
 
-/** Gemeinsame Logik fuer Assembler -> Maschinencode und Maschinencode -> Assembler. */
+/** Shared logic for assembly -&gt; machine code and machine code -&gt; assembly. */
 abstract class EncodingExercise implements Exercise {
 
     private final Direction direction;
@@ -17,8 +17,8 @@ abstract class EncodingExercise implements Exercise {
     private final List<Mnemonic> pool;
 
     /**
-     * @param auswahl Befehle, aus denen gezogen wird: "zufall", ein Format ("B"), eine Gruppe
-     *                ("Load", "Shift"), ein Befehl ("beq") oder eine Liste ("B,J,S")
+     * @param auswahl instructions to draw from: "zufall", a format ("B"), a group ("Load", "Shift"),
+     *                one instruction ("beq") or a list ("B,J,S")
      */
     EncodingExercise(Direction direction, String auswahl) {
         this.direction = direction;
@@ -32,7 +32,7 @@ abstract class EncodingExercise implements Exercise {
         return id() + "(" + auswahl + ")";
     }
 
-    /** TikZ fuer die Schemata und die Farben (gleiche Farbe = gleiche Herkunft). */
+    /** TikZ for the diagrams and colours (same colour = same origin). */
     private static final List<String> PREAMBLE = List.of(
             "\\usepackage{tikz}",
             "\\usetikzlibrary{decorations.pathreplacing}",

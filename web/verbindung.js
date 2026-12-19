@@ -1,10 +1,10 @@
-// Verbindung von einer Seite zum Generator (generator-kern.js). Normal laeuft der Kern in einem
-// Web Worker, damit die Seite beim Rechnen nicht stockt; ohne Module-Worker direkt auf der Seite.
-// Benutzt von app.js (Uebungsblaetter), probelauf.js (Code ausprobieren) und automat.js (Automat ueben).
+// Connection from a page to the generator core: in a web worker if module workers are supported,
+// otherwise directly on the page.
+// Sources: [MDN-Workers], [WebDev-ModuleWorkers]. See QUELLEN.md.
 
 /**
- * Startet den Worker und liefert eine Funktion (typ, auftrag) => Promise<Antwort>.
- * typ: "katalog", "erzeugen", "ausfuehren", "fsmKatalog", "fsmBefehl" oder "fsmPruefen" (siehe generator-kern.js, bearbeiten).
+ * Starts the worker and returns (typ, auftrag) => Promise<Antwort>.
+ * typ: "katalog", "erzeugen", "ausfuehren", "fsmKatalog", "fsmBefehl" or "fsmPruefen" (see generator-kern.js).
  */
 export function generatorStarten() {
   let direkt = null;
@@ -28,7 +28,7 @@ export function generatorStarten() {
   let naechste = 1;
   const offen = new Map();
   let ohneWorker = false;
-  // Anfragen erst schicken, wenn der Worker sein Modul geladen hat (meldet sich mit "bereit")
+  // send requests only after the worker has loaded its module (it says "bereit")
   let workerBereit;
   const bereit = new Promise((r) => { workerBereit = r; });
   worker.onmessage = (e) => {
@@ -40,7 +40,7 @@ export function generatorStarten() {
     offen.delete(e.data.id);
     eintrag?.fertig(e.data);
   };
-  // Browser ohne Module-Worker: dasselbe direkt auf der Seite
+  // browser without module workers: same directly on the page
   worker.onerror = (e) => {
     e.preventDefault();
     ohneWorker = true;

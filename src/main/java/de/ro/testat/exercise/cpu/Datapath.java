@@ -14,17 +14,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Modell des Mehrtakt-Datenpfads aus der Vorlesung (Harris &amp; Harris, RISC-V Edition).
+ * Symbolic model of the multicycle datapath (Harris &amp; Harris). Per cycle: one ALU operation, one memory
+ * access, one register write; the ALU result may only go to the PC in the same cycle (else via ALUOut).
  *
- * <p>Ein Takt ({@link Step}) waehlt die Steuersignale. Pro Takt gilt wie in der Vorlesung:
- * hoechstens eine ALU-Operation, ein Speicherzugriff (Adresse = Result, AdrSrc = 1) und ein
- * Schreibzugriff auf das Registerfeld. Das Ergebnis der ALU darf im selben Takt nur in den PC
- * (wie in Fetch), nicht ins Registerfeld oder als Speicheradresse - dafuer gibt es ALUOut.
- * Die Register ALUOut, Data, A und WriteData uebernehmen in jedem Takt einen neuen Wert.
- *
- * <p>{@link #shortest} sucht ab dem Zustand nach Decode alle kuerzesten Steuerfolgen, die die
- * Wirkung eines Befehls ({@link Goal}) erzeugen. {@link #simulate} fuehrt eine Folge mit
- * konkreten Zahlen aus (unbenutzte Signale = Zufall) und dient als unabhaengige Kontrolle.
+ * <p>Sources: [HH21, ch. 7]. See QUELLEN.md.
  */
 final class Datapath {
 
@@ -55,10 +48,10 @@ final class Datapath {
         }
     }
 
-    /** Ein Takt: ALU-Quellen (null = ALU unbenutzt), Result-Quelle (null = unbenutzt) und was mit Result geschieht. */
+    /** One cycle: ALU sources (null = ALU unused), Result source (null = unused) and what happens with Result. */
     record Step(SrcA a, SrcB b, Res res, boolean read, boolean regWrite, boolean pcUpdate, boolean memWrite) {
 
-        /** Steuersignale in der Schreibweise der Vorlesung (nicht genannte = 0 bzw. beliebig). */
+        /** Control signals in lecture notation (unnamed = 0 or don't care). */
         List<String> signals() {
             List<String> s = new ArrayList<>();
             if (a != null) {
@@ -86,8 +79,8 @@ final class Datapath {
     }
 
     /**
-     * Wirkung eines Befehls, Werte symbolisch: Summen aus pc, rs1, rs2, imm, 4 ("pc+4") oder
-     * Speicherinhalte ("M[rs1+imm]"). pc = Adresse des Befehls (OldPC). null = keine Wirkung.
+     * Effect of an instruction, symbolic: sums of pc, rs1, rs2, imm, 4 ("pc+4") or memory contents
+     * ("M[rs1+imm]"). pc = address of the instruction (OldPC). null = no effect.
      */
     record Goal(String rd, String pc, String memAddr, String memVal) {
         Goal {
@@ -98,9 +91,7 @@ final class Datapath {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Symbolische Werte
-    // ------------------------------------------------------------------
+    // --- Symbolic values ---
 
     static final String UNKNOWN = "?";
 
@@ -129,21 +120,24 @@ final class Datapath {
         return x.equals(UNKNOWN) ? UNKNOWN : "M[" + x + "]";
     }
 
-    /** Zustand der Register (symbolisch) und erledigte Wirkungen. */
+    /** Register state (symbolic) and effects already done. */
     record Sym(String pcReg, String aluOut, String data, String a, String wd,
                boolean rdDone, boolean pcDone, boolean memDone) {
     }
 
-    /** Nach S0 (Fetch) und S1 (Decode): PC = pc+4, ALUOut = pc+imm, A = rs1, WriteData = rs2. */
+    /** After S0 (Fetch) and S1 (Decode): PC = pc+4, ALUOut = pc+imm, A = rs1, WriteData = rs2. */
     static Sym afterDecode() {
         return new Sym("4+pc", "imm+pc", UNKNOWN, "rs1", "rs2", false, false, false);
     }
 
-    // ------------------------------------------------------------------
-    // Suche
-    // ------------------------------------------------------------------
+    // --- Search ---
 
-    /** Alle kuerzesten Steuerfolgen (nach Decode), leer wenn bis maxSteps keine existiert. */
+    /**
+     * All shortest control sequences after Decode (empty if none up to maxSteps). Iterative deepening;
+     * only steps that compute parts of the goal are tried.
+     *
+     * <p>Sources: [Korf85]. See QUELLEN.md.
+     */
     static List<List<Step>> shortest(Goal g, int maxSteps) {
         Set<String> sums = new LinkedHashSet<>();
         Set<String> mems = new LinkedHashSet<>();
@@ -207,7 +201,7 @@ final class Datapath {
         };
     }
 
-    /** Sinnvolle Takte: die ALU rechnet nur benoetigte Summen, Result wird nur fuer passende Wirkungen genutzt. */
+    /** Sensible cycles: the ALU only computes needed sums, Result is only used for matching effects. */
     static List<Step> options(Sym s, Goal g, Set<String> sums, Set<String> mems) {
         List<Step> out = new ArrayList<>();
         List<SrcA> as = new ArrayList<>(Arrays.asList(SrcA.values()));
@@ -236,7 +230,7 @@ final class Datapath {
                     if (r.equals(UNKNOWN)) {
                         continue;
                     }
-                    boolean viaReg = res != Res.ALURESULT; // ALU-Ergebnis nur direkt in den PC
+                    boolean viaReg = res != Res.ALURESULT; // ALU result only directly into the PC
                     boolean canRead = viaReg && mems.contains(mem(r));
                     boolean canReg = viaReg && g.rd() != null && !s.rdDone() && g.rd().equals(r);
                     boolean canPc = g.pc() != null && !s.pcDone() && g.pc().equals(r);
@@ -268,7 +262,7 @@ final class Datapath {
                 s.rdDone() || w, s.pcDone() || st.pcUpdate(), s.memDone() || st.memWrite());
     }
 
-    /** Wirkung eines Taktes als Registertransfer, z. B. "ALUOut <- rs1 + imm" (LaTeX). */
+    /** Effect of one cycle as register transfer, e.g. "ALUOut &lt;- rs1 + imm" (LaTeX). */
     static List<String> effects(Sym s, Step st) {
         List<String> e = new ArrayList<>();
         String alu = st.a() == null ? UNKNOWN : add(valA(s, st.a()), valB(s, st.b()));
@@ -297,7 +291,7 @@ final class Datapath {
 
     private static final List<String> ORDER = List.of("pc", "rs1", "rs2", "imm", "4");
 
-    /** Symbolischer Wert lesbar: "M[imm+rs1]" -> "Mem[rs1 + imm]", pc -> PC. */
+    /** Readable symbolic value: "M[imm+rs1]" -&gt; "Mem[rs1 + imm]", pc -&gt; PC. */
     static String tex(String v) {
         if (v == null || v.equals(UNKNOWN)) {
             return "?";
@@ -311,11 +305,9 @@ final class Datapath {
                 .collect(Collectors.joining(" + "));
     }
 
-    // ------------------------------------------------------------------
-    // Konkrete Simulation (Selbstkontrolle)
-    // ------------------------------------------------------------------
+    // --- Concrete simulation (self-check) ---
 
-    /** Fuehrt Fetch, Decode und die Folge aus und vergleicht mit der Wirkung des Befehls. */
+    /** Runs Fetch, Decode and the sequence with concrete numbers and compares with the effect. */
     static boolean simulate(Goal g, List<Step> steps, long seed) {
         Random r = new JdkRandom(seed);
         int pc = 4 * r.nextInt(1 << 16);
@@ -326,7 +318,7 @@ final class Datapath {
         long salt = r.nextLong();
         java.util.function.IntUnaryOperator initial = adr -> (int) ((adr * 0x9E3779B97F4A7C15L) ^ salt);
 
-        // Zustand nach Fetch (PC = PC + 4) und Decode (ALUOut = OldPC + ImmExt)
+        // state after Fetch (PC = PC + 4) and Decode (ALUOut = OldPC + ImmExt)
         int pcReg = pc + 4;
         int aluOut = pc + imm;
         int data = r.nextInt();
@@ -353,7 +345,7 @@ final class Datapath {
             };
             int adr = st.read() || st.memWrite() ? result : pcReg;
             int readVal = memory.getOrDefault(adr, initial.applyAsInt(adr));
-            // Taktflanke
+            // clock edge
             if (st.memWrite()) {
                 memory.put(adr, wd);
                 writes.put(adr, wd);

@@ -24,7 +24,7 @@ class AuswahlTest {
         assertEquals(List.of(Farbe.BLAU, Farbe.GRUEN_HELL), Auswahl.formen("Blau, gruen-hell", Farbe.class, false, "test"));
     }
 
-    /** Exakter Name hat Vorrang vor einem Praefix (gruen ist auch Praefix von gruen_hell). */
+    /** An exact name wins over a prefix (gruen is also a prefix of gruen_hell). */
     @Test
     void praefixNurWennKeinExakterTreffer() {
         assertEquals(List.of(Farbe.GRUEN), Auswahl.formen("gruen", Farbe.class, true, "test"));
@@ -45,14 +45,14 @@ class AuswahlTest {
         assertEquals("b", Auswahl.variante(" B ", "t", "a", "b"));
         assertThrows(IllegalArgumentException.class, () -> Auswahl.variante("c", "t", "a", "b"));
     }
-    /** Leere Teile ("B,,J", ",B") werden uebersprungen; nur Kommas ist ein Fehler mit erlaubten Werten. */
+    /** Empty parts ("B,,J", ",B") are skipped; only commas is an error listing the allowed values. */
     @Test
     void leereTeileUndNurKommas() {
         assertEquals(List.of(Farbe.BLAU), Auswahl.formen(",blau,", Farbe.class, true, "test"));
         assertEquals(List.of(Farbe.ROT, Farbe.BLAU), Auswahl.formen("rot,,blau", Farbe.class, true, "test"));
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Auswahl.formen(",", Farbe.class, false, "test"));
         assertTrue(e.getMessage().contains("rot, gruen_hell, gruen, blau"), e.getMessage());
-        // ueber den Katalog: frueher "Interner Fehler" (leere Liste)
+        // via the catalogue
         assertThrows(IllegalArgumentException.class, () -> Exercises.create("mehrtakt-neu", ","));
     }
 }

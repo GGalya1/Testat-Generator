@@ -11,16 +11,16 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * "Stack nachvollziehen": Gegeben ist ein Programm mit rekursiver Funktion (mit Adressen wie in
- * RARS). Gefragt sind sp und der Stackinhalt, wenn der Basisfall zum ersten Mal erreicht wird,
- * und das Ergebnis. Die Werte kommen aus dem Simulator (Haltepunkt) und werden mit dem
- * erwarteten Aufbau der Stackrahmen verglichen.
+ * "Stack nachvollziehen": sp and stack contents when the base case is reached for the first time.
+ * Values come from the simulator (breakpoint) and are checked against the expected frames.
+ *
+ * <p>Sources: [HH21, ch. 6], [RARS]. See QUELLEN.md.
  */
 public final class StackTrace implements Exercise {
 
     static final List<Integer> SP_START = List.of(0x7FFF_EFFC, 0x7FFF_F000, 0x0001_0000, 0x0000_2000);
 
-    /** Ein Wort auf dem Stack. */
+    /** One word on the stack. */
     record Eintrag(int adresse, int wert, String bedeutung) {
     }
 
@@ -47,7 +47,7 @@ public final class StackTrace implements Exercise {
         }
         int sp = bei.ende()[2];
         List<Eintrag> stack = erwartet(f, k, sp0, s0, prog);
-        // Selbstkontrolle: Simulator == erwarteter Aufbau der Stackrahmen
+        // self-check: simulator == expected layout of the stack frames
         if (sp != stack.get(stack.size() - 1).adresse()) {
             throw new IllegalStateException("Interner Fehler: sp passt nicht zum Rahmenmodell");
         }
@@ -97,9 +97,9 @@ public final class StackTrace implements Exercise {
         return new Part("Stack nachvollziehen", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** Erwarteter Stack: je Aufruf ein Rahmen mit ra (oben) und s0 (darunter), aeusserer Aufruf zuerst. */
+    /** Expected stack: one frame per call with ra (top) and s0 (below), outermost call first. */
     static List<Eintrag> erwartet(RecursiveFunction f, int k, int sp0, int s0, AsmText prog) {
-        int raMain = RiscvParser.TEXT_BASE + 8;           // nach "jal ra, f" in main (dritter Befehl)
+        int raMain = RiscvParser.TEXT_BASE + 8;           // after "jal ra, f" in main (third instruction)
         int raRek = RiscvParser.TEXT_BASE + 4 * jalIndex(prog);
         List<Eintrag> out = new ArrayList<>();
         int n = k;
@@ -119,7 +119,7 @@ public final class StackTrace implements Exercise {
         }
     }
 
-    /** Befehlsindex direkt nach dem rekursiven "jal ra, f" in der Funktion. */
+    /** Instruction index right after the recursive "jal ra, f" in the function. */
     private static int jalIndex(AsmText prog) {
         int idx = 0;
         int treffer = 0;

@@ -15,17 +15,15 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Jedes Beispiel in src/test/resources/probelauf sagt am Ende selbst, was herauskommen muss:
+ * Each example in src/test/resources/probelauf states its expected result at the end:
  *
  * <pre>
- *   # ERWARTET: a0 x10 = 55 (0x00000037)        (Assembler: #, C: //)
- *   // ERWARTET-CLI: Rueckgabewert: 0            (nur Kommandozeile, Rekursionsgrenze 2000 statt 500)
- *   # ERWARTET-STRENG: FEHLER in Zeile 7         (Assembler mit --streng / "Strenger Modus")
+ *   # ERWARTET: a0 x10 = 55 (0x00000037)        (assembly: #, C: //)
+ *   // ERWARTET-CLI: Rueckgabewert: 0            (command line only, recursion limit 2000 instead of 500)
+ *   # ERWARTET-STRENG: FEHLER in Zeile 7         (assembly with --streng)
  * </pre>
  *
- * Der Text muss im Bericht vorkommen (Leerzeichen zusammengefasst). Ohne diese Angaben pruefte
- * web/test/smoke.mjs nur "JavaScript = JVM" - so wurde einmal ein falscher Bericht (nicht ausgerichtetes
- * .word) zur Referenz. Neues Beispiel: Ergebnis von Hand ueberlegen und als ERWARTET dazuschreiben.
+ * The text must appear in the report (whitespace collapsed). New example: work out the result by hand.
  */
 class ProbelaufBeispieleTest {
 
@@ -33,7 +31,7 @@ class ProbelaufBeispieleTest {
 
     @Test
     void jedesBeispielLiefertDasErwarteteErgebnis() throws Exception {
-        GrosserStack.aktivieren(); // ERWARTET-CLI mit 2000 Aufrufen Rekursionstiefe wie in der Kommandozeile
+        GrosserStack.aktivieren(); // ERWARTET-CLI with recursion depth 2000 as on the command line
         List<String> fehler = new ArrayList<>();
         List<Path> dateien;
         try (Stream<Path> s = Files.list(Path.of(getClass().getResource("/probelauf").toURI()))) {
@@ -54,7 +52,7 @@ class ProbelaufBeispieleTest {
                     case "-CLI" -> asm ? Probelauf.assembler(q, Probelauf.MAX_SCHRITTE_ASM, 0).text()
                             : Probelauf.c(q, Probelauf.MAX_SCHRITTE_C).text();
                     case "-STRENG" -> Probelauf.assembler(q, Probelauf.MAX_SCHRITTE_ASM, 0, true).text();
-                    default -> asm ? Probelauf.assembler(q, Probelauf.MAX_SCHRITTE_ASM, 0, false).text() // wie die Webseite
+                    default -> asm ? Probelauf.assembler(q, Probelauf.MAX_SCHRITTE_ASM, 0, false).text() // like the website
                             : Probelauf.c(q, Probelauf.MAX_SCHRITTE_C, WebApi.MAX_TIEFE_WEB).text();
                 };
                 if (!norm(bericht).contains(norm(m.group(2)))) {

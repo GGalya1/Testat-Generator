@@ -11,21 +11,17 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * "Datenkonflikte in der Pipeline".
+ * "Datenkonflikte in der Pipeline": 5-stage pipeline as in Harris &amp; Harris (register file writes in the
+ * first half, reads in the second; forwarding into EX; one stall for lw followed by a consumer).
+ * Only programs that can be reordered without a stall are used.
  *
- * 5-stufige Pipeline wie in der Vorlesung (Harris &amp; Harris): Registerfeld schreibt in der
- * ersten, liest in der zweiten Takthaelfte; Forwarding von EX/MEM und MEM/WB in die EX-Stufe;
- * Hazard-Einheit haelt bei lw mit direkt folgendem Verbraucher einen Takt an.
- *
- * Zufaellig: ein Programm aus 5-6 Befehlen ohne Spruenge. Gefragt: RAW-Abhaengigkeiten,
- * nops ohne Forwarding, Stalls und Pipeline-Diagramm mit Forwarding, Umordnung ohne Stall.
- * Der Generator nimmt nur Programme, bei denen es eine solche Umordnung gibt.
+ * <p>Sources: [HH21, ch. 7], [PH20, ch. 4], [HP17, ch. 3]. See QUELLEN.md.
  */
 public final class PipelineHazards implements Exercise {
 
     enum Op { ALU, LOAD, STORE }
 
-    /** Befehl: Text, Art, Zielregister (oder null) und gelesene Register. */
+    /** Instruction: text, kind, destination register (or null) and source registers. */
     record Instr(String text, Op op, String rd, List<String> srcs) {
         boolean writes(String r) {
             return rd != null && rd.equals(r);
@@ -40,7 +36,7 @@ public final class PipelineHazards implements Exercise {
         }
     }
 
-    /** RAW-Abhaengigkeit: Befehl to liest reg, das zuletzt Befehl from geschrieben hat (Indizes 0-basiert). */
+    /** RAW dependency: instruction to reads reg last written by instruction from (0-based). */
     record Dep(int from, int to, String reg) {
         int distance() {
             return to - from;
@@ -76,9 +72,7 @@ public final class PipelineHazards implements Exercise {
         throw new IllegalStateException("kein passendes Programm gefunden");
     }
 
-    // ------------------------------------------------------------------
-    // Programm
-    // ------------------------------------------------------------------
+    // --- Program ---
 
     static List<Instr> program(Random rng) {
         int n = 5 + rng.nextInt(2);
@@ -107,7 +101,7 @@ public final class PipelineHazards implements Exercise {
                     int imm = op.equals("slli") ? 1 + rng.nextInt(4) : 1 + rng.nextInt(60);
                     ins = new Instr(op + " " + rd + ", " + a + ", " + imm, Op.ALU, rd, List.of(a));
                 } else {
-                    // sw rs2, off(rs1): rs2 = a (Wert), rs1 = b (Basis)
+                    // sw rs2, off(rs1): rs2 = a (value), rs1 = b (base)
                     ins = new Instr("sw " + a + ", " + off + "(" + b + ")", Op.STORE, null, a.equals(b) ? List.of(a) : List.of(b, a));
                 }
             }
@@ -119,7 +113,7 @@ public final class PipelineHazards implements Exercise {
         return out;
     }
 
-    /** Quellregister: oft eines der zuletzt geschriebenen, damit Abhaengigkeiten entstehen. */
+    /** Source registers: often a recently written one, so that dependencies occur. */
     private static String src(Random rng, List<String> written) {
         if (!written.isEmpty() && rng.nextInt(10) < 6) {
             int k = Math.min(2, written.size());
@@ -128,9 +122,7 @@ public final class PipelineHazards implements Exercise {
         return REGS[rng.nextInt(REGS.length)];
     }
 
-    // ------------------------------------------------------------------
-    // Analyse
-    // ------------------------------------------------------------------
+    // --- Analysis ---
 
     static List<Dep> deps(List<Instr> p) {
         List<Dep> out = new ArrayList<>();
@@ -147,19 +139,19 @@ public final class PipelineHazards implements Exercise {
         return out;
     }
 
-    /** Ohne Forwarding: Verbraucher liest in ID, Erzeuger schreibt in WB (erste Takthaelfte) -> Abstand >= 3. */
+    /** Without forwarding: consumer reads in ID, producer writes in WB (first half) -&gt; distance &gt;= 3. */
     static boolean hazardWithoutForwarding(Dep d) {
         return d.distance() < 3;
     }
 
-    /** Mit Forwarding bleibt nur lw mit direkt folgendem Verbraucher. */
+    /** With forwarding only lw followed directly by a consumer remains. */
     static boolean hazardWithForwarding(List<Instr> p, Dep d) {
         return p.get(d.from()).op() == Op.LOAD && d.distance() == 1;
     }
 
-    /** nops vor jedem Befehl (ohne Forwarding, minimal). ID(j) &gt;= WB(i) &lt;=&gt; Abstand in Takten &gt;= 3. */
+    /** Minimal nops before each instruction without forwarding: ID(j) &gt;= WB(i) &lt;=&gt; distance &gt;= 3. */
     static int[] nopsWithoutForwarding(List<Instr> p) {
-        int[] c = new int[p.size()];   // Takt, in dem der Befehl geholt wird
+        int[] c = new int[p.size()];   // cycle in which the instruction is fetched
         int[] nops = new int[p.size()];
         for (int j = 0; j < p.size(); j++) {
             int t = j == 0 ? 1 : c[j - 1] + 1;
@@ -174,7 +166,7 @@ public final class PipelineHazards implements Exercise {
         return nops;
     }
 
-    /** EX-Takt jedes Befehls mit Forwarding und Hazard-Einheit (erster Befehl: IF in Takt 1, EX in Takt 3). */
+    /** EX cycle of each instruction with forwarding and hazard unit (first: IF in cycle 1, EX in cycle 3). */
     static int[] exCycles(List<Instr> p) {
         int[] e = new int[p.size()];
         for (int j = 0; j < p.size(); j++) {
@@ -194,16 +186,14 @@ public final class PipelineHazards implements Exercise {
         return e[e.length - 1] - 3 - (p.size() - 1);
     }
 
-    /** Takte vom ersten IF bis zum letzten WB. */
+    /** Cycles from the first IF to the last WB. */
     static int cycles(int instructions, int bubbles) {
         return instructions + bubbles + 4;
     }
 
-    // ------------------------------------------------------------------
-    // Umordnung
-    // ------------------------------------------------------------------
+    // --- Reordering ---
 
-    /** Muss Befehl i (i &lt; j) vor j bleiben? RAW, WAR, WAW und Speicherreihenfolge (sw nie ueber lw/sw). */
+    /** Must instruction i (i &lt; j) stay before j? RAW, WAR, WAW and memory order (sw never past lw/sw). */
     static boolean mustPrecede(Instr i, Instr j) {
         if (i.rd() != null && (j.reads(i.rd()) || j.writes(i.rd()))) {
             return true;
@@ -214,7 +204,7 @@ public final class PipelineHazards implements Exercise {
         return i.memory() && j.memory() && (i.op() == Op.STORE || j.op() == Op.STORE);
     }
 
-    /** Alle zulaessigen Reihenfolgen; beste = wenigste Stalls, dann geringste Verschiebung. */
+    /** All allowed orders; best = fewest stalls, then least movement. */
     static List<Integer> bestOrder(List<Instr> p) {
         List<List<Integer>> all = new ArrayList<>();
         enumerate(p, new ArrayList<>(), new boolean[p.size()], all);
@@ -268,9 +258,7 @@ public final class PipelineHazards implements Exercise {
         return order.stream().map(p::get).toList();
     }
 
-    // ------------------------------------------------------------------
-    // LaTeX
-    // ------------------------------------------------------------------
+    // --- LaTeX ---
 
     private Part render(List<Instr> p, List<Dep> deps, List<Integer> order) {
         int n = p.size();
@@ -336,7 +324,7 @@ public final class PipelineHazards implements Exercise {
         return new Part("Datenkonflikte in der Pipeline", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** Nummerierte Befehlsliste; mit nops (Anzahl vor jedem Befehl), falls angegeben. */
+    /** Numbered instruction list; with nops (count before each instruction) if given. */
     private static String listing(List<Instr> p, int[] nops) {
         StringBuilder sb = new StringBuilder("\\begin{tabular}[t]{rl}\n");
         for (int j = 0; j < p.size(); j++) {
@@ -359,8 +347,8 @@ public final class PipelineHazards implements Exercise {
     }
 
     /**
-     * Pipeline-Diagramm. ex == null: leeres Raster fuer die Aufgabe.
-     * Befehl j: IF ab ID-Beginn von j-1, ID ab EX von j-1 bis EX(j)-1, dann EX, MEM, WB.
+     * Pipeline diagram; ex == null: empty grid for the exercise.
+     * Instruction j: IF from the start of ID of j-1, ID from EX of j-1 to EX(j)-1, then EX, MEM, WB.
      */
     static String diagram(List<Instr> p, int[] ex, int cols) {
         StringBuilder sb = new StringBuilder("{\\scriptsize\\setlength{\\tabcolsep}{3pt}\\renewcommand{\\arraystretch}{1.25}%\n");

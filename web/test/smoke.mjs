@@ -1,9 +1,7 @@
-// Prueft das mit TeaVM erzeugte generator.js in Node:
-//   1. Jeder Fall aus der JVM-Referenz (WebReferenzTest) liefert Zeichen fuer Zeichen dasselbe
-//      (Blaetter fuer alle Vorlagen und Aufgabentypen, der Probelauf mit Beispielprogrammen und der Automaten-Trainer).
-//   2. Zeitmessung je Vorlage.
-//   3. Ein ZIP wird gebaut (zum Pruefen mit "unzip -t").
-// Aufruf (nach mvn -Pweb package):  node web/test/smoke.mjs target/site target/web-referenz.jsonl
+// Checks the TeaVM generator.js in Node against the JVM reference (WebReferenzTest), character by
+// character; also measures time per template and builds a ZIP.
+// Usage (after mvn -Pweb package):  node web/test/smoke.mjs target/site target/web-referenz.jsonl
+// Sources: [McKeeman98]. See QUELLEN.md.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,7 +16,7 @@ for (const name of katalog.ressourcen) {
 }
 console.log(`Katalog: ${katalog.vorlagen.length} Vorlagen, ${katalog.typen.length} Aufgabentypen`);
 
-/** Erste Stelle, an der sich zwei Ausgaben unterscheiden, lesbar machen. */
+/** Make the first difference between two outputs readable. */
 function unterschied(jvm, js) {
   let a, b;
   try {
@@ -28,7 +26,7 @@ function unterschied(jvm, js) {
     return `JS-Ausgabe ist kein JSON: ${js.slice(0, 300)}`;
   }
   if (!b.ok) return `JS meldet Fehler: ${b.fehler}`;
-  // lange Texte: Blaetter (dateien) bzw. der Bericht im Probelauf (text)
+  // long texts: sheets (dateien) or the Probelauf report (text)
   const lang = a.dateien ? a.dateien : { text: a.text };
   const langJs = a.dateien ? b.dateien ?? {} : { text: b.text };
   for (const [datei, inhalt] of Object.entries(lang)) {
@@ -77,7 +75,7 @@ for (const zeile of readFileSync(referenz, "utf8").split("\n")) {
   zeiten.set(name, z);
   if (aus === f.ausgabe) ok++;
   else {
-    // Probelauf: je Beispielprogramm eine Gruppe, damit jede Abweichung im Log steht
+    // Probelauf: one group per example program, so every difference is logged
     const gruppe = f.probelauf ? `probelauf ${f.probelauf}` : f.fsm ? `automat ${f.befehl ?? "katalog"}` : name;
     fehler.push({ name: gruppe, text: `${name} ${fall}: ${unterschied(f.ausgabe, aus)}` });
     if (!ersterFehlerFall && !f.fsm && aus.startsWith('{"ok":false')) ersterFehlerFall = { ...f, fall };
@@ -95,7 +93,7 @@ if (beispiel.ok) writeFileSync(join(site, "..", "smoke.zip"), zipErstellen(beisp
 
 console.log(`\n${ok} von ${ok + fehler.length} Faellen gleich wie auf der JVM.`);
 if (ersterFehlerFall) {
-  // Denselben Fall noch einmal ohne Abfangen in Java: zeigt, wo es im Code passiert
+  // run the same case again without catching in Java: shows where it happens
   const f = ersterFehlerFall;
   console.log(`\nStack fuer ${f.probelauf ? "probelauf" : f.vorlage || f.kette} ${f.fall}:`);
   try {
@@ -110,7 +108,7 @@ if (ersterFehlerFall) {
   }
 }
 if (fehler.length) {
-  // je Vorlage/Aufgabentyp nur die erste Abweichung, damit verschiedene Ursachen sichtbar werden
+  // per template/type only the first difference, so different causes stay visible
   const erste = new Map();
   for (const f of fehler) if (!erste.has(f.name)) erste.set(f.name, f.text);
   const betroffen = [...new Set(fehler.map((f) => f.name))];

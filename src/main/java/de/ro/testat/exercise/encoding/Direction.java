@@ -1,6 +1,6 @@
 package de.ro.testat.exercise.encoding;
 
-/** Richtung einer Kodier-Aufgabe. */
+/** Direction of an encoding exercise. */
 public enum Direction {
     ASM2BIN, BIN2ASM
 }

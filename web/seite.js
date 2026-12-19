@@ -1,13 +1,13 @@
-// Kleinigkeiten, die alle Seiten (app.js, probelauf.js, automat.js) brauchen.
+// Shared helpers for all pages (app.js, probelauf.js, automat.js).
 
-/** Statuszeile (#status) unter dem Knopf; fehler = rot. */
+/** Status line (#status) below the button; fehler = red. */
 export function meldung(text, fehler = false) {
   const status = document.querySelector("#status");
   status.className = fehler ? "status fehler" : "status";
   status.textContent = text;
 }
 
-/** Gemerktes aus localStorage (nur in diesem Browser), sonst {}. */
+/** Remembered values from localStorage (this browser only), otherwise {}. */
 export function gemerkt(schluessel) {
   try {
     const wert = JSON.parse(localStorage.getItem(schluessel));
@@ -17,22 +17,20 @@ export function gemerkt(schluessel) {
   }
 }
 
-/** Werte zum Gemerkten hinzufuegen (vorhandene Felder bleiben, wenn sie nicht mitkommen). */
+/** Adds values to the remembered ones (other fields stay). */
 export function merken(schluessel, werte) {
   try {
     localStorage.setItem(schluessel, JSON.stringify({ ...gemerkt(schluessel), ...werte }));
   } catch {
-    // privater Modus, Speicher voll o. ae.: dann eben nicht
+    // private mode, storage full etc.: ignore
   }
 }
 
-// ---------------------------------------------------------------- Hell/Dunkel
-// Das Skript im <head> jeder Seite setzt data-thema schon vor dem ersten Zeichnen (gemerkte Wahl,
-// sonst wie das System). Hier nur der Knopf #thema in der Reiterleiste.
+// --- light/dark: the script in each <head> sets data-thema before the first paint; here only the button
 
 const THEMA = "ro-thema";
 
-// Symbole als SVG: Mond/Sonne als Schriftzeichen sitzen je nach Schrift nicht in der Mitte des runden Knopfs
+// icons as SVG: moon/sun characters are not centred in every font
 const MOND = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
 const SONNE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 
@@ -54,15 +52,15 @@ if (themaKnopf) {
     try {
       localStorage.setItem(THEMA, neu);
     } catch {
-      // ohne Speicher gilt die Wahl nur bis zum Neuladen
+      // without storage the choice lasts until reload
     }
   });
-  // Solange nichts gewaehlt ist, dem System folgen (z. B. automatischer Wechsel am Abend)
+  // follow the system while nothing is chosen
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (e) => {
     try {
       if (localStorage.getItem(THEMA)) return;
     } catch {
-      // egal
+      // ignore
     }
     themaSetzen(e.matches ? "dunkel" : "hell");
   });

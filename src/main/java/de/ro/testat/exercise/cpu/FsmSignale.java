@@ -8,26 +8,26 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Steuersignale eines Zustands im Mehrtakt-Steuerwerk, wie Studierende sie eingeben: Multiplexer
- * (null = nicht angegeben, also beliebig) und Schreibsignale (nicht angegeben = 0).
+ * Control signals of one state as entered by students: multiplexers (null = not given, don't care) and
+ * write signals (not given = 0).
  */
 public record FsmSignale(String srcA, String srcB, String aluOp, String resultSrc, String adrSrc,
                          boolean irWrite, boolean pcUpdate, boolean branch, boolean regWrite, boolean memWrite) {
 
-    /** Eingabefelder je Zustand (S9 und S10 brauchen 5 Signale). */
+    /** Input fields per state (S9 and S10 need 5 signals). */
     public static final int FELDER = 5;
 
-    /** Fetch und Decode, wie in der Vorlesung (fest, nicht auszufuellen). */
+    /** Fetch and Decode as in the lecture (fixed). */
     public static final List<String> FETCH = State.S0.signals;
     public static final List<String> DECODE = State.S1.signals;
 
     static final FsmSignale LEER = new FsmSignale(null, null, null, null, null, false, false, false, false, false);
 
-    /** Ein Eingabefehler: Zustand (0 = erster Zustand nach Decode, -1 = alle), Feld (0-4, -1 = keins), Text. */
+    /** Input error: state (0 = first after Decode, -1 = all), field (0-4, -1 = none), text. */
     public record Eingabefehler(int zustand, int feld, String text) {
     }
 
-    /** Signale der Vorlesung mit Breite in Bit (0 = Schreibsignal); die Reihenfolge steht so in Fehlermeldungen. */
+    /** Lecture signals with width in bits (0 = write signal); this order is used in error messages. */
     private enum Signal {
         ADR_SRC("AdrSrc", 1), IR_WRITE("IRWrite", 0), ALU_SRC_A("ALUSrcA", 2), ALU_SRC_B("ALUSrcB", 2),
         ALU_OP("ALUOp", 2), RESULT_SRC("ResultSrc", 2), PC_UPDATE("PCUpdate", 0), BRANCH("Branch", 0),
@@ -59,7 +59,7 @@ public record FsmSignale(String srcA, String srcB, String aluOp, String resultSr
         }
     }
 
-    /** Nur die ALU (Quellen und Operation). */
+    /** ALU only (sources and operation). */
     static FsmSignale nurAlu(String srcA, String srcB, String aluOp) {
         return new FsmSignale(srcA, srcB, aluOp, null, null, false, false, false, false, false);
     }
@@ -68,14 +68,14 @@ public record FsmSignale(String srcA, String srcB, String aluOp, String resultSr
         return srcA != null || srcB != null || aluOp != null;
     }
 
-    /** Vorschlaege fuer die Eingabefelder (Schreibweise der Vorlesung). */
+    /** Suggestions for the input fields (lecture notation). */
     public static List<String> vorschlaege() {
         return List.of("ALUSrcA = 00", "ALUSrcA = 01", "ALUSrcA = 10", "ALUSrcB = 00", "ALUSrcB = 01", "ALUSrcB = 10",
                 "ALUOp = 00", "ALUOp = 01", "ALUOp = 10", "ResultSrc = 00", "ResultSrc = 01", "ResultSrc = 10",
                 "AdrSrc = 0", "AdrSrc = 1", "RegWrite", "MemWrite", "PCUpdate", "Branch", "IRWrite");
     }
 
-    /** Die Signale in der Schreibweise der Vorlesung, z. B. ["ALUSrcA = 10", "ALUSrcB = 01", "RegWrite"]. */
+    /** Signals in lecture notation, e.g. ["ALUSrcA = 10", "ALUSrcB = 01", "RegWrite"]. */
     List<String> schreibweise() {
         List<String> l = new ArrayList<>();
         String[][] mux = {{"ALUSrcA", srcA}, {"ALUSrcB", srcB}, {"ALUOp", aluOp}, {"ResultSrc", resultSrc}, {"AdrSrc", adrSrc}};
@@ -94,7 +94,7 @@ public record FsmSignale(String srcA, String srcB, String aluOp, String resultSr
         return l;
     }
 
-    /** Liest die Felder eines Zustands ("ALUSrcA = 10", "RegWrite", ...); Fehler kommen in fehler. */
+    /** Parses the fields of a state ("ALUSrcA = 10", "RegWrite", ...); errors go to fehler. */
     static FsmSignale lesen(int zustand, List<String> felder, List<Eingabefehler> fehler) {
         Map<String, String> werte = new HashMap<>();
         if (felder.size() > FELDER) {
@@ -133,7 +133,7 @@ public record FsmSignale(String srcA, String srcB, String aluOp, String resultSr
                 "1".equals(werte.get("Branch")), "1".equals(werte.get("RegWrite")), "1".equals(werte.get("MemWrite")));
     }
 
-    /** Normierter Wert ("00", "1", "0" fuer ein ausgeschaltetes Schreibsignal) oder null bei Fehler. */
+    /** Normalised value ("00", "1", "0" for a disabled write signal) or null on error. */
     private static String normWert(Signal signal, String wert) {
         int b = signal.breite;
         if (b == 0) {

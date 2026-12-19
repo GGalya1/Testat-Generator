@@ -10,13 +10,10 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * "Schreibstrategien": Eine Folge von lw/sw auf einem kleinen direkt abgebildeten Cache,
- * einmal mit Write-Through ohne Write-Allocate (A), einmal mit Write-Back mit Write-Allocate (B).
- * Gefragt: Hit/Miss je Zugriff, Rueckschreiben in B, Anzahl der Hauptspeicherzugriffe und die
- * am Ende schmutzigen Bloecke.
+ * "Schreibstrategien": lw/sw on a small direct-mapped cache with write-through/no-allocate (A) and
+ * write-back/allocate (B).
  *
- * <p>Kontrolle: unabhaengige Zaehlung ueber eine eigene Tabelle Satz -&gt; (Tag, dirty) und
- * Invarianten (A schreibt jedes sw genau einmal in den Speicher; B liest bei jedem Miss).
+ * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See QUELLEN.md.
  */
 public final class WritePolicy implements Exercise {
 
@@ -169,7 +166,7 @@ public final class WritePolicy implements Exercise {
                 zeilen, za == null);
     }
 
-    /** Zweite Zaehlung: eigene Tabelle Satz -> {Tag, dirty}. */
+    /** Second count: own table set -&gt; {tag, dirty}. */
     private static void unabhaengig(List<Op> ops, int blockWorte, int bloecke, int lesenA, int schreibenA, int lesenB, int schreibenB) {
         Map<Integer, Integer> wt = new HashMap<>();
         Map<Integer, int[]> wb = new HashMap<>();

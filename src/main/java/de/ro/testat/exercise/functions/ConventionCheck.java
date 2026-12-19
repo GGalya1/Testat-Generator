@@ -10,13 +10,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Gemeinsame Bausteine fuer Funktionsaufgaben: Stackrahmen (Prolog/Epilog), Hauptprogramm,
- * Werte aus dem C-Interpreter und die Pruefung einer Musterloesung gegen die Aufrufkonvention.
+ * Shared parts of the function exercises: stack frames, main program, values from the C interpreter and
+ * the calling-convention check (normal and strict mode). A model solution that fails is never output.
  *
- * <p>Die Pruefung laeuft zweimal: normal und im strengen Modus des Simulators, der bei jedem
- * Ruecksprung alle t- und a-Register (ausser a0) mit Zufallswerten ueberschreibt. Zusaetzlich
- * muessen sp und alle s-Register nach dem Aufruf wieder ihre alten Werte haben. Eine
- * Musterloesung, die das nicht einhaelt, wird nie ausgegeben.
+ * <p>Sources: [RV-psABI], [HH21, ch. 6], [Lindig05]. See QUELLEN.md.
  */
 final class ConventionCheck {
 
@@ -26,14 +23,14 @@ final class ConventionCheck {
     /** s0..s11 */
     static final int[] S_REG = {8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27};
 
-    /** Stackrahmen fuer ra und s0..s(anzahlS-1); ra liegt oben, s0 darunter usw. */
+    /** Stack frame for ra and s0..s(anzahlS-1); ra on top, s0 below, etc. */
     static int rahmen(int anzahlS) {
         return 4 * (anzahlS + 1);
     }
 
     static void prolog(AsmText t, int anzahlS) {
         int r = rahmen(anzahlS);
-        // StringBuilder statt StringJoiner: StringJoiner gibt es in TeaVM nicht
+        // StringBuilder instead of StringJoiner: TeaVM has no StringJoiner
         StringBuilder was = new StringBuilder("ra");
         for (int i = 0; i < anzahlS; i++) {
             was.append(", s").append(i);
@@ -55,7 +52,7 @@ final class ConventionCheck {
         t.b("jalr zero, 0(ra)", "ret");
     }
 
-    /** Konstante in ein Register laden (addi, bei grossen Werten lui + addi). */
+    /** Load a constant (addi, for large values lui + addi). */
     static void lade(AsmText t, String reg, int wert, String kommentar) {
         if (wert >= -2048 && wert <= 2047) {
             t.b("addi " + reg + ", zero, " + wert, kommentar);
@@ -67,7 +64,7 @@ final class ConventionCheck {
         t.b("addi " + reg + ", " + reg + ", " + lo);
     }
 
-    /** Hauptprogramm: Argumente nach a0, a1, ... laden, name aufrufen, mit ecall enden. */
+    /** Main program: load arguments into a0, a1, ..., call name, end with ecall. */
     static AsmText main(String name, List<String> params, int[] args) {
         AsmText t = new AsmText();
         t.marke("main");
@@ -90,8 +87,8 @@ final class ConventionCheck {
     }
 
     /**
-     * Wert eines Aufrufs, berechnet vom C-Interpreter. null, wenn das Programm nicht in
-     * maxSchritte endet oder einen Laufzeitfehler hat (dann wird die Variante verworfen).
+     * Value of a call computed by the C interpreter; null if it does not end within maxSchritte or fails
+     * (then the variant is discarded).
      */
     static Integer cWert(String cFunktionen, String aufruf, int maxSchritte) {
         String prog = cFunktionen + "\nint main() {\n    return " + aufruf + ";\n}\n";
@@ -111,8 +108,8 @@ final class ConventionCheck {
     }
 
     /**
-     * Musterloesung pruefen: Hauptprogramm ruft name(args) auf; nach dem Lauf muss a0 = erwartet
-     * sein, sp und s0..s11 unveraendert - im normalen und im strengen Modus.
+     * Checks a model solution: main calls name(args); afterwards a0 = erwartet, sp and s0..s11 unchanged,
+     * in normal and strict mode.
      */
     static void pruefe(AsmText funktionen, String name, List<String> params, int[] args, int erwartet) {
         AsmText prog = main(name, params, args).anhaengen(funktionen);
@@ -146,8 +143,8 @@ final class ConventionCheck {
     }
 
     /**
-     * Kontrollwerte: fuer jedes Argument den Wert aus dem C-Interpreter holen, die Musterloesung
-     * damit pruefen ({@link #pruefe}) und "\\texttt{f(args)} = Wert" fuer die Loesung liefern.
+     * Check values: C-interpreter value for each argument, checks the model solution ({@link #pruefe}) and
+     * returns "\\texttt{f(args)} = value" for the solution.
      */
     static List<String> kontrollwerte(String cCode, AsmText funktionen, String name, List<String> params, List<int[]> argumente) {
         List<String> out = new java.util.ArrayList<>();
@@ -157,24 +154,24 @@ final class ConventionCheck {
         return out;
     }
 
-    /** Wert von name(args) aus dem C-Interpreter; die Musterloesung muss ihn ebenfalls liefern. */
+    /** Value of name(args) from the C interpreter; the model solution must return the same. */
     static int geprueft(String cCode, AsmText funktionen, String name, List<String> params, int[] args) {
         int w = cWert(cCode, aufruf(name, args));
         pruefe(funktionen, name, params, args, w);
         return w;
     }
 
-    /** Teilaufgabe "Hauptprogramm" (gleich fuer alle Funktionsaufgaben). */
+    /** Subtask "Hauptprogramm" (same for all function exercises). */
     static String hauptprogrammItem(String aufruf) {
         return "\\item Schreiben Sie ein Hauptprogramm, das \\texttt{" + aufruf
                 + "} aufruft und danach mit \\texttt{ecall} (\\texttt{a7} = 10) endet.\n";
     }
 
-    /** Einleitung der Musterloesung (gleich fuer alle Funktionsaufgaben). */
+    /** Introduction of the model solution (same for all function exercises). */
     static final String LOESUNG_EINLEITUNG = "M\\\"ogliche L\\\"osung (Pseudobefehle wie \\texttt{li}, \\texttt{mv}, "
             + "\\texttt{call}, \\texttt{ret} sind ebenso richtig";
 
-    /** Argument-Ausdruck ("v", "v + w", "v - w", "v * w") nach ziel berechnen; Variablen per reg. */
+    /** Computes an argument expression ("v", "v + w", "v - w", "v * w") into ziel. */
     static void argument(AsmText t, String ausdruck, String ziel, Map<String, String> reg) {
         String[] teile = ausdruck.split(" ");
         if (teile.length == 1) {

@@ -15,9 +15,9 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 /**
- * "Arrays im Speicher" (wie Uebung 3.10): Arrays stehen im Datensegment, eine Schleife in C
- * (Skalarprodukt, Summe, Maximum, Zaehlen, Umrechnen, Umdrehen, Praefixsumme) ist in RISC-V zu
- * uebersetzen. Kontrolle: Musterloesung im RISC-V-Simulator == derselbe C-Code im C-Interpreter.
+ * "Arrays im Speicher": a C loop over arrays in the data segment, translated to RISC-V.
+ *
+ * <p>Sources: [HH21, ch. 6]. See QUELLEN.md.
  */
 public final class ArrayToAssembler implements Exercise {
 
@@ -25,9 +25,9 @@ public final class ArrayToAssembler implements Exercise {
         SKALARPRODUKT(true, true), SUMME_GROESSER(true, false), MAXIMUM(true, false), ZAEHLEN(true, false),
         UMRECHNEN(false, false), UMDREHEN(false, true), PRAEFIXSUMME(false, false);
 
-        /** Ergebnis in result/a0 (sonst im Speicher). */
+        /** Result in result/a0 (otherwise in memory). */
         final boolean result;
-        /** braucht ein zweites Array b. */
+        /** needs a second array b. */
         final boolean zweiArrays;
 
         Form(boolean result, boolean zweiArrays) {
@@ -43,7 +43,7 @@ public final class ArrayToAssembler implements Exercise {
         this("zufall");
     }
 
-    /** @param auswahl "zufall" oder Formen, z. B. "skalarprodukt,maximum" */
+    /** @param auswahl "zufall" or shapes, e.g. "skalarprodukt,maximum" */
     public ArrayToAssembler(String auswahl) {
         this.auswahl = Auswahl.normal(auswahl);
         this.pool = Auswahl.formen(auswahl, Form.class, true, "array");
@@ -71,7 +71,7 @@ public final class ArrayToAssembler implements Exercise {
         String c = cCode(f, n, k, faktor, plus);
         AsmText asm = asm(f, a, b, k, faktor, plus);
 
-        // Kontrolle: Simulator vs. C-Interpreter
+        // check: simulator vs. C interpreter
         String cVoll = "int a[" + n + "] = " + liste(a) + ";\n" + (f.zweiArrays ? "int b[" + n + "] = " + liste(b) + ";\n" : "") + c;
         CInterpreter.Ergebnis ce = CInterpreter.run(CParser.parse(cVoll), 1_000_000);
         RiscvParser.Programm prog = asm.programm();

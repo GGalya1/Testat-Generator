@@ -8,14 +8,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * "Cache-Parameter und Adresszerlegung": Aus Kapazitaet, Blockgroesse und Assoziativitaet
- * sind Bloecke, Saetze, die Bitbreiten von Tag/Satz/Block-Offset/Byte-Offset und der
- * Speicherbedarf zu bestimmen, dazu die Zerlegung einer Adresse (vorwaerts). Oder umgekehrt:
- * aus der Aufteilung der Adresse die Cache-Parameter (rueckwaerts).
+ * "Cache-Parameter und Adresszerlegung": from capacity, block size and associativity to bit widths and
+ * storage (forward), or back from the address split (backward).
  *
- * <p>Kontrolle: Bitbreiten ergeben 32, Saetze · Wege · Blockgroesse = Kapazitaet, und die
- * Zerlegung per Division (Modell) stimmt mit der Zerlegung per Bitmaske ueberein und ergibt
- * zusammengesetzt wieder die Adresse.
+ * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See QUELLEN.md.
  */
 public final class CacheParameters implements Exercise {
 
@@ -25,7 +21,7 @@ public final class CacheParameters implements Exercise {
         this("zufall");
     }
 
-    /** @param auswahl "vorwaerts", "rueckwaerts" oder "zufall" */
+    /** @param auswahl "vorwaerts", "rueckwaerts" or "zufall" */
     public CacheParameters(String auswahl) {
         this.auswahl = Auswahl.variante(auswahl, "cache-bits", "vorwaerts", "rueckwaerts");
     }
@@ -50,7 +46,7 @@ public final class CacheParameters implements Exercise {
         if (n == 0) {
             if (rueck) {
                 n = 4;
-            } else {                                      // voll assoziativ: nur kleine Caches (bis 4 KiB)
+            } else {                                      // fully associative: small caches only (up to 4 KiB)
                 kap = Math.min(kap, 4096);
                 n = kap / block;
             }
@@ -140,7 +136,7 @@ public final class CacheParameters implements Exercise {
         return new Part("Cache-Parameter aus der Adresszerlegung", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** Adresse binaer, Felder durch | getrennt. */
+    /** Address in binary, fields separated by |. */
     private static String binaer(int adr, int tb, int sb, int bo) {
         String bits = String.format("%32s", Integer.toBinaryString(adr)).replace(' ', '0');
         StringBuilder sbl = new StringBuilder("\\texttt{");
@@ -159,7 +155,7 @@ public final class CacheParameters implements Exercise {
         return sbl.append("} (Tag | Satz | Block-Offset | Byte-Offset)").toString();
     }
 
-    /** Zerlegung per Division (Modell) gegen Zerlegung per Bitmaske. */
+    /** Decomposition by division (model) vs. by bit mask. */
     static void pruefe(CacheModel c, int adr) {
         int bo = c.blockOffsetBits();
         int sb = c.satzBits();

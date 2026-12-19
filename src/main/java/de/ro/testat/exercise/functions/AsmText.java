@@ -8,14 +8,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Baut ein Assemblerprogramm Zeile fuer Zeile auf und kann es als Text (fuer den Simulator),
- * als LaTeX-Listing (optional mit Adressen wie in RARS) und als ausgefuehrtes Programm liefern.
- * Jeder Befehl entspricht genau einem Maschinenbefehl (keine Pseudobefehle, die RARS in zwei
- * Befehle uebersetzt), damit die Adressen im Listing stimmen.
+ * Builds an assembly program line by line: as text (simulator), as LaTeX listing (optionally with RARS
+ * addresses) or run. One line = one machine instruction (no pseudo-instructions), so addresses match.
  */
 final class AsmText {
 
-    /** Eine Zeile: Direktive/Marke (befehl == null) oder Befehl mit optionalem Kommentar. */
+    /** One line: directive/label (befehl == null) or instruction with optional comment. */
     record Zeile(String marke, String befehl, String kommentar, boolean markiert) {
     }
 
@@ -40,13 +38,13 @@ final class AsmText {
         return this;
     }
 
-    /** Befehl mit Markierung (*) im Listing, z. B. fuer einen Haltepunkt. */
+    /** Instruction marked with (*) in the listing, e.g. for a breakpoint. */
     AsmText markiert(String befehl, String kommentar) {
         zeilen.add(new Zeile(null, befehl, kommentar, true));
         return this;
     }
 
-    /** Haengt alle Zeilen von t an. */
+    /** Appends all lines of t. */
     AsmText anhaengen(AsmText t) {
         zeilen.addAll(t.zeilen);
         return this;
@@ -56,7 +54,7 @@ final class AsmText {
         return zeilen;
     }
 
-    /** Quelltext; Zeile i (ab 1) entspricht zeilen().get(i-1). */
+    /** Source text; line i (from 1) is zeilen().get(i-1). */
     String text() {
         StringBuilder sb = new StringBuilder();
         for (Zeile z : zeilen) {
@@ -73,7 +71,7 @@ final class AsmText {
         return sb.toString();
     }
 
-    /** Quelltextzeile (ab 1) der markierten Zeile. */
+    /** Source line (from 1) of the marked line. */
     int markierteZeile() {
         for (int i = 0; i < zeilen.size(); i++) {
             if (zeilen.get(i).markiert()) {
@@ -83,7 +81,7 @@ final class AsmText {
         throw new IllegalStateException("keine Zeile markiert");
     }
 
-    /** LaTeX-Listing; mitAdressen: Adresse vor jedem Befehl (ab 0x00400000, nur .text). */
+    /** LaTeX listing; mitAdressen: address before each instruction (from 0x00400000, .text only). */
     String listing(boolean mitAdressen, boolean kommentare) {
         StringBuilder sb = new StringBuilder("\\begin{lstlisting}\n");
         int adr = RiscvParser.TEXT_BASE;
@@ -131,10 +129,7 @@ final class AsmText {
         return e;
     }
 
-    /**
-     * Text fuer ein lstlisting: Die Vorlage setzt escapechar=%, ein % im Code muss deshalb als
-     * %\%% geschrieben werden (Escape nach LaTeX, dort \%).
-     */
+    /** Text for lstlisting: the template sets escapechar=%, so % in code is written as %\%%. */
     static String lst(String code) {
         return code.replace("%", "%\\%%");
     }

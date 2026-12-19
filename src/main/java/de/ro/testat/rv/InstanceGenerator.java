@@ -6,10 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Erzeugt zufaellige, aber sinnvolle Operanden fuer einen Befehl. */
+/** Random but sensible operands for an instruction. */
 public final class InstanceGenerator {
 
-    /** Beginn des Textsegments wie in RARS. */
+    /** Start of the text segment as in RARS. */
     public static final long TEXT_BASE = 0x00400000L;
 
     private InstanceGenerator() {
@@ -49,7 +49,7 @@ public final class InstanceGenerator {
         };
     }
 
-    /** Gleichverteilt in [lo, hi] (beide inklusive). */
+    /** Uniform in [lo, hi] (both inclusive). */
     static int randInt(Random rng, int lo, int hi) {
         return lo + rng.nextInt(hi - lo + 1);
     }

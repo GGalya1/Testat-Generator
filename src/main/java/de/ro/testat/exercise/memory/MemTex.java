@@ -3,16 +3,13 @@ package de.ro.testat.exercise.memory;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** LaTeX-Hilfen fuer die Speicheraufgaben: Tabellen, Zahlen, Prozent. */
+/** LaTeX helpers for the memory exercises: tables, numbers, percent. */
 final class MemTex {
 
     private MemTex() {
     }
 
-    /**
-     * Tabelle mit Linien. spalten z. B. "|r|c|c|", zeilen als Liste von Zellen; hoch = hoehere
-     * Zeilen (zum Ausfuellen auf dem Aufgabenblatt).
-     */
+    /** Table with rules. spalten e.g. "|r|c|c|", zeilen as lists of cells; hoch = taller rows (to fill in). */
     static String tabelle(String spalten, List<String> kopf, List<List<String>> zeilen, boolean hoch) {
         StringBuilder sb = new StringBuilder("\\begin{center}\n").append(hoch ? "\\renewcommand{\\arraystretch}{1.5}\n" : "")
                 .append("\\begin{tabular}{").append(spalten).append("}\n\\hline\n");
@@ -36,7 +33,7 @@ final class MemTex {
         return (v < 0 ? "-" : "") + sb;
     }
 
-    /** Dezimalzahl mit Komma, ohne ueberfluessige Nullen: 3.40 -> "3,4" */
+    /** Decimal with comma, no trailing zeros: 3.40 -&gt; "3,4" */
     static String dez(BigDecimal v) {
         BigDecimal s = v.stripTrailingZeros();
         if (s.scale() < 0) {
@@ -45,12 +42,12 @@ final class MemTex {
         return s.toPlainString().replace(".", "{,}");
     }
 
-    /** Anteil (0.05) als Prozent "5\,\%" */
+    /** Share (0.05) as percent "5\,\%" */
     static String prozent(BigDecimal anteil) {
         return dez(anteil.movePointRight(2)) + "\\,\\%";
     }
 
-    /** Bruch und Prozent: "3/15 = 20\,\%" (Prozent auf 1 Nachkommastelle gerundet, wenn noetig) */
+    /** Fraction and percent: "3/15 = 20\,\%" (percent rounded to 1 decimal if needed) */
     static String rate(int teil, int ganz) {
         BigDecimal p = BigDecimal.valueOf(teil * 100L).divide(BigDecimal.valueOf(ganz), 1, java.math.RoundingMode.HALF_UP);
         boolean exakt = (teil * 1000L) % ganz == 0;

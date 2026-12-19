@@ -1,5 +1,5 @@
-// Minimaler ZIP-Schreiber (ohne Kompression, "stored"). Reicht fuer ein paar LaTeX-Dateien
-// und braucht keine fremde Bibliothek. Dateinamen und Inhalte als UTF-8.
+// Minimal ZIP writer (stored, no compression), names and contents in UTF-8.
+// Sources: [APPNOTE], [RFC1952] (CRC-32). See QUELLEN.md.
 
 const CRC_TABELLE = (() => {
   const t = new Uint32Array(256);
@@ -24,8 +24,8 @@ function dosZeit(d) {
 }
 
 /**
- * @param {Object<string,string>} dateien  Pfad im ZIP -> Textinhalt
- * @returns {Uint8Array} das fertige ZIP
+ * @param {Object<string,string>} dateien  path in the ZIP -> text content
+ * @returns {Uint8Array} the finished ZIP
  */
 export function zipErstellen(dateien, jetzt = new Date()) {
   const enc = new TextEncoder();
@@ -42,7 +42,7 @@ export function zipErstellen(dateien, jetzt = new Date()) {
     const kopf = new DataView(new ArrayBuffer(30));
     kopf.setUint32(0, 0x04034b50, true); // local file header
     kopf.setUint16(4, 20, true);         // version needed
-    kopf.setUint16(6, 0x0800, true);     // Bit 11: Namen in UTF-8
+    kopf.setUint16(6, 0x0800, true);     // bit 11: names in UTF-8
     kopf.setUint16(8, 0, true);          // stored
     kopf.setUint16(10, zeit, true);
     kopf.setUint16(12, datum, true);
@@ -65,7 +65,7 @@ export function zipErstellen(dateien, jetzt = new Date()) {
     z.setUint32(20, daten.length, true);
     z.setUint32(24, daten.length, true);
     z.setUint16(28, name.length, true);
-    z.setUint32(42, offset, true);       // Rest (extra, comment, disk, attrs) bleibt 0
+    z.setUint32(42, offset, true);       // rest (extra, comment, disk, attrs) stays 0
     zentral.push(new Uint8Array(z.buffer), name);
 
     offset += 30 + name.length + daten.length;

@@ -13,33 +13,28 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Eingabedatei eines Tutors / einer Tutorin.
+ * Input file of a tutor.
  *
  * <pre>
- *   # Kommentare und Leerzeilen werden ignoriert
- *   mein-geheimer-schluessel-fuer-testat-3     &lt;- optional, erste Zeile
+ *   # comments and empty lines are ignored
+ *   mein-geheimer-schluessel-fuer-testat-3     &lt;- optional, first line
  *   123456
  *   234567
  * </pre>
  *
- * Ist die erste (relevante) Zeile eine gueltige Matrikelnummer, gibt es keinen
- * Schluessel. Hinter einer Matrikelnummer darf ein Kommentar stehen ({@code 1234567  # Name}).
- * Ein Schluessel bleibt dagegen genau so, wie er dasteht (auch mit #), damit sich alte Seeds
- * nicht aendern. Ein Schluessel muss mindestens ein Zeichen enthalten, das keine
- * Ziffer ist - so wird eine vertippte Matrikelnummer nie als Schluessel gelesen.
+ * If the first line is a valid matriculation number there is no key. A key is taken exactly as written
+ * (also with #, so old seeds stay the same) and must contain a non-digit, so a mistyped number is never
+ * read as a key.
  */
 public record WerkFile(Optional<String> key, List<String> matrikel, List<String> warnings) {
 
-    /** Format der Matrikelnummer: 6 oder 7 Ziffern (die TU Darmstadt vergibt 7-stellige Nummern). */
+    /** Matriculation number: 6 or 7 digits (TU Darmstadt uses 7). */
     public static final Pattern MATRIKEL = Pattern.compile("\\d{6,7}");
     private static final Pattern ONLY_DIGITS = Pattern.compile("\\d+");
-    /** Matrikelnummer mit Kommentar dahinter, z. B. "1234567  # Erika Mustermann". */
+    /** Matriculation number with a comment, e.g. "1234567  # Erika Mustermann". */
     private static final Pattern MATRIKEL_MIT_KOMMENTAR = Pattern.compile("(\\d{6,7})\\s+#.*");
 
-    /**
-     * Liest UTF-8; ist die Datei kein gueltiges UTF-8 (alter Windows-Editor, "ANSI", z. B. ein Umlaut im Kommentar),
-     * dann als ISO-8859-1 wie im Probelauf. Frueher brach das Programm dann mit MalformedInputException ab.
-     */
+    /** Reads UTF-8; falls back to ISO-8859-1 for files from old Windows editors ("ANSI"). */
     public static WerkFile read(Path path) throws IOException {
         try {
             return parse(Files.readAllLines(path, StandardCharsets.UTF_8));
@@ -59,7 +54,7 @@ public record WerkFile(Optional<String> key, List<String> matrikel, List<String>
         boolean first = true;
 
         for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i).replace("﻿", "").trim(); // BOM entfernen (Windows-Editoren)
+            String line = lines.get(i).replace("﻿", "").trim(); // remove BOM (Windows editors)
             int lineNo = i + 1;
             if (line.isEmpty() || line.startsWith("#")) {
                 continue;

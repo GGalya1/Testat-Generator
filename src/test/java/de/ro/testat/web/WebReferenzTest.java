@@ -24,17 +24,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Schreibt Referenz-Ausgaben der WebApi (JVM) fuer feste Seeds und die Probelauf-Beispiele
- * (src/test/resources/probelauf), eine JSON-Zeile pro Fall.
- * web/test/smoke.mjs laesst dieselben Faelle durch das TeaVM-JavaScript laufen und vergleicht
- * Zeichen fuer Zeichen. Laeuft nur mit -Pweb (dort wird die Systemeigenschaft gesetzt).
+ * Writes JVM reference outputs of the WebApi (one JSON line per case); web/test/smoke.mjs compares the
+ * TeaVM JavaScript with them character by character. Runs only with -Pweb.
+ *
+ * <p>Sources: [McKeeman98], [YCER11]. See QUELLEN.md.
  */
 class WebReferenzTest {
 
     static final int SEEDS_JE_VORLAGE = 10;
     static final int SEEDS_JE_TYP = 5;
 
-    /** Beispielprogramme fuer den Probelauf (richtige, mit Syntax- und Laufzeitfehlern). */
+    /** Example programs for the Probelauf (correct, with syntax and runtime errors). */
     static final String PROBELAUF = "/probelauf";
 
     @Test
@@ -67,8 +67,8 @@ class WebReferenzTest {
                 faelle += probelauf(w, name, quelle, "", "", "");
                 if (name.endsWith(".s")) {
                     faelle += probelauf(w, name, quelle, "", "1", "");
-                    faelle += probelauf(w, name, quelle, "", "", "1");     // strenger Modus
-                    faelle += probelauf(w, name, quelle, "c", "", "");     // Assembler als C: Syntaxfehler
+                    faelle += probelauf(w, name, quelle, "", "", "1");     // strict mode
+                    faelle += probelauf(w, name, quelle, "c", "", "");     // assembly as C: syntax error
                 } else {
                     faelle += probelauf(w, name, quelle, "c", "", "");
                 }
@@ -85,7 +85,7 @@ class WebReferenzTest {
         }
     }
 
-    /** Automat ueben: Katalog, je Befehl die Loesung und veraenderte/fehlerhafte Eingaben (fester Zufall). */
+    /** Automat ueben: catalogue, one solution per instruction and changed/wrong inputs (fixed randomness). */
     private static int automat(Writer w) throws IOException {
         int faelle = 0;
         w.write("{\"fsm\":\"katalog\",\"ausgabe\":" + WebApi.json(WebApi.fsmKatalog()) + "}\n");
@@ -93,7 +93,7 @@ class WebReferenzTest {
         Random r = new Random(20261128);
         List<String> vorschlaege = FsmSignale.vorschlaege();
         List<FsmBefehl> befehle = new ArrayList<>(FsmKatalog.befehle());
-        // eigene Befehle: alle Kombinationen fuer fsmBefehl (auch die abgelehnten), jede vierte gueltige auch pruefen
+        // custom instructions: all combinations for fsmBefehl (also rejected ones), every fourth valid one checked
         int gueltig = 0;
         for (FsmKatalog.Baustein rd : FsmKatalog.rdBausteine()) {
             for (FsmKatalog.Baustein pc : FsmKatalog.pcBausteine()) {
@@ -114,7 +114,7 @@ class WebReferenzTest {
             List<List<String>> loesung = FsmSuche.eineLoesung(b);
             for (int v = 0; v < 6; v++) {
                 StringBuilder eingabe = new StringBuilder();
-                // Zahl der Zustaende: v = 1 einer weniger (falls moeglich), v = 2 ein leerer mehr
+                // number of states: v = 1 one fewer (if possible), v = 2 one empty extra
                 int anzahl = v == 1 && loesung.size() > 1 ? loesung.size() - 1 : v == 2 ? loesung.size() + 1 : loesung.size();
                 for (int z = 0; z < anzahl; z++) {
                     List<String> felder = new ArrayList<>(z < loesung.size() ? loesung.get(z) : List.of());
@@ -125,7 +125,7 @@ class WebReferenzTest {
                         felder.add(vorschlaege.get(r.nextInt(vorschlaege.size())));
                     }
                     if (v == 5 && z == 0) {
-                        felder.add("ALUSrc = 11"); // Eingabefehler
+                        felder.add("ALUSrc = 11"); // input error
                     }
                     while (felder.size() > FsmSignale.FELDER) {
                         felder.remove(0);

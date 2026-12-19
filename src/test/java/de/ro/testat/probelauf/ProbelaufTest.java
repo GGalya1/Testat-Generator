@@ -21,14 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ProbelaufTest {
 
     static {
-        // wie auf der Kommandozeile: ohne grossen Stack kommt die Java-StackOverflowError vor der
-        // eigenen Grenze (2000 Aufrufe), und die Fehlermeldung hat keine Zeilennummer
+        // as on the command line: without a large stack Java's StackOverflowError comes before our limit
         GrosserStack.aktivieren();
     }
 
-    // ------------------------------------------------------------------ Abgleich mit dem Generator
+    // --- comparison with the generator
 
-    /** Jedes vom Generator erzeugte Assemblerprogramm laeuft im Probelauf und liefert die Werte des C-Interpreters. */
+    /** Every assembly program from the generator runs in the Probelauf and gives the C-interpreter values. */
     @Test
     void generatedAssemblerRunsWithCorrectValues() {
         List<String> pool = List.of("t0", "a1", "a3");
@@ -58,7 +57,7 @@ class ProbelaufTest {
         assertTrue(n >= 4000);
     }
 
-    /** Jedes vom Generator erzeugte C-Programm (ohne Deklarationen, wie in der Aufgabe) laeuft im Probelauf. */
+    /** Every C program from the generator (without declarations, as in the exercise) runs in the Probelauf. */
     @Test
     void generatedCRunsWithCorrectValues() {
         for (Shape s : Shape.values()) {
@@ -78,7 +77,7 @@ class ProbelaufTest {
         }
     }
 
-    // ------------------------------------------------------------------ Assembler
+    // --- assembly
 
     private static RiscvMaschine.Ergebnis asm(String code) {
         RiscvParser.Programm p = RiscvParser.parse(code);
@@ -195,7 +194,7 @@ class ProbelaufTest {
         assertTrue(loop.abgebrochen() && loop.endeGrund().contains("Endlosschleife"));
     }
 
-    // ------------------------------------------------------------------ C
+    // --- C
 
     private static CInterpreter.Ergebnis c(String code) {
         return CInterpreter.run(CParser.parse(code), 1_000_000);
@@ -280,7 +279,7 @@ class ProbelaufTest {
         assertEquals(Probelauf.Sprache.C, Probelauf.erkenne("x.c", "li t0, 3"));
     }
 
-    /** Adressen wie in RARS: la, call, tail sind zwei Befehle, li zwei bei mehr als 12 Bit. */
+    /** Addresses as in RARS: la, call, tail are two instructions, li two for more than 12 bits. */
     @Test
     void pseudobefehleBelegenAdressenWieInRars() {
         RiscvParser.Programm p = RiscvParser.parse("""
@@ -299,7 +298,7 @@ class ProbelaufTest {
         assertEquals(0x00400018, e.ende()[1]);
         assertEquals(0x00400024, e.ende()[12]);
         assertEquals(0x00400028, p.adresse(p.befehle().size()));
-        // jalr mitten in einen Pseudobefehl: dort beginnt kein Befehl
+        // jalr into the middle of a pseudo-instruction: no instruction starts there
         RiscvMaschine.Ergebnis mitten = RiscvMaschine.run(
                 RiscvParser.parse("la t0, x\naddi t0, t0, -12\njalr zero, 0(t0)\nx:"), 100, 0); // x = 0x00400010
         assertTrue(mitten.meldungen().toString().contains("ungueltige Adresse 0x00400004"), mitten.meldungen().toString());
@@ -316,13 +315,13 @@ class ProbelaufTest {
         assertTrue(f.getMessage().contains("Oktalzahl"), f.getMessage());
     }
 
-    // ------------------------------------------------------------------ strenger Modus (Aufrufkonvention)
+    // --- strict mode (calling convention)
 
     private static Probelauf.Bericht streng(String asm) {
         return Probelauf.assembler(asm, Probelauf.MAX_SCHRITTE_ASM, 0, true);
     }
 
-    /** Rekursion nach Konvention, t-Register vor dem Aufruf gesichert, tail-Aufruf: kein Verstoss. */
+    /** Recursion following the convention, t registers saved before the call, tail call: no violation. */
     @Test
     void strengOhneVerstoss() {
         String asm = """
@@ -381,7 +380,7 @@ class ProbelaufTest {
         assertTrue(t.contains("FEHLER in Zeile 16: Aufrufkonvention: sp ist beim Ruecksprung"), t);
         assertTrue(t.contains("FEHLER in Zeile 7: Aufrufkonvention: t0 wird gelesen, wurde aber seit dem Aufruf von f"), t);
 
-        // ohne --streng: keine Meldung, und die Werte sind in beiden Faellen dieselben
+        // without --streng: no message, and the values are the same in both cases
         Probelauf.Bericht normal = Probelauf.assembler(asm, Probelauf.MAX_SCHRITTE_ASM, 0);
         assertFalse(normal.fehler(), normal.text());
         assertFalse(normal.text().contains("Aufrufkonvention"), normal.text());
@@ -389,7 +388,7 @@ class ProbelaufTest {
         assertArrayEquals(RiscvMaschine.run(p, 1000, 0).ende(), RiscvMaschine.runMitKonvention(p, 1000, 0).ende());
     }
 
-    /** Nicht gesichertes ra: der Ruecksprung landet nicht hinter dem Aufruf. */
+    /** ra not saved: the return does not land after the call. */
     @Test
     void strengMeldetNichtGesichertesRa() {
         String asm = """
@@ -412,7 +411,7 @@ class ProbelaufTest {
         assertEquals(1, t.split("Aufrufkonvention: ", -1).length - 1, "Schleife meldet dieselbe Stelle nur einmal\n" + t);
     }
 
-    /** Alle Musterloesungen mit Funktionsaufrufen halten die Aufrufkonvention auch im strengen Probelauf ein. */
+    /** All model solutions with calls follow the convention in the strict Probelauf. */
     @Test
     void strengMusterloesungenOhneMeldung() {
         java.util.regex.Pattern listing = java.util.regex.Pattern.compile(
@@ -422,11 +421,11 @@ class ProbelaufTest {
             for (long seed = 0; seed < 40; seed++) {
                 de.ro.testat.exercise.Exercise.Part teil = de.ro.testat.exercise.Exercises.create(id, "")
                         .generate(new de.ro.testat.testat.JdkRandom(seed * 0x9E3779B97F4A7C15L));
-                java.util.regex.Matcher m = listing.matcher(teil.aufgabe() + teil.loesung()); // stack: Programm steht in der Aufgabe
+                java.util.regex.Matcher m = listing.matcher(teil.aufgabe() + teil.loesung()); // stack: program is in the exercise text
                 while (m.find()) {
-                    // stack: Adressspalte vor jeder Zeile entfernen; %% ist ein maskiertes % (escapechar)
+                    // stack: remove the address column; %% is an escaped % (escapechar)
                     if (m.group(2).contains("{")) {
-                        continue; // C-Code der Aufgabe
+                        continue; // C code of the exercise
                     }
                     String asm = m.group(2).replace("%%", "%").replaceAll("(?m)^[0-9A-F]{8}  ", "          ");
                     Probelauf.Bericht b = streng(asm);
@@ -446,9 +445,9 @@ class ProbelaufTest {
         String t = streng("addi t0, zero, 1\nadd t1, t0, t0\n").text();
         assertTrue(t.contains("kein Funktionsaufruf (jal/jalr/call mit ra) - nichts zu pruefen."), t);
     }
-    // ------------------------------------------------------------------ Fehler aus dem Code-Review 30.11.2026
+    // --- regressions
 
-    /** Marke vor .word hinter einem .asciz: rueckt wie in RARS mit auf die ausgerichtete Adresse. */
+    /** Label before .word after .asciz moves to the aligned address, as in RARS. */
     @Test
     void datenmarkeRuecktBeimAusrichtenMit() {
         RiscvMaschine.Ergebnis e = asm("""
@@ -474,7 +473,7 @@ class ProbelaufTest {
         assertEquals(5, e.ende()[13]);
     }
 
-    /** Zeile nur aus Kommas: frueher ArrayIndexOutOfBoundsException ("Interner Fehler"), jetzt eine Meldung mit Zeile. */
+    /** A line of only commas gives a message with line, not an internal error. */
     @Test
     void zeileNurAusKommasIstSyntaxfehler() {
         for (String z : List.of(",", "x: ,", ",,\n")) {
@@ -485,16 +484,16 @@ class ProbelaufTest {
         }
     }
 
-    /** Escapes in Zeichenketten Zeichen fuer Zeichen; '#' als Zeichenkonstante ist kein Kommentar. */
+    /** String escapes character by character; '#' as a character constant is not a comment. */
     @Test
     void zeichenkettenUndZeichenkonstanten() {
-        assertEquals("a\\n", RiscvParser.zeichenkette("\"a\\\\n\""));      // Backslash + n, kein Zeilenumbruch
+        assertEquals("a\\n", RiscvParser.zeichenkette("\"a\\\\n\""));      // backslash + n, not a line break
         assertEquals("x\ty\n\"\\", RiscvParser.zeichenkette("\"x\\ty\\n\\\"\\\\\""));
         RiscvMaschine.Ergebnis e = asm("li t0, '#'   # Kommentar\n");
         assertEquals('#', e.ende()[5]);
     }
 
-    /** Division durch 0 in einer Schleife: ein Hinweis, nicht einer je Durchlauf. */
+    /** Division by zero in a loop: one hint, not one per iteration. */
     @Test
     void hinweisNullDivisionNurEinmal() {
         RiscvMaschine.Ergebnis e = RiscvMaschine.run(RiscvParser.parse("""
@@ -507,7 +506,7 @@ class ProbelaufTest {
         assertEquals(1, e.meldungen().size(), e.meldungen().toString());
     }
 
-    /** Endlosschleife mit printf bzw. viele geschriebene Woerter: Bericht bleibt klein (Webseite). */
+    /** Infinite loop with printf or many written words: the report stays small (website). */
     @Test
     void berichtWirdGekuerzt() {
         Probelauf.Bericht c = Probelauf.c("int i = 0;\nwhile (1) { printf(\"i = %d\\n\", i); i++; }\n", Probelauf.MAX_SCHRITTE_C);
@@ -524,7 +523,7 @@ class ProbelaufTest {
         assertEquals("  a\n  b", Probelauf.einruecken("a\nb\n"));
     }
 
-    /** a[i++]++ und a[i++] += x werten den Index nur einmal aus (wie in C). */
+    /** a[i++]++ and a[i++] += x evaluate the index once (as in C). */
     @Test
     void cZielWirdNurEinmalAusgewertet() {
         CInterpreter.Ergebnis e = c("""
@@ -542,7 +541,7 @@ class ProbelaufTest {
         assertLaufzeit("y += 1;\n", 1, "'y' ist nicht deklariert");
     }
 
-    /** Ohne main: Variablen der Hauptebene sind global, auch Funktionen sehen sie. */
+    /** Without main: top-level variables are global, functions see them. */
     @Test
     void cHauptebeneIstGlobal() {
         CInterpreter.Ergebnis e = c("""
@@ -556,14 +555,14 @@ class ProbelaufTest {
         assertEquals("{1, 7}", e.variablen().get("a"));
     }
 
-    /** Hinweise in Schleifen nur einmal je Zeile. */
+    /** Hints in loops only once per line. */
     @Test
     void cHinweiseNurEinmal() {
         CInterpreter.Ergebnis e = c("int s = 0;\nfor (int k = 0; k < 50; k++) {\n    s;\n    printf(\"x\", k);\n}\n");
         assertEquals(2, e.meldungen().size(), e.meldungen().toString());
     }
 
-    /** Pfeil unter der Fehlerstelle auch bei Einrueckung mit Tabulator. */
+    /** Arrow under the error position also with tab indentation. */
     @Test
     void pfeilBeiTabulator() {
         String quelle = "int main() {\n\tint x = 1\n\treturn x;\n}\n";
@@ -577,9 +576,9 @@ class ProbelaufTest {
         }
         throw new AssertionError(t);
     }
-    // ------------------------------------------------------------------ C aus Sicht von Anfaengern (30.11.2026)
+    // --- C from a beginner's view
 
-    /** Bericht wie auf der Webseite (C, Rekursionsgrenze des Browsers). */
+    /** Report as on the website (C, browser recursion limit). */
     private static String cBericht(String code) {
         return Probelauf.c(code, Probelauf.MAX_SCHRITTE_C, 500).text();
     }
@@ -591,10 +590,10 @@ class ProbelaufTest {
         }
     }
 
-    /** Typische Syntaxfehler: verstaendliche Meldung an der richtigen Stelle (frueher oft nur "';' fehlt"). */
+    /** Typical syntax errors: understandable message at the right place. */
     @Test
     void cAnfaengerSyntaxfehler() {
-        // fehlende } vor der naechsten Funktion
+        // missing } before the next function
         assertSyntax("int f(int x) {\n    if (x > 0) {\n        return 1;\n}\nint main() {\n    return f(3);\n}\n",
                 5, "fehlt davor eine schliessende '}'");
         assertSyntax("Int x = 5;", 1, "meinten Sie 'int'? (C unterscheidet Gross- und Kleinschreibung)");
@@ -613,11 +612,11 @@ class ProbelaufTest {
         assertSyntax("#ifdef DEBUG\nint x;\n#endif", 1, "#ifdef wird nicht unterstuetzt");
         assertSyntax("# Kommentar wie in Assembler\nint x;", 1, "Kommentare schreibt man in C mit //");
         assertSyntax("#define SQ(x) ((x) * (x))\nint y = SQ(2);", 1, "Makros mit Parametern");
-        // break in einer Schleife innerhalb einer Funktion bleibt erlaubt, auch nach einer anderen Funktion
+        // break in a loop inside a function stays allowed, also after another function
         enthaelt("int f() { while (1) { break; } return 1; }\nint x = f();\n", "x          = 1");
     }
 
-    /** Aus PDF/Word kopiert: unsichtbare Leerzeichen gehen, typografische Zeichen werden erklaert. */
+    /** Copied from PDF/Word: invisible spaces work, typographic characters are explained. */
     @Test
     void cKopiertAusPdf() {
         enthaelt("int\u00a0x = 5;\u200b\n", "x          = 5");
@@ -625,14 +624,14 @@ class ProbelaufTest {
         assertSyntax("int x = 5 \u2013 3;", 1, "ist kein Minus");
     }
 
-    /** #define NAME Wert wird ersetzt, auch verschachtelt; #include wird ignoriert. */
+    /** #define NAME value is replaced, also nested; #include is ignored. */
     @Test
     void cDefine() {
         enthaelt("#include <stdio.h>\n#define N 3\n#define M (N * 2)\nint a[N];\nfor (int i = 0; i < N; i++) a[i] = M + i;\n",
                 "a          = {6, 7, 8}");
     }
 
-    /** main(int argc, char *argv[]) und int *a als Array-Parameter. */
+    /** main(int argc, char *argv[]) and int *a as array parameter. */
     @Test
     void cParameterWieImLehrbuch() {
         enthaelt("int summe(int *a, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += a[i];\n    return s;\n}\n"
@@ -640,7 +639,7 @@ class ProbelaufTest {
                 "Rueckgabewert: 6", "Hinweis in Zeile 6: Parameter von main werden ignoriert");
     }
 
-    /** Warnungen wie gcc -Wall: das Programm laeuft, aber der Hinweis erklaert das unerwartete Ergebnis. */
+    /** Warnings like gcc -Wall: the program runs, the hint explains the unexpected result. */
     @Test
     void cWarnungen() {
         enthaelt("int x = 5;\nint y = 0;\nif (x = 0) {\n    y = 1;\n}\n", "Hinweis in Zeile 3: Zuweisung '=' in der Bedingung");
@@ -651,18 +650,18 @@ class ProbelaufTest {
         enthaelt("// nur ein Kommentar\n/* noch einer */\n", "keinen Code zum Ausfuehren");
     }
 
-    /** Laufzeit: void-Wert, Variable statt Funktion, Tippfehler im Funktionsnamen, Array zuweisen. */
+    /** Runtime: void value, variable instead of function, typo in a function name, assigning an array. */
     @Test
     void cAnfaengerLaufzeitfehler() {
         assertLaufzeit("void f() { }\nint x = f() + 1;\n", 2, "void-Funktion und liefert keinen Wert");
         assertLaufzeit("int f = 3;\nint x = f(2);\n", 2, "ist eine Variable, keine Funktion");
         assertLaufzeit("int x = 5;\nprintff(\"%d\", x);\n", 2, "meinten Sie 'printf'?");
         assertLaufzeit("int a[3] = {1, 2, 3};\nint b[3];\nb = a;\n", 3, "Einem ganzen Array kann nichts zugewiesen werden");
-        // void-Funktion als eigene Anweisung bleibt erlaubt
+        // a void function as a statement stays allowed
         enthaelt("int z = 0;\nvoid f() { z = 7; }\nf();\n", "z          = 7");
     }
 
-    /** Endlosschleife und zu grosse Eingabe: der Grund steht oben in "Ablauf" und unterscheidet beide Faelle. */
+    /** Infinite loop vs. too large input: the reason at the top ("Ablauf") tells them apart. */
     @Test
     void cSchrittlimitErklaertDenGrund() {
         String schleife = cBericht("int i = 0;\nwhile (i < 10) {\n    printf(\"%d\\n\", i);\n}\n");
@@ -674,7 +673,7 @@ class ProbelaufTest {
         assertTrue(rek.contains("(Rekursion zu tief)") && rek.contains("fehlt der Abbruchfall"), rek);
     }
 
-    /** printf mit Breite/Flags/%s und puts. */
+    /** printf with width/flags/%s and puts. */
     @Test
     void cPrintfBreiteUndPuts() {
         enthaelt("printf(\"%5d|%-4d|%04d|%05d|%x|%3c|%s|%ld|%i\\n\", 42, 7, 9, -42, 255, 65, \"ok\", 3, 8);\nputs(\"Ende\");\n",
@@ -682,7 +681,7 @@ class ProbelaufTest {
         assertLaufzeit("int x = 1;\nprintf(\"%s\", x);\n", 2, "%s braucht eine Zeichenkette");
     }
 
-    /** C-Code mit fehlendem ';' wird trotzdem als C erkannt (sonst Assembler-Fehler "Unbekannter Befehl 'int'"). */
+    /** C with a missing ';' is still recognised as C. */
     @Test
     void spracheErkenntKaputtesC() {
         for (String c : List.of("int x = 5\nint y = x + 1\n", "x = 5\n", "printf(\"hallo\")\n", "return 5\n",

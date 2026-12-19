@@ -17,17 +17,17 @@ import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 
-/** Gemeinsame Logik fuer C -&gt; RISC-V und RISC-V -&gt; C. */
+/** Shared logic for C -&gt; RISC-V and RISC-V -&gt; C. */
 abstract class ControlExercise implements Exercise {
 
-    /** Register fuer Variablen; Hilfsregister kommt aus dem Rest. */
+    /** Registers for variables; the scratch register is taken from the rest. */
     private static final List<String> VAR_REGS = List.of("t0", "t1", "t2", "a0", "a1", "a2", "a3", "a4", "a5");
     private static final List<String> SCRATCH_REGS = List.of("t3", "t4", "t5", "t6");
 
     private final String auswahl;
     private final List<Shape> shapes;
 
-    /** @param auswahl Formen: "zufall", "if", "schleife" oder Liste wie "while,for" */
+    /** @param auswahl shapes: "zufall", "if", "schleife" or a list like "while,for" */
     ControlExercise(String auswahl) {
         this.auswahl = auswahl == null || auswahl.isBlank() ? "zufall" : auswahl.trim();
         this.shapes = Shape.resolve(this.auswahl);
@@ -38,7 +38,7 @@ abstract class ControlExercise implements Exercise {
         return id() + "(" + auswahl + ")";
     }
 
-    /** Alles, was beide Aufgaben brauchen. */
+    /** Everything both exercises need. */
     record Generated(Shape shape, Program program, Interpreter.Result result, Map<String, String> regs,
                      String scratch, RiscvRenderer.Asm asm) {
     }
@@ -61,7 +61,7 @@ abstract class ControlExercise implements Exercise {
         return new Generated(shape, p, res, regs, scratch, asm);
     }
 
-    /** Selbstkontrolle: der Assemblercode muss dasselbe berechnen wie das C-Programm. */
+    /** Self-check: the assembly must compute the same as the C program. */
     private static void verify(Program p, Interpreter.Result res, Map<String, String> regs, RiscvRenderer.Asm asm) {
         Map<String, Integer> init = new HashMap<>();
         int garbage = 0x5A5A0000;
@@ -85,12 +85,11 @@ abstract class ControlExercise implements Exercise {
     }
 
     /**
-     * Fuehrt den erzeugten Assembler mit dem Simulator des Probelaufs aus (RiscvParser + RiscvMaschine) - also
-     * genau so, wie Studierende ihren eigenen Code pruefen. Eine Musterloesung, die der Probelauf nicht
-     * annimmt oder bei der er abbricht, ist ein interner Fehler.
+     * Runs the generated assembly in the Probelauf simulator (as students do). A model solution that it
+     * rejects is an internal error.
      *
-     * @param start Startwerte einzelner Register (ABI-Namen wie "t0", "sp")
-     * @return alle 32 Register am Ende (Index = Registernummer, siehe {@link RiscvParser#register})
+     * @param start initial values of single registers (ABI names like "t0", "sp")
+     * @return all 32 registers at the end (index = register number)
      */
     static int[] simuliere(String asm, Map<String, Integer> start) {
         RiscvParser.Programm prog = RiscvParser.parse(asm);
@@ -108,9 +107,7 @@ abstract class ControlExercise implements Exercise {
         return e.ende();
     }
 
-    // ------------------------------------------------------------------
-    // LaTeX-Bausteine
-    // ------------------------------------------------------------------
+    // --- LaTeX ---
 
     static String cListing(Program p) {
         return "\\begin{lstlisting}[language=C]\n" + CRenderer.program(p) + "\n\\end{lstlisting}\n";
@@ -128,7 +125,7 @@ abstract class ControlExercise implements Exercise {
                 .collect(Collectors.joining(", "));
     }
 
-    /** Kurzfassung fuer die Zuordnungsdatei. */
+    /** Short version for the assignment file. */
     static String kurzWerte(Generated g) {
         return g.program().vars().stream().map(v -> v.name() + "=" + g.result().value(v))
                 .collect(Collectors.joining(", "));

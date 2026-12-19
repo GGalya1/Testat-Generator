@@ -10,19 +10,15 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 /**
- * "Rechenleistung und kritischer Pfad" (Eintakt-Prozessor).
+ * "Rechenleistung und kritischer Pfad" (single-cycle processor). Tc is determined over ALL instruction
+ * classes of the processor, not only those in the program. Paths follow the simplified model of the
+ * previous test (no result mux, no extend unit).
  *
- * Zufaellig: das Programm (3-5 Befehle, mit oder ohne Speicherzugriff) und die
- * Verzoegerungszeiten. Gefragt: Takte, Pfad eines Befehls, Taktperiode Tc des
- * Prozessors, Gesamtzeit. Tc wird ueber ALLE Befehlsklassen bestimmt, die der
- * Prozessor kann - nicht nur ueber die im Programm.
- *
- * Die Pfade (Kind) folgen dem vereinfachten Modell des bisherigen Testats
- * (ohne Ergebnis-Multiplexer und Extend-Einheit). Bei Bedarf hier anpassen.
+ * <p>Sources: [HH21, ch. 7], [PH20, ch. 4]. See QUELLEN.md.
  */
 public final class SingleCycleTiming implements Exercise {
 
-    /** Bauteil mit Name, Symbol und Bereich der zufaelligen Verzoegerung (ps, Vielfache von 5). */
+    /** Component with name, symbol and range of the random delay (ps, multiples of 5). */
     enum Comp {
         PCQ("Register clk-to-Q", "t_\\mathrm{pcq}", 30, 50),
         SETUP("Register Setup", "t_\\mathrm{setup}", 40, 60),
@@ -45,7 +41,7 @@ public final class SingleCycleTiming implements Exercise {
         }
     }
 
-    /** Befehlsklasse mit ihrem Pfad durch den Eintakt-Prozessor. */
+    /** Instruction class with its path through the single-cycle processor. */
     enum Kind {
         ALU_OP("R-/I-Typ (\\texttt{add}, \\texttt{addi}, \\dots)",
                 List.of(Comp.PCQ, Comp.MEM, Comp.RF, Comp.MUX, Comp.ALU, Comp.SETUP)),
@@ -102,7 +98,7 @@ public final class SingleCycleTiming implements Exercise {
         int n = prog.size();
         boolean critInProgram = prog.stream().anyMatch(l -> l.kind() == Kind.LW);
 
-        // ---------------- Aufgabe
+        // --- exercise
         StringBuilder a = new StringBuilder();
         a.append("Gegeben sei folgendes RISC-V-Programm, das auf dem Eintakt-Prozessor aus der Vorlesung ausgef\\\"uhrt wird:\n");
         a.append("\\begin{lstlisting}\n")
@@ -118,7 +114,7 @@ public final class SingleCycleTiming implements Exercise {
         a.append("\\item Berechnen Sie die Gesamtausf\\\"uhrungszeit des Programms in Pikosekunden (ps).\n");
         a.append("\\end{enumerate}\n");
 
-        // ---------------- Loesung
+        // --- solution
         StringBuilder l = new StringBuilder();
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item ").append(n).append(" Takte: Der Eintakt-Prozessor f\\\"uhrt genau eine Instruktion pro Takt aus.\n");
@@ -141,7 +137,7 @@ public final class SingleCycleTiming implements Exercise {
         return new Part("Rechenleistung und kritischer Pfad", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** 3-5 Befehle; in etwa 40 % der Faelle ohne lw, damit klar wird, dass Tc nicht vom Programm abhaengt. */
+    /** 3-5 instructions; about 40 % without lw, to show that Tc does not depend on the program. */
     static List<Line> program(Random rng) {
         int n = 3 + rng.nextInt(3);
         boolean withLoad = rng.nextInt(10) < 6;

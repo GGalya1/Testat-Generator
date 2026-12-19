@@ -8,33 +8,30 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Automaten-Trainer fuer die Webseite ("Automat üben"): Studierende waehlen einen Befehl ({@link FsmKatalog}),
- * legen nach Fetch (S0) und Decode (S1) Zustaende an, fuellen sie mit Steuersignalen ({@link FsmSignale}) und
- * bekommen beim Pruefen die erste fehlerhafte Stelle, Hinweise ({@link FsmRueckmeldung}) und die Folgen.
+ * FSM trainer for the website ("Automat üben"): checks the states students enter after Fetch/Decode and
+ * reports the first wrong state with hints. The generator exercises do not use this model.
  *
- * <p>Gerechnet wird im symbolischen Datenpfad ({@link FsmDatenpfad}); ob die Wirkung noch erreichbar ist, sagt
- * die Suche ({@link FsmSuche}). Die Generator-Aufgaben benutzen dieses Modell nicht. Kontrolle: FsmTrainerTest
- * (Zahl der Zustaende wie in der Vorlesung und in mehrtakt-neu, Gegenprobe mit einer Simulation mit Zahlen).
+ * <p>Sources: [HH21, ch. 7], [KJH19]. See QUELLEN.md.
  */
 public final class FsmTrainer {
 
-    /** Hoechstens so viele Zustaende nach Decode (auch auf der Seite). */
+    /** Maximum number of states after Decode (also on the website). */
     public static final int MAX_ZUSTAENDE = 6;
 
     private FsmTrainer() {
     }
 
-    /** Erste fehlerhafte Stelle: Zustand (0 = Z1; = Zahl der Zustaende: es fehlen Zustaende), Text und Hinweise. */
+    /** First wrong place: state (0 = Z1; = number of states: states are missing), text and hints. */
     public record Fehler(int zustand, String text, List<String> hinweise) {
     }
 
     /**
-     * Ergebnis der Pruefung. Bei Eingabefehlern sind nur diese gesetzt.
+     * Result of the check. On input errors only those are set.
      *
-     * @param ablauf  Wirkungen je Zustand (Registertransfers)
-     * @param fehler  erste fehlerhafte Stelle; zustand = Zahl der Zustaende heisst: es fehlen noch Zustaende
-     * @param folge   was am Ende anders ist als die Wirkung des Befehls
-     * @param hinweis bei richtig: Hinweis, dass es kuerzer geht, sonst null
+     * @param ablauf  effects per state (register transfers)
+     * @param fehler  first wrong place; zustand = number of states means: states are still missing
+     * @param folge   what differs from the effect of the instruction at the end
+     * @param hinweis if correct: hint that it can be shorter, otherwise null
      */
     public record Bewertung(List<Eingabefehler> eingabefehler, List<List<String>> ablauf, boolean richtig, Fehler fehler,
                             List<String> folge, String hinweis) {
@@ -48,7 +45,7 @@ public final class FsmTrainer {
         return "Z" + (i + 1) + " (Takt " + (i + 3) + ")";
     }
 
-    /** Die Zustaende eines Versuchs, durchgerechnet: Lage vor jedem Takt, die Takte und die Lage am Ende. */
+    /** The states of one attempt, computed: situation before each cycle, the cycles and the final situation. */
     private record Lauf(List<FsmSignale> signale, List<Lage> vorher, List<Takt> takte, Lage ende) {
 
         static Lauf von(FsmBefehl b, List<FsmSignale> signale) {
@@ -87,8 +84,8 @@ public final class FsmTrainer {
     }
 
     /**
-     * Prueft die Zustaende (1 bis {@link #MAX_ZUSTAENDE}, je Zustand bis zu 5 Felder, Reihenfolge Z1, Z2, ...;
-     * nach dem letzten geht es zurueck zu S0). Mehr Zustaende als noetig sind richtig, mit Hinweis.
+     * Checks the states (1 to {@link #MAX_ZUSTAENDE}, up to 5 fields each; after the last one back to S0).
+     * More states than needed are correct, with a hint.
      */
     public static Bewertung pruefen(FsmBefehl b, List<List<String>> felder) {
         List<Eingabefehler> ef = new ArrayList<>();
@@ -114,10 +111,8 @@ public final class FsmTrainer {
     }
 
     /**
-     * Die erste fehlerhafte Stelle. Gesucht wird: definit (Regel verletzt, etwas Falsches geschrieben), verloren
-     * (Wirkung nicht mehr erreichbar, auch nicht mit weiteren Zustaenden bis {@link #MAX_ZUSTAENDE}) und - um die
-     * Ursache frueher zu finden - Umweg (nicht mehr auf dem kuerzesten Weg, insgesamt max(n, minimal) Zustaende).
-     * Ohne definiten oder verlorenen Zustand fehlen nur Zustaende.
+     * First wrong state: a rule is broken or something wrong is written, the effect is no longer reachable,
+     * or (to find the cause earlier) the shortest path was left. Otherwise only states are missing.
      */
     private static Fehler fehler(FsmBefehl b, Lauf lauf) {
         FsmSuche suche = new FsmSuche(b);
@@ -165,7 +160,7 @@ public final class FsmTrainer {
                 + "weiteren Zuständen.", MAX_ZUSTAENDE - 1 - k, true);
     }
 
-    /** Fehler im Zustand k mit Text und Hinweisen (ohne den Text selbst, wenn er schon oben steht). */
+    /** Error in state k with text and hints (without the text if it is already shown above). */
     private static Fehler stelle(FsmBefehl b, FsmSuche suche, Lauf lauf, int k, String text, int rest, boolean ohneText) {
         List<String> hinweise = FsmRueckmeldung.hinweise(b, suche, lauf.vorher().get(k), lauf.signale().get(k),
                 lauf.takte().get(k), Math.max(rest, 0), k == 0);

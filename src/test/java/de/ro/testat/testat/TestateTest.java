@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Karten der Webseite (Testate.ALLE) passen zu den Vorlagen und decken alle Aufgabentypen ab. */
+/** Website cards (Testate.ALLE) match the templates and cover all exercise types. */
 class TestateTest {
 
     @Test

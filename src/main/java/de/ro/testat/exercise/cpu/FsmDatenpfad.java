@@ -6,13 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Symbolisches Modell des Mehrtakt-Datenpfads (Harris &amp; Harris, RISC-V Edition) mit allen Signalen der
- * Vorlesung, fuer den Automaten-Trainer. Werte sind {@link FsmWert}e.
+ * Symbolic multicycle datapath with all lecture signals, for the FSM trainer. Same rules as
+ * {@link Datapath}, but violations are reported instead of discarded.
  *
- * <p>Regeln wie in {@link Datapath}: Die Register ALUOut, Data, A und WriteData uebernehmen in jedem Takt einen
- * neuen Wert; ALUResult darf im selben Takt nur in den PC, nicht ins Registerfeld und nicht als Speicheradresse.
- * Anders als {@link Datapath} werden Verstoesse nicht verworfen, sondern gemeldet. Befehlsformate zaehlen mit:
- * im I-Typ ist WriteData ein beliebiges Register, im S- und B-Typ gibt es kein rd.
+ * <p>Sources: [HH21, ch. 7]. See QUELLEN.md.
  */
 final class FsmDatenpfad {
 
@@ -20,15 +17,14 @@ final class FsmDatenpfad {
     }
 
     /**
-     * Register und bisherige Wirkung. rd/mem: zuletzt geschriebener Wert und Zahl der Schreibzugriffe;
-     * rfGeschrieben: das Registerfeld wurde schon beschrieben (A, WriteData danach unbestimmt);
-     * memFalsch: erster Schreibzugriff an eine falsche Stelle (Text) oder null.
+     * Registers and effect so far. rd/mem: last written value and number of writes; rfGeschrieben: the
+     * register file was written (A, WriteData undefined afterwards); memFalsch: first wrong write or null.
      */
     record Lage(FsmWert pcReg, FsmWert aluOut, FsmWert data, FsmWert a, FsmWert wd,
                 FsmWert rd, int rdSchreiben, FsmWert memAdr, FsmWert memWert, int memSchreiben, boolean rfGeschrieben,
                 String memFalsch) {
 
-        /** Schluessel fuer die Suche (gleiche Lage = gleiches Ergebnis). */
+        /** Key for the search (same situation = same result). */
         String key() {
             return pcReg.key + "|" + aluOut.key + "|" + data.key + "|" + a.key + "|" + wd.key + "|" + (rd == null ? "-" : rd.key)
                     + "|" + rdSchreiben + "|" + (memAdr == null ? "-" : memAdr.key + "<" + memWert.key) + "|" + memSchreiben
@@ -37,8 +33,8 @@ final class FsmDatenpfad {
     }
 
     /**
-     * Ein Takt: Lage danach, Werte von ALUResult und Result, Wirkungen zum Anzeigen, Regelverstoesse und
-     * Schreibzugriffe, die nicht zum Befehl passen.
+     * One cycle: situation after it, ALUResult and Result, effects to display, rule violations and writes
+     * that do not fit the instruction.
      */
     record Takt(Lage nachher, FsmWert alu, FsmWert result, List<String> wirkungen, List<String> verstoesse,
                 List<String> falsch) {
@@ -48,7 +44,7 @@ final class FsmDatenpfad {
         }
     }
 
-    /** Nach S0 (PC = PC + 4) und S1 (ALUOut = PC + imm, A = rs1, WriteData = rs2). */
+    /** After S0 (PC = PC + 4) and S1 (ALUOut = PC + imm, A = rs1, WriteData = rs2). */
     static Lage nachDecode(FsmBefehl b) {
         FsmWert pc = FsmWert.atom("pc");
         return new Lage(FsmWert.alu("add", pc, FsmWert.atom("4")),
@@ -60,7 +56,7 @@ final class FsmDatenpfad {
         return imFormat ? FsmWert.atom(name) : FsmWert.UNBEKANNT;
     }
 
-    /** ALU-Operation fuer ALUOp: 00 addiert, 01 subtrahiert, 10 nach funct3/funct7 des Befehls. */
+    /** ALU operation for ALUOp: 00 add, 01 sub, 10 from funct3/funct7. */
     static String operation(FsmBefehl b, String aluOp) {
         if (aluOp == null) {
             return null;
@@ -106,7 +102,7 @@ final class FsmDatenpfad {
         };
     }
 
-    /** Ein Takt mit den Signalen s, ausgehend von l. */
+    /** One cycle with signals s, starting from l. */
     static Takt takt(FsmBefehl b, Lage l, FsmSignale s) {
         FsmWert alu = aluWert(b, l, s);
         FsmWert result = resultWert(l, s, alu);
@@ -120,7 +116,7 @@ final class FsmDatenpfad {
         return new Takt(neu, alu, result, wirkungen, verstoesse, falsch);
     }
 
-    /** Regeln des Datenpfads, unabhaengig davon, was der Befehl tun soll. */
+    /** Datapath rules, independent of what the instruction should do. */
     private static List<String> regelVerstoesse(FsmBefehl b, Lage l, FsmSignale s, boolean adrAusAlu) {
         List<String> v = new ArrayList<>();
         if (s.irWrite()) {
@@ -145,7 +141,7 @@ final class FsmDatenpfad {
         return v;
     }
 
-    /** Was an der Taktflanke in die Register und den Speicher kommt. */
+    /** What goes into registers and memory at the clock edge. */
     private static Lage flanke(FsmBefehl b, Lage l, FsmSignale s, FsmWert alu, FsmWert result, FsmWert adr) {
         Ziel z = b.ziel();
         FsmWert pcNeu = l.pcReg();
@@ -168,14 +164,14 @@ final class FsmDatenpfad {
             }
         }
         boolean rf = l.rfGeschrieben() || s.regWrite();
-        // Data uebernimmt den alten Speicherinhalt (auch im Schreibtakt); nach einem Schreibzugriff ist unbekannt,
-        // ob eine andere symbolische Adresse dieselbe ist - dann ist der gelesene Wert unbestimmt
+        // Data takes the old memory content (also in the write cycle); after a write it is unknown whether
+        // another symbolic address is the same, so the read value is undefined
         FsmWert data = l.memSchreiben() > 0 ? FsmWert.UNBEKANNT : FsmWert.mem(adr);
         return new Lage(pcNeu, alu, data, register(!rf && b.hatRs1(), "rs1"), register(!rf && b.hatRs2(), "rs2"),
                 rd, rdSchreiben, memAdr, memWert, memSchreiben, rf, memFalsch);
     }
 
-    /** Registertransfers zum Anzeigen ("ALUOut ← rs1 + imm"). */
+    /** Register transfers to display ("ALUOut ← rs1 + imm"). */
     private static List<String> wirkungen(Lage l, FsmSignale s, FsmWert alu, FsmWert result, FsmWert adr, boolean adrAusAlu) {
         List<String> w = new ArrayList<>();
         if ("1".equals(s.adrSrc()) && !s.memWrite()) {
@@ -206,7 +202,7 @@ final class FsmDatenpfad {
         return w;
     }
 
-    /** Schreibzugriffe, die nicht zur Wirkung des Befehls passen. */
+    /** Writes that do not fit the effect of the instruction. */
     private static List<String> falscheWirkungen(FsmBefehl b, Lage l, FsmSignale s, FsmWert result, FsmWert adr,
                                                  FsmWert pcNeu, boolean regelnOk) {
         Ziel z = b.ziel();
@@ -242,7 +238,7 @@ final class FsmDatenpfad {
         return f;
     }
 
-    /** Ist die Wirkung des Befehls vollstaendig da (und nichts Falsches im Speicher)? */
+    /** Is the effect complete (and nothing wrong in memory)? */
     static boolean fertig(FsmBefehl b, Lage l) {
         Ziel z = b.ziel();
         boolean rdOk = z.rd() == null ? l.rdSchreiben() == 0 : l.rdSchreiben() > 0 && z.rd().gleich(l.rd());

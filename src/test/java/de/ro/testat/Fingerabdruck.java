@@ -17,28 +17,16 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * Fingerabdruck der gesamten Ausgabe: SHA-256 je Vorlage, Aufgabentyp, Probelauf-Beispiel und Katalog.
+ * Fingerprint of the whole output: SHA-256 per template (60 seeds), exercise type (40 seeds), custom chain,
+ * Probelauf example and catalogue, compared by {@link FingerabdruckTest}.
  *
- * <pre>
- *   je Vorlage   60 Seeds    (alle Blaetter Zeichen fuer Zeichen, ueber WebApi.erzeugen)
- *   je Aufgabentyp 40 Seeds
- *   eine eigene Kette mit Parametern, Titel und mehreren Seeds
- *   je Probelauf-Beispiel aus src/test/resources/probelauf: jede Sprache, mit/ohne Schritte, strenger Modus
- *   Katalog
- * </pre>
- *
- * Die erwarteten Werte stehen in src/test/resources/fingerabdruck.txt; {@link FingerabdruckTest} vergleicht
- * bei jedem "mvn test". Weicht etwas ab, hat sich die Ausgabe geaendert: Ist das absichtlich (neues
- * Aufgabenformat, geaenderte Meldung ...), diese Klasse mit dem Argument --schreiben starten (IntelliJ: main,
- * Program arguments), dann wird die Datei neu geschrieben - und die Aenderung ist im Commit zu sehen.
- * Sonst ist es ein Fehler: Studierende bekaemen mit demselben Seed ein anderes Blatt.
- *
- * Die Kommandozeile (.werk, Zip, CSV) deckt das nicht ab; dafuer vorher/nachher je ein Zip erzeugen
- * und die entpackten Dateien vergleichen (Zeitstempel im Namen ignorieren).
+ * After an intentional change run this class with --schreiben and commit the new file. Otherwise a
+ * difference is a bug: the same seed would give students a different sheet. The command line (.werk, zip,
+ * CSV) is not covered.
  */
 public final class Fingerabdruck {
 
-    /** Datei mit den erwarteten Werten (relativ zum Projektordner, wie bei mvn und IntelliJ). */
+    /** File with the expected values (relative to the project folder). */
     static final Path DATEI = Path.of("src/test/resources/fingerabdruck.txt");
 
     private Fingerabdruck() {
@@ -56,9 +44,9 @@ public final class Fingerabdruck {
         System.err.println("(" + (System.nanoTime() - t0) / 1_000_000 + " ms)");
     }
 
-    /** Name ("vorlage kodierung", "probelauf c-main.c" ...) -> Pruefsumme, in fester Reihenfolge. */
+    /** Name ("vorlage kodierung", "probelauf c-main.c" ...) -&gt; checksum, in fixed order. */
     static Map<String, String> berechne() throws Exception {
-        // ohne die LaTeX-Ressourcen liefert erzeugen() nur {"ok":false,...} - dann waere jeder Abdruck gleich
+        // without the LaTeX resources erzeugen() only returns {"ok":false,...}
         for (String r : DocumentBuilder.resourceNames()) {
             try (InputStream in = Fingerabdruck.class.getResourceAsStream("/latex/" + r)) {
                 WebApi.setzeRessource(r, new String(in.readAllBytes(), StandardCharsets.UTF_8));
@@ -88,7 +76,7 @@ public final class Fingerabdruck {
                 for (String schritte : new String[]{"", "1"}) {
                     pl.append(ok(WebApi.ausfuehren(q, sprache, schritte, ""))).append('\n');
                 }
-                pl.append(ok(WebApi.ausfuehren(q, sprache, "", "1"))).append('\n'); // strenger Modus
+                pl.append(ok(WebApi.ausfuehren(q, sprache, "", "1"))).append('\n'); // strict mode
             }
             werte.put("probelauf " + p.getFileName(), sha(pl));
         }
@@ -102,7 +90,7 @@ public final class Fingerabdruck {
         return sb.toString();
     }
 
-    /** Gegenstueck zu {@link #text}: Zeilen "name = wert", # und Leerzeilen werden ignoriert. */
+    /** Counterpart of {@link #text}: lines "name = value"; # and empty lines are ignored. */
     static Map<String, String> lies(String text) {
         Map<String, String> werte = new LinkedHashMap<>();
         for (String z : text.split("\n")) {
@@ -114,13 +102,13 @@ public final class Fingerabdruck {
         return werte;
     }
 
-    /** Feste, gut gemischte Seeds (nicht 0, 1, 2 ...: deren erste Zufallszahlen sind fast gleich). */
+    /** Fixed, well-mixed seeds (0, 1, 2 ... give almost the same first random numbers). */
     private static String seed(long i, String s) {
         long x = (i + 1) * 0x9E3779B97F4A7C15L ^ s.hashCode() * 0xBF58476D1CE4E5B9L;
         return Long.toHexString(x);
     }
 
-    /** Ein Fehler (ok:false) wuerde sonst still mitgehasht und jeder Vergleich "stimmen". */
+    /** Otherwise an error (ok:false) would be hashed silently and every comparison would pass. */
     private static String ok(String json) {
         if (!json.startsWith("{\"ok\":true")) {
             throw new IllegalStateException("WebApi meldet einen Fehler: " + json);

@@ -3,9 +3,8 @@ package de.ro.testat.testat;
 import java.util.List;
 
 /**
- * Die vier Testate, wie die Webseite sie als Karten zeigt ("Ganzes Testat"). Frueher stand das als TESTATE
- * in web/app.js und musste bei jeder Aenderung einer Vorlage von Hand nachgezogen werden; jetzt kommt es
- * ueber WebApi.katalog() auf die Seite, und TestateTest prueft, dass Karte und Vorlage zusammenpassen.
+ * The four Testate as cards on the website ("Ganzes Testat"); reach the page via WebApi.katalog().
+ * TestateTest checks that cards and templates match.
  */
 public final class Testate {
 
@@ -13,11 +12,11 @@ public final class Testate {
     }
 
     /**
-     * @param nr       Nummer des Testats
-     * @param vorlage  Vorlage aus {@link Templates}, die das ganze Testat erzeugt (ihr Titel ist der Kartentitel)
-     * @param aufgaben Text je Aufgabe auf der Karte, in der Reihenfolge der Vorlage (gleich viele wie dort)
-     * @param typen    Aufgabentypen dieses Testats fuer "Eigene Auswahl" (auch solche, die nicht in der
-     *                 Vorlage sind, z. B. mehrtakt-neu); jeder Typ gehoert zu genau einem Testat
+     * @param nr       number of the Testat
+     * @param vorlage  template from {@link Templates} for the whole Testat (its title is the card title)
+     * @param aufgaben text per exercise on the card, in template order (same count)
+     * @param typen    exercise types for "Eigene Auswahl" (also ones not in the template); each type
+     *                 belongs to exactly one Testat
      */
     public record Karte(int nr, String vorlage, List<String> aufgaben, List<String> typen) {
 

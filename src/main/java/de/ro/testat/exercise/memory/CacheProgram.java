@@ -15,13 +15,10 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * "Miss-Rate eines Programms" (wie Harris &amp; Harris, Beispiele zu Kap. 8.3): Ein kurzes
- * Programm (RISC-V-Schleife mit festen Ladeadressen oder C-Schleife ueber zwei Arrays) laeuft
- * auf zwei Cache-Konfigurationen; gefragt sind die Miss-Raten und die Einteilung der Misses.
+ * "Miss-Rate eines Programms" (like H&amp;H, ch. 8.3): miss rates of a short program on two caches. The
+ * model's address sequence must equal the accesses recorded by the RISC-V simulator.
  *
- * <p>Kontrolle: Die Adressfolge des Modells muss genau der Folge der Speicherzugriffe
- * entsprechen, die der RISC-V-Simulator beim Ausfuehren des Programms aufzeichnet (fuer die
- * C-Variante wird dazu eine gleichwertige RISC-V-Schleife mit .data-Bereich ausgefuehrt).
+ * <p>Sources: [HH21, sec. 8.3], [Hill87], [HS89]. See QUELLEN.md.
  */
 public final class CacheProgram implements Exercise {
 
@@ -31,7 +28,7 @@ public final class CacheProgram implements Exercise {
         this("zufall");
     }
 
-    /** @param auswahl "schleife", "array" oder "zufall" */
+    /** @param auswahl "schleife", "array" or "zufall" */
     public CacheProgram(String auswahl) {
         this.auswahl = Auswahl.variante(auswahl, "cache-prog", "schleife", "array");
     }
@@ -57,7 +54,7 @@ public final class CacheProgram implements Exercise {
         return array ? array(rng) : schleife(rng);
     }
 
-    // ------------------------------------------------------------------ Variante Schleife
+    // --- variant loop
 
     private Part schleife(Random rng) {
         for (int versuch = 0; versuch < 1000; versuch++) {
@@ -67,7 +64,7 @@ public final class CacheProgram implements Exercise {
             CacheModel a = new CacheModel(4 * kapWorte, 4 * blockWorte, 1);
             CacheModel b = rng.nextInt(4) == 0 ? a.vollAssoziativ() : new CacheModel(4 * kapWorte, 4 * blockWorte, 2);
             int k = 2 + rng.nextInt(3);
-            // zwei Adressen im selben Satz von A, der Rest zufaellig
+            // two addresses in the same set of A, the rest random
             Set<Integer> adr = new LinkedHashSet<>();
             int satz = rng.nextInt(a.saetze);
             while (adr.size() < 2) {
@@ -89,7 +86,7 @@ public final class CacheProgram implements Exercise {
             if (konflikt == 0 || mb >= ma) {
                 continue;
             }
-            // Programm und Kontrolle per Simulator
+            // program and check with the simulator
             StringBuilder p = new StringBuilder();
             p.append("      addi s0, zero, ").append(n).append('\n');
             p.append("loop: beq  s0, zero, done\n");
@@ -134,7 +131,7 @@ public final class CacheProgram implements Exercise {
         return new Part("Miss-Rate einer Schleife", t.toString(), l.toString(), frage, antwort);
     }
 
-    /** Tabelle Ladeadresse x Durchlauf mit H/M, dazu Satz und Tag. */
+    /** Table load address x iteration with H/M, plus set and tag. */
     private static String matrix(CacheModel leer, List<Integer> lade, int n) {
         CacheModel c = leer.leer();
         String[][] hm = new String[lade.size()][n];
@@ -157,16 +154,16 @@ public final class CacheProgram implements Exercise {
         return MemTex.tabelle("|c|c|c|" + "c|".repeat(n), kopf, zeilen, false);
     }
 
-    // ------------------------------------------------------------------ Variante Array
+    // --- variant array
 
     private Part array(Random rng) {
         int n = rng.nextBoolean() ? 8 : 16;
         int kapWorte = List.of(8, 16, 32).get(rng.nextInt(3));
-        // Bloecke ab 2 Woertern: bei 1 Wort waere jeder Zugriff ein Compulsory-Miss (100 %, nichts zu erkennen)
+        // blocks of at least 2 words: with 1 word every access would be a compulsory miss
         int blockWorte = rng.nextBoolean() ? 2 : 4;
         boolean konflikt = rng.nextInt(4) > 0;
         int basisA = RiscvParser.DATA_BASE;
-        int abstand; // Bytes von a[0] bis b[0]
+        int abstand; // bytes from a[0] to b[0]
         int kapBytes = 4 * kapWorte;
         if (konflikt) {
             abstand = ((4 * n + kapBytes - 1) / kapBytes) * kapBytes;
@@ -181,7 +178,7 @@ public final class CacheProgram implements Exercise {
             folge.add(basisA + 4 * i);
             folge.add(basisB + 4 * i);
         }
-        // Kontrolle: gleichwertige RISC-V-Schleife ausfuehren
+        // check: run an equivalent RISC-V loop
         StringBuilder p = new StringBuilder(".data\n");
         p.append("a: .space ").append(4 * n).append('\n');
         if (abstand > 4 * n) {
@@ -248,9 +245,9 @@ public final class CacheProgram implements Exercise {
         return misses + " Misses (siehe Simulation).";
     }
 
-    // ------------------------------------------------------------------ gemeinsam
+    // --- shared
 
-    /** Programm uebersetzen, ausfuehren und Speicherzugriffe mit der Modellfolge vergleichen. */
+    /** Assemble and run the program and compare its memory accesses with the model sequence. */
     private static RiscvParser.Programm vergleiche(String quelle, List<Integer> folge) {
         RiscvParser.Programm p = RiscvParser.parse(quelle);
         if (!p.fehlerfrei()) {

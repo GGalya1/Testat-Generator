@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/** Alle RV32I-Befehle, die der Generator kennt. funct3/funct7 = -1, wenn nicht vorhanden. */
+/** All RV32I instructions the generator knows. funct3/funct7 = -1 if not present. */
 public enum Mnemonic {
     ADD(Format.R, Op.R, 0b000, 0b0000000), SUB(Format.R, Op.R, 0b000, 0b0100000),
     SLL(Format.R, Op.R, 0b001, 0b0000000), SLT(Format.R, Op.R, 0b010, 0b0000000),
@@ -81,23 +81,18 @@ public enum Mnemonic {
         return funct7 >= 0;
     }
 
-    /** Schreibweise im Assembler, z. B. "beq". */
+    /** Assembly notation, e.g. "beq". */
     public String text() {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    // ------------------------------------------------------------------
-    // Auswahl per Eingabe: Format, Gruppe oder einzelner Befehl
-    // ------------------------------------------------------------------
+    // --- Selection by input: format, group or single instruction ---
 
     private static final Map<String, String> ALIASES = Map.of(
             "i-shift", "shift", "is", "shift", "l", "load", "il", "load", "ij", "jalr",
             "random", "zufall", "*", "zufall", "alle", "zufall");
 
-    /**
-     * Uebersetzt eine Eingabe wie "B", "load", "beq" oder "zufall" in die moeglichen Befehle.
-     * Mehrere Eingaben koennen mit Komma getrennt werden ("B,J,S").
-     */
+    /** Translates "B", "load", "beq", "zufall" or a comma list ("B,J,S") into instructions. */
     public static Optional<List<Mnemonic>> resolve(String input) {
         List<Mnemonic> out = new java.util.ArrayList<>();
         for (String part : input.split(",")) {

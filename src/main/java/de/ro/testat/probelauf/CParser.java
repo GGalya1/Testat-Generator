@@ -8,14 +8,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Liest eine Teilmenge von C: int-Variablen und -Arrays, Funktionen (auch rekursiv),
- * if / else if / else, while, do-while, for, break, continue, return, printf/putchar und
- * alle ueblichen Operatoren. Anweisungen ohne main sind erlaubt (wie in den Testat-Aufgaben).
- * Bei einem Syntaxfehler wird abgebrochen und genau dieser Fehler mit Zeile/Spalte gemeldet.
+ * Hand-written recursive-descent parser for a subset of C (int, arrays, functions, if/else, loops,
+ * printf/putchar). Statements without main are allowed. Stops at the first syntax error.
+ *
+ * <p>Sources: [Nystrom21, ch. 6], [Norvell], [Becker19]. See QUELLEN.md.
  */
 public final class CParser {
 
-    // ------------------------------------------------------------------ AST
+    // --- AST
 
     record Pos(int zeile, int spalte) {
     }
@@ -58,7 +58,7 @@ public final class CParser {
         Pos pos();
     }
 
-    /** Eine Variable in einer Deklaration; groesse != null bei Arrays. */
+    /** A variable in a declaration; groesse != null for arrays. */
     record DeclItem(String name, Expr groesse, Expr init, List<Expr> arrayInit, Pos pos) {
     }
 
@@ -102,13 +102,14 @@ public final class CParser {
     }
 
     /**
-     * Programm: Funktionen und Anweisungen/Deklarationen auf oberster Ebene; hinweise = Warnungen beim Lesen
-     * (wie gcc -Wall: if (x = 0), ';' nach if (...), 1 < x < 3 ...), das Programm laeuft trotzdem.
+     * Program: functions and top-level statements; hinweise = warnings like gcc -Wall (if (x = 0), ...).
+     *
+     * <p>Sources: [GCC-Warn]. See QUELLEN.md.
      */
     public record Programm(List<Func> funktionen, List<Stmt> oben, List<Meldung> hinweise) {
     }
 
-    /** Syntaxfehler mit Stelle. */
+    /** Syntax error with position. */
     public static final class SyntaxFehler extends RuntimeException {
         final int zeile;
         final int spalte;
@@ -124,7 +125,7 @@ public final class CParser {
         }
     }
 
-    // ------------------------------------------------------------------ Lexer
+    // --- lexer
 
     enum T { NUM, ID, STR, OP, EOF }
 
@@ -138,13 +139,13 @@ public final class CParser {
     static final Set<String> NICHT_UNTERSTUETZT = Set.of("long", "short", "char", "float", "double", "unsigned",
             "signed", "bool", "_Bool", "string", "String", "struct", "auto", "var", "const", "static");
 
-    /** Zeichen, die wie ein Leerzeichen aussehen (aus PDF/Word kopiert): geschuetzte, schmale, unsichtbare. */
+    /** Characters that look like spaces (copied from PDF/Word): non-breaking, thin, invisible. */
     private static boolean unsichtbaresLeerzeichen(char c) {
         return c == '\u00A0' || c == '\u2007' || c == '\u202F' || c == '\u2009' || c == '\u200A' || c == '\u2002'
                 || c == '\u2003' || c == '\u200B' || c == '\u2060' || c == '\uFEFF' || c == '\u3000';
     }
 
-    /** Erklaerung fuer typografische Zeichen, die beim Kopieren aus PDF/Word/Folien entstehen; null sonst. */
+    /** Explanation for typographic characters from PDF/Word/slides; null otherwise. */
     private static String typografisch(char c) {
         if ("\u201C\u201D\u201E\u201F\u00AB\u00BB\u2033".indexOf(c) >= 0) {
             return "Typografisches Anfuehrungszeichen '" + c + "' (aus PDF/Word kopiert?) - in C fuer Zeichenketten nur \"";
@@ -166,8 +167,8 @@ public final class CParser {
     }
 
     /**
-     * Zerlegt den Quelltext in Tokens. makros: mit #define definierte Namen (nur ohne Parameter, z. B.
-     * "#define N 10"); jedes Vorkommen wird durch die Tokens des Werts ersetzt, an der Stelle des Namens.
+     * Splits the source into tokens. makros: names from #define without parameters ("#define N 10"), replaced
+     * by the tokens of their value.
      */
     private static List<Tok> lex(String q, Map<String, List<Tok>> makros) {
         List<Tok> out = new ArrayList<>();
@@ -257,7 +258,7 @@ public final class CParser {
                 try {
                     v = t.startsWith("0x") || t.startsWith("0X") ? Long.parseLong(t.substring(2), 16)
                             : t.startsWith("0b") || t.startsWith("0B") ? Long.parseLong(t.substring(2), 2)
-                            : t.length() > 1 && t.charAt(0) == '0' ? Long.parseLong(t.substring(1), 8) // wie in C: 010 == 8
+                            : t.length() > 1 && t.charAt(0) == '0' ? Long.parseLong(t.substring(1), 8) // as in C: 010 == 8
                             : Long.parseLong(t);
                 } catch (NumberFormatException e) {
                     boolean oktal = t.length() > 1 && t.charAt(0) == '0' && Character.isDigit(t.charAt(1));
@@ -282,7 +283,7 @@ public final class CParser {
                 if (makro == null) {
                     out.add(new Tok(T.ID, name, 0, zeile, s0, s0 + (j - i)));
                 } else {
-                    for (Tok m : makro) { // Wert des #define an der Stelle des Namens
+                    for (Tok m : makro) { // value of the #define at the position of the name
                         out.add(new Tok(m.typ(), m.text(), m.wert(), zeile, s0, s0 + (j - i)));
                     }
                 }
@@ -364,7 +365,7 @@ public final class CParser {
     private static final Set<String> NICHT_UNTERSTUETZTE_DIREKTIVEN = Set.of("if", "ifdef", "ifndef", "elif", "else",
             "endif", "error", "line", "elifdef", "elifndef", "warning");
 
-    /** Eine Zeile mit # am Anfang (ohne das #). */
+    /** A line starting with # (without the #). */
     private static void direktive(String zeile, int nr, int spalte, Map<String, List<Tok>> makros) {
         String t = zeile.trim();
         int j = 0;
@@ -375,7 +376,7 @@ public final class CParser {
         String rest = t.substring(j);
         switch (wort) {
             case "", "include", "pragma" -> {
-                // #include <stdio.h> usw.: nichts zu tun
+                // #include <stdio.h> etc.: nothing to do
             }
             case "define" -> {
                 String r = rest.trim();
@@ -406,25 +407,25 @@ public final class CParser {
         }
     }
 
-    // ------------------------------------------------------------------ Parser
+    // --- parser
 
     private final List<Tok> toks;
     private int k;
     private final List<Meldung> hinweise = new ArrayList<>();
-    /** Tiefe verschachtelter Schleifen an der aktuellen Stelle (fuer break/continue). */
+    /** Depth of nested loops at the current position (for break/continue). */
     private int schleifen;
-    /** Funktion, deren Rumpf gerade gelesen wird (null: oberste Ebene). */
+    /** Function whose body is being read (null: top level). */
     private String funktion;
     private boolean funktionVoid;
 
     static final Set<String> SCHLUESSELWOERTER = Set.of("int", "void", "if", "else", "while", "do", "for", "return",
             "break", "continue");
 
-    /** Woerter, die Anfaenger oft vertippen (fuer "meinten Sie ...?"). */
+    /** Words beginners often mistype (for "meinten Sie ...?"). */
     private static final List<String> BEKANNTE_WOERTER = List.of("int", "void", "if", "else", "while", "do", "for",
             "return", "break", "continue", "printf", "putchar", "puts", "main");
 
-    /** Aehnliches bekanntes Wort (Gross-/Kleinschreibung oder 1-2 Tippfehler), sonst null. */
+    /** Similar known word (case or 1-2 typos), otherwise null. */
     static String aehnlich(String wort, List<String> kandidaten) {
         String w = wort.toLowerCase(Locale.ROOT);
         String best = null;
@@ -443,7 +444,11 @@ public final class CParser {
         return best;
     }
 
-    /** Levenshtein-Abstand (Einfuegen, Loeschen, Ersetzen, Vertauschen benachbarter Zeichen). */
+    /**
+     * Edit distance with adjacent swaps (optimal string alignment, Wagner-Fischer DP).
+     *
+     * <p>Sources: [WF74], [Levenshtein66], [Damerau64]. See QUELLEN.md.
+     */
     private static int abstand(String a, String b) {
         int[][] d = new int[a.length() + 1][b.length() + 1];
         for (int i = 0; i <= a.length(); i++) {
@@ -520,7 +525,7 @@ public final class CParser {
                 : ", gefunden '" + t.text() + "'"));
     }
 
-    /** Fehler an der aktuellen Stelle, ohne ", gefunden ..." (wenn der Text das Wort schon nennt). */
+    /** Error at the current position, without ", gefunden ..." (if the text already names the word). */
     private SyntaxFehler fehlerHier(String text) {
         return new SyntaxFehler(cur().zeile(), cur().spalte(), text);
     }
@@ -560,7 +565,7 @@ public final class CParser {
         return new Programm(funcs, oben, List.copyOf(hinweise));
     }
 
-    /** Funktionsdefinition; null bei reiner Deklaration (Prototyp). */
+    /** Function definition; null for a declaration only (prototype). */
     private Func funktion() {
         Pos p = pos();
         boolean istVoid = cur().text().equals("void");
@@ -569,7 +574,7 @@ public final class CParser {
         expect("(", "");
         List<Param> params = new ArrayList<>();
         if (name.equals("main") && !is(")") && !(is("void") && peek(1).text().equals(")"))) {
-            // int main(int argc, char *argv[]) usw.: Parameter werden ohnehin nicht benutzt
+            // int main(int argc, char *argv[]) etc.: parameters are not used anyway
             Pos pp = pos();
             for (int tiefe = 0; tiefe > 0 || !is(")"); k++) {
                 if (cur().typ() == T.EOF) {
@@ -581,11 +586,11 @@ public final class CParser {
         } else if (!(is("void") && peek(1).text().equals(")")) && !is(")")) {
             do {
                 typ("fuer den Parameter");
-                boolean arr = accept("*"); // int *a als Parameter: wie int a[]
+                boolean arr = accept("*"); // int *a as parameter: like int a[]
                 String pn = ident("fuer den Parameter");
                 if (accept("[")) {
                     if (!is("]")) {
-                        expr(); // int a[10]: Groesse wird bei Parametern ignoriert (wie in C)
+                        expr(); // int a[10]: size is ignored for parameters (as in C)
                     }
                     expect("]", "beim Array-Parameter");
                     arr = true;
@@ -762,7 +767,7 @@ public final class CParser {
         return new ExprStmt(e, p);
     }
 
-    /** Ab "for (": Initialisierung; Bedingung; Schritt) Rumpf. */
+    /** After "for (": init; condition; step) body. */
     private Stmt forRest(Pos p) {
         Stmt init;
         if (is(";")) {
@@ -782,7 +787,7 @@ public final class CParser {
         return new For(init, c, s, schleifenRumpf(), p);
     }
 
-    /** Steht im for-Kopf ab Token kopf ein ',' vor der schliessenden ')' (statt ';')? */
+    /** Is there a ',' instead of ';' in the for header before the closing ')'? */
     private boolean kommaImForKopf(int kopf) {
         int tiefe = 0;
         for (int i = kopf; i < toks.size(); i++) {
@@ -802,7 +807,7 @@ public final class CParser {
     }
 
 
-    /** Rumpf einer Schleife: darin sind break/continue erlaubt. */
+    /** Loop body: break/continue allowed inside. */
     private Stmt schleifenRumpf() {
         schleifen++;
         Stmt s = stmt();
@@ -810,7 +815,7 @@ public final class CParser {
         return s;
     }
 
-    /** Bedingung von if/while/for; Hinweis bei "=" statt "==". */
+    /** Condition of if/while/for; hint for "=" instead of "==". */
     private Expr bedingung() {
         Expr c = expr();
         if (c instanceof Assign a && a.op().equals("=")) {
@@ -819,7 +824,7 @@ public final class CParser {
         return c;
     }
 
-    /** Hinweis, wenn nach if(...)/while(...)/for(...) direkt ein ';' steht. */
+    /** Hint if ';' follows directly after if(...)/while(...)/for(...). */
     private void leererRumpf(String text) {
         if (is(";")) {
             hinweis(pos(), "';' direkt nach " + text);
@@ -857,7 +862,7 @@ public final class CParser {
                     throw fehler("Array ohne Groesse braucht eine Initialisierung {...}");
                 }
                 if (groesse == null) {
-                    groesse = new Num(-1, ip); // Groesse aus der Initialisierung
+                    groesse = new Num(-1, ip); // size from the initializer
                 }
             }
             if (accept("=")) {
@@ -882,7 +887,7 @@ public final class CParser {
         return new Decl(items, p);
     }
 
-    // Ausdruecke nach C-Vorrang
+    // expressions by C precedence
 
     private Expr expr() {
         return assign();

@@ -22,15 +22,15 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Kommandozeile.
+ * Command line.
  *
  * <pre>
- *   java -jar testat-generator.jar gruppe_A.werk                              (Vorlage "kodierung")
+ *   java -jar testat-generator.jar gruppe_A.werk                              (template "kodierung")
  *   java -jar testat-generator.jar gruppe_A.werk --vorlage spruenge
  *   java -jar testat-generator.jar gruppe_A.werk --aufgaben "asm2bin:B,J bin2asm:R"
  *   java -jar testat-generator.jar --seed 1a2b... --matrikel 123456 --vorlage spruenge
  *   java -jar testat-generator.jar --liste
- *   java -jar testat-generator.jar ausfuehren loesung.s                       (Probelauf fuer eigenen Code)
+ *   java -jar testat-generator.jar ausfuehren loesung.s                       (Probelauf for own code)
  * </pre>
  */
 public final class Main {
@@ -55,11 +55,11 @@ public final class Main {
               danach eine Matrikelnummer (6 oder 7 Ziffern) pro Zeile. # leitet Kommentare ein.
             """;
 
-    /** Erlaubte Optionen mit Wert. Ein Tippfehler (--vorlag) wurde frueher still ignoriert - mit der Standardvorlage. */
+    /** Options that take a value. Unknown options are rejected, not silently ignored. */
     private static final java.util.Set<String> OPTIONEN = java.util.Set.of("vorlage", "aufgaben", "titel", "out", "seed", "matrikel");
 
     public static void main(String[] args) {
-        de.ro.testat.probelauf.GrosserStack.aktivieren(); // tiefe Rekursion im C-Interpreter (nur JVM)
+        de.ro.testat.probelauf.GrosserStack.aktivieren(); // deep recursion in the C interpreter (JVM only)
         try {
             System.exit(run(args));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -129,15 +129,15 @@ public final class Main {
         return 0;
     }
 
-    /** Wer ein Blatt bekommt und wohin die Dateien kommen. festerSeed nur bei --seed (dann genau ein Blatt). */
+    /** Who gets a sheet and where the files go. festerSeed only with --seed (then exactly one sheet). */
     private record Eingabe(List<String> matrikel, Optional<String> key, Long festerSeed, String baseName, Path outDir) {
     }
 
-    /** Erzeugte Blaetter und die Zeilen fuer die Zuordnungsdatei. */
+    /** Generated sheets and the lines for the assignment file. */
     private record Blaetter(List<DocumentBuilder.Entry> entries, List<MappingRow> rows) {
     }
 
-    /** --seed / --matrikel: ein Blatt mit bekanntem Seed (aus der Zuordnungsdatei) neu erzeugen. */
+    /** --seed / --matrikel: regenerate one sheet with a known seed (from the assignment file). */
     private static Eingabe einzelnesBlatt(Map<String, String> opt) {
         String m = opt.get("matrikel");
         if (m == null || !WerkFile.MATRIKEL.matcher(m).matches()) {
@@ -147,7 +147,7 @@ public final class Main {
                 Path.of(opt.getOrDefault("out", ".")));
     }
 
-    /** Seed wie in der Zuordnungsdatei (Hexziffern), auch mit 0x davor. */
+    /** Seed as in the assignment file (hex digits), optionally with 0x. */
     static long hexSeed(String s) {
         String t = s.trim();
         if (t.startsWith("0x") || t.startsWith("0X")) {
@@ -161,7 +161,7 @@ public final class Main {
         }
     }
 
-    /** .werk-Datei (optional Schluessel, dann Matrikelnummern); null, wenn keine angegeben ist. */
+    /** .werk file (optional key, then matriculation numbers); null if none is given. */
     private static Eingabe werkDatei(Map<String, String> opt, String werkArg) throws IOException {
         if (werkArg == null) {
             return null;
@@ -178,7 +178,7 @@ public final class Main {
         return new Eingabe(wf.matrikel(), wf.key(), null, baseName, outDir);
     }
 
-    /** Ein Blatt je Matrikelnummer; Seed fest (--seed), aus Schluessel abgeleitet oder zufaellig. */
+    /** One sheet per matriculation number; seed fixed (--seed), derived from the key or random. */
     private static Blaetter erzeugen(Testat testat, String kontext, Eingabe ein) {
         List<DocumentBuilder.Entry> entries = new ArrayList<>();
         List<MappingRow> rows = new ArrayList<>();
@@ -199,7 +199,7 @@ public final class Main {
         return new Blaetter(entries, rows);
     }
 
-    /** ShareLaTeX-Zip und Zuordnungsdatei, beide mit Zeitstempel im Namen. */
+    /** ShareLaTeX zip and assignment file, both with a timestamp in the name. */
     private static void schreiben(Testat testat, Eingabe ein, Blaetter blaetter) throws IOException {
         Files.createDirectories(ein.outDir());
         String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
@@ -218,10 +218,8 @@ public final class Main {
     }
 
     /**
-     * Thema fuer die Seed-Ableitung: bei einer Vorlage ihre id. Bei --aufgaben gehoeren Titel und
-     * Aufgabenliste dazu - sonst haetten alle eigenen Testate dasselbe Thema "eigen", und ein
-     * Studierender bekaeme in zwei verschiedenen eigenen Testaten (z. B. Probe- und echtes Testat)
-     * an gleicher Stelle dieselbe Aufgabe.
+     * Topic for seed derivation: the template id, or for --aufgaben the title plus the exercise list.
+     * Otherwise two different custom tests (e.g. practice and real) would give the same exercises.
      */
     static String seedKontext(Map<String, String> opt, Testat testat) {
         if (!opt.containsKey("aufgaben")) {

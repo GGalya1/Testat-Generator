@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** WebApi auf der JVM: dieselben Blaetter wie der Generator, gueltiges JSON, saubere Fehler. */
+/** WebApi on the JVM: same sheets as the generator, valid JSON, clean errors. */
 class WebApiTest {
 
     private static void ressourcenSetzen() throws IOException {
@@ -39,7 +39,7 @@ class WebApiTest {
         assertTrue(k.contains("\"praeambel.tex\""));
     }
 
-    /** Fuer jede Vorlage: dieselben Dateien wie DocumentBuilder.build mit dem Klassenpfad. */
+    /** For each template: same files as DocumentBuilder.build with the classpath. */
     @Test
     void vorlagenGleichWieKommandozeile() throws IOException {
         ressourcenSetzen();
@@ -87,18 +87,18 @@ class WebApiTest {
         assertFalse(WebApi.erzeugen(null, null, null, null).startsWith("{\"ok\":true"));
     }
 
-    /** Eigene Ueberschrift mit LaTeX-Sonderzeichen: frueher brach "50% ..." das Dokument ab. */
+    /** Custom heading with LaTeX special characters (e.g. "50% ...") must not break the document. */
     @Test
     void ueberschriftWirdFuerLatexMaskiert() {
         String json = WebApi.erzeugen("", "shift", "50% C & Asm #1_x ~^\\{}", "1");
         assertTrue(json.startsWith("{\"ok\":true"), json);
-        // im JSON ist jeder Backslash verdoppelt
+        // every backslash is doubled in JSON
         assertTrue(json.contains("\\\\title[\\\\TestatKurztitel]{50\\\\% C \\\\& Asm \\\\#1\\\\_x "
                 + "\\\\textasciitilde{}\\\\textasciicircum{}\\\\textbackslash{}\\\\{\\\\}}"), json);
-        assertTrue(json.contains("\"titel\":\"50% C & Asm #1_x ~^\\\\{}\""), json); // Anzeige unveraendert
+        assertTrue(json.contains("\"titel\":\"50% C & Asm #1_x ~^\\\\{}\""), json); // display unchanged
     }
 
-    // ------------------------------------------------------------------ Probelauf
+    // --- Probelauf
 
     @Test
     void probelaufAssemblerErkanntUndSchritte() {
@@ -159,7 +159,7 @@ class WebApiTest {
         String fehlt = WebApi.fsmPruefen("addi", "ALUSrcA = 10\tALUSrcB = 01\tALUOp = 10");
         assertTrue(fehlt.contains("\"fehler\":{\"zustand\":1,\"text\":\"Bis hierher passt alles"), fehlt);
         assertTrue(WebApi.fsmPruefen("gibtsnicht", "").startsWith("{\"ok\":false,\"fehler\":\"Unbekannter Befehl"));
-        // leere Zustaende am Anfang und am Ende bleiben erhalten (nicht getrimmt)
+        // empty states at the start and end are kept (not trimmed)
         String mitLeeren = WebApi.fsmPruefen("addi", "\t\t\t\t\nALUSrcA = 10\tALUSrcB = 01\tALUOp = 10\nResultSrc = 00\tRegWrite\n\t\t\t\t");
         assertTrue(mitLeeren.contains("\"ablauf\":[[\"keine Wirkung\"],[\"ALUOut ← rs1 + imm\"],[\"rd ← rs1 + imm\"],[\"keine Wirkung\"]]"), mitLeeren);
         assertTrue(mitLeeren.contains("\"hinweis\":\"Richtig – es geht aber auch mit 2 Zuständen"), mitLeeren);

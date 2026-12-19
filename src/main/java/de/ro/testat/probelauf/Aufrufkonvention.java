@@ -10,33 +10,33 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Prueft waehrend eines Laufs die Aufrufkonvention (Probelauf --streng, {@link RiscvMaschine#runMitKonvention}) und
- * meldet jeden Verstoss als FEHLER mit Zeile. Aufruf = jal/jalr mit rd = ra (also auch call), Ruecksprung =
- * jalr zero, 0(ra) (ret); tail wird richtig behandelt. Jede Stelle wird nur einmal gemeldet. Register werden nicht
- * veraendert: Die Werte am Ende sind dieselben wie ohne Pruefung.
+ * Checks the calling convention during a run (--streng) and reports each violation once with its line.
+ * Registers are not changed.
+ *
+ * <p>Sources: [RV-psABI], [Lindig05]. See QUELLEN.md.
  */
 final class Aufrufkonvention {
 
-    /** Muss eine Funktion erhalten: sp, s0-s11. */
+    /** Must be preserved by a function: sp, s0-s11. */
     private static final int[] ERHALTEN = {2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27};
-    /** t0-t6: Inhalt ist beim Eintritt in eine Funktion beliebig. */
+    /** t0-t6: undefined on entry to a function. */
     private static final int[] TEMPORAER = {5, 6, 7, 28, 29, 30, 31};
 
-    /** Offener Aufruf: Ruecksprungadresse, Zeile des Aufrufs, Name der Funktion, sp/s0-s11 beim Aufruf. */
+    /** Open call: return address, line, function name, sp/s0-s11 at the call. */
     private record Aufruf(int rueck, int zeile, String name, int[] werte) {
     }
 
     private final Programm p;
-    /** Register der Maschine (dasselbe Feld, nur gelesen). */
+    /** Machine registers (same array, read only). */
     private final int[] x;
     private final List<Meldung> meldungen;
 
     private final ArrayDeque<Aufruf> offen = new ArrayDeque<>();
     private int aufrufe;
     private int verstoesse;
-    /** Pro Register: warum der Wert gerade nicht verwendet werden darf (null = in Ordnung). */
+    /** Per register: why its value must not be used now (null = fine). */
     private final String[] ungueltig = new String[32];
-    /** Schon gemeldete Verstoesse (Zeile + Art), damit eine Schleife nicht dieselbe Meldung wiederholt. */
+    /** Violations already reported (line + kind), so a loop does not repeat them. */
     private final Set<String> gemeldet = new HashSet<>();
 
     Aufrufkonvention(Programm p, int[] x, List<Meldung> meldungen) {
@@ -53,12 +53,12 @@ final class Aufrufkonvention {
         return verstoesse;
     }
 
-    /** Das Register wurde neu gesetzt: sein Wert gilt wieder. */
+    /** The register was set: its value is valid again. */
     void geschrieben(int rd) {
         ungueltig[rd] = null;
     }
 
-    /** Vor dem Ausfuehren: Liest der Befehl ein Register, dessen Inhalt nach der Aufrufkonvention nicht gilt? */
+    /** Before execution: does the instruction read a register that is invalid by the convention? */
     void vorDemBefehl(Befehl i) {
         switch (i.op()) {
             case LUI, AUIPC, JAL, LI, LA -> {
@@ -72,7 +72,7 @@ final class Aufrufkonvention {
         }
     }
 
-    /** jal/jalr mit rd = ra: merkt sp/s0-s11; t0-t6 des Aufrufers gelten in der Funktion nicht. */
+    /** jal/jalr with rd = ra: remembers sp/s0-s11; the caller's t0-t6 are invalid in the callee. */
     void aufruf(Befehl i, int rueck, int ziel) {
         int[] werte = new int[ERHALTEN.length];
         for (int k = 0; k < ERHALTEN.length; k++) {
@@ -87,11 +87,11 @@ final class Aufrufkonvention {
         }
     }
 
-    /** jalr zero, 0(ra): Ziel hinter dem Aufruf? sp/s0-s11 wie beim Aufruf? Danach gelten t0-t6, a1-a7 nicht mehr. */
+    /** jalr zero, 0(ra): target after the call? sp/s0-s11 as at the call? Then t0-t6, a1-a7 are invalid. */
     void ruecksprung(Befehl i, int ziel) {
         Aufruf a = offen.peek();
         if (a == null) {
-            return; // Ruecksprung aus dem Hauptprogramm: nichts zu vergleichen
+            return; // return from the main program: nothing to compare
         }
         if (ziel != a.rueck()) {
             int index = p.index(ziel);
@@ -126,7 +126,7 @@ final class Aufrufkonvention {
     private void lese(Befehl i, int r) {
         if (ungueltig[r] != null) {
             String text = ungueltig[r];
-            ungueltig[r] = null; // nur die erste Verwendung melden
+            ungueltig[r] = null; // report the first use only
             melde(i.zeile(), RiscvParser.ABI[r], RiscvParser.ABI[r] + " wird gelesen, " + text);
         }
     }
@@ -138,7 +138,7 @@ final class Aufrufkonvention {
         }
     }
 
-    /** Erste Marke mit dieser Adresse, sonst die Adresse selbst. */
+    /** First label with this address, otherwise the address itself. */
     private String markeAn(int adresse) {
         for (Map.Entry<String, Integer> e : p.marken().entrySet()) {
             if (e.getValue() == adresse) {

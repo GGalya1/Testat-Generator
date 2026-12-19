@@ -11,9 +11,10 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Texte fuer die Rueckmeldung im Automaten-Trainer: Hinweise zum fehlerhaften Zustand (Vergleich mit dem
- * aehnlichsten passenden Zustand) und die Folge am Ende. Sagt, was ein Signal auswaehlt und was fehlt, zeigt aber
- * keine Loesung.
+ * Feedback texts for the FSM trainer: hints for the wrong state (compared with the most similar fitting
+ * state) and the consequences. Never shows the solution.
+ *
+ * <p>Sources: [KJH19]. See QUELLEN.md.
  */
 final class FsmRueckmeldung {
 
@@ -21,10 +22,10 @@ final class FsmRueckmeldung {
     }
 
     /**
-     * Hinweise zum Zustand mit den Signalen s (Takt t, Lage davor): Regelverstoesse, falsche Wirkungen, welche
-     * Signale anders sind als im aehnlichsten passenden Zustand und warum Register unbestimmt sind.
+     * Hints for the state with signals s: rule violations, wrong effects, signals that differ from the most
+     * similar fitting state, why registers are undefined.
      *
-     * @param rest Zustaende danach, in denen die Wirkung mit dem passenden Zustand erreichbar sein muss
+     * @param rest states after this one in which the effect must still be reachable
      */
     static List<String> hinweise(FsmBefehl b, FsmSuche suche, Lage vorher, FsmSignale s, Takt t, int rest,
                                  boolean ersterZustand) {
@@ -51,14 +52,14 @@ final class FsmRueckmeldung {
         return new ArrayList<>(h);
     }
 
-    /** Was die ALU rechnet, verglichen mit dem, was gebraucht wird (z. B. "imm wird nicht verwendet"). */
+    /** What the ALU computes compared with what is needed (e.g. "imm wird nicht verwendet"). */
     private static List<String> aluHinweise(FsmBefehl b, Lage vorher, FsmSignale s, Takt t, FsmSignale soll) {
         List<String> h = new ArrayList<>();
         FsmWert sollWert = FsmDatenpfad.aluWert(b, vorher, soll);
         if (!soll.aluBenutzt() || !s.aluBenutzt() || t.alu().gleich(sollWert)) {
             return h;
         }
-        // bekannte Eingaenge der ALU, auch wenn ein Signal fehlt oder ein Register unbestimmt ist
+        // known ALU inputs, even if a signal is missing or a register is undefined
         List<String> ist = new ArrayList<>();
         if (s.srcA() != null) {
             ist.addAll(FsmDatenpfad.srcA(vorher, s.srcA()).atome());
@@ -90,7 +91,7 @@ final class FsmRueckmeldung {
         return h;
     }
 
-    /** Warum ein Register, das der Zustand benutzt, unbestimmt ist. */
+    /** Why a register used by the state is undefined. */
     private static List<String> unbestimmt(FsmBefehl b, Lage vorher, FsmSignale s, boolean ersterZustand) {
         List<String> h = new ArrayList<>();
         if ("00".equals(s.resultSrc()) && !vorher.aluOut().bekannt()) {
@@ -115,7 +116,7 @@ final class FsmRueckmeldung {
         return h;
     }
 
-    /** Signale, die anders sind als im passenden Zustand c, mit ihrer Bedeutung im aktuellen Takt. */
+    /** Signals that differ from the fitting state c, with their meaning in this cycle. */
     private static List<String> unterschiede(FsmBefehl b, Lage l, FsmSignale s, FsmSignale c, Takt t) {
         List<String> d = new ArrayList<>();
         String[][] mux = {
@@ -123,7 +124,7 @@ final class FsmRueckmeldung {
                 {"ResultSrc", s.resultSrc(), c.resultSrc()}, {"AdrSrc", s.adrSrc(), c.adrSrc()}};
         for (String[] m : mux) {
             if (m[2] == null || m[2].equals(m[1])) {
-                continue; // im passenden Zustand beliebig oder gleich
+                continue; // don't care or equal in the fitting state
             }
             d.add(m[1] == null ? m[0] + " fehlt: " + fehltText(m[0])
                     : m[0] + " = " + m[1] + ": " + bedeutung(b, l, m[0], m[1], t) + ".");
@@ -145,7 +146,7 @@ final class FsmRueckmeldung {
         return d;
     }
 
-    /** Die Wirkung, die ein ueberfluessiges Schreibsignal hat ("rd ← ..."). */
+    /** Effect of a superfluous write signal ("rd ← ..."). */
     private static String zuviel(String signal, Takt t) {
         for (String w : t.wirkungen()) {
             if ((signal.equals("RegWrite") && w.startsWith("rd ←")) || (signal.equals("MemWrite") && w.startsWith("Mem["))
@@ -166,7 +167,7 @@ final class FsmRueckmeldung {
         };
     }
 
-    /** Was ein Multiplexer-Wert im aktuellen Takt auswaehlt, mit dem Wert. */
+    /** What a multiplexer value selects in this cycle, with its value. */
     private static String bedeutung(FsmBefehl b, Lage l, String signal, String wert, Takt t) {
         return switch (signal) {
             case "ALUSrcA" -> switch (wert) {
@@ -199,7 +200,7 @@ final class FsmRueckmeldung {
         };
     }
 
-    /** Was am Ende anders ist als die Wirkung des Befehls. */
+    /** What differs from the effect of the instruction at the end. */
     static List<String> folge(FsmBefehl b, Lage l, boolean sauber) {
         Ziel z = b.ziel();
         List<String> f = new ArrayList<>();

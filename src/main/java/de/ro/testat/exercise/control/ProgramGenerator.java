@@ -22,14 +22,14 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Erzeugt zufaellige Programme einer Form. Jedes Programm beginnt wie im
- * Beispieltestat mit drei Zuweisungen (zwei Konstanten und einer Multiplikation)
- * und wird so lange neu gezogen, bis es sinnvoll ist: endet, Schleifen laufen
- * 2-6 Mal, Werte bleiben ueberschaubar.
+ * Random programs of one shape: two constants and a multiplication, then the shape. Drawn again until
+ * it terminates, loops run 2-6 times and values stay small (generate-and-test).
+ *
+ * <p>Sources: related to [YCER11]. See QUELLEN.md.
  */
 public final class ProgramGenerator {
 
-    /** Variablennamen: Eingabe 1, Eingabe 2, Ergebnis. */
+    /** Variable names: input 1, input 2, result. */
     private static final String[][] NAMES = {
             {"a", "b", "result"}, {"x", "y", "z"}, {"n", "m", "sum"}, {"p", "q", "r"}, {"i", "k", "acc"}};
 
@@ -55,7 +55,7 @@ public final class ProgramGenerator {
         if (!r.terminated()) {
             return false;
         }
-        // zwei if hintereinander: mindestens eines muss greifen, sonst ist die Aufgabe witzlos
+        // two ifs in a row: at least one must apply
         if (shape == Shape.IF_IF && r.branchTaken().stream().allMatch(t -> t == -2)) {
             return false;
         }
@@ -76,7 +76,7 @@ public final class ProgramGenerator {
         List<Stmt> s = new ArrayList<>();
         s.add(new Assign(v0, new Const(c0)));
         s.add(new Assign(v1, new Const(c1)));
-        s.add(new Assign(v2, new BinOp(Op.MUL, v0, v1)));  // M-Extension kommt immer vor
+        s.add(new Assign(v2, new BinOp(Op.MUL, v0, v1)));  // always use the M extension
         Map<Var, Integer> val = Map.of(v0, c0, v1, c1, v2, c0 * c1);
 
         switch (shape) {
@@ -84,7 +84,7 @@ public final class ProgramGenerator {
                     List.of(new Branch(cond(vars, val, rng), body(vars, rng, 1 + rng.nextInt(2)))),
                     body(vars, rng, 1)));
             case IF_ELSEIF_ELSE -> {
-                // typische Kette: dieselbe Variable gegen verschiedene Schwellen
+                // typical chain: same variable against different thresholds
                 Cond first = cond(vars, val, rng);
                 Cond second;
                 do {
@@ -112,7 +112,7 @@ public final class ProgramGenerator {
         return new Program(vars, List.copyOf(s));
     }
 
-    /** Bedingung fuer if: Variable gegen andere Variable oder gegen eine Konstante nahe ihrem Wert. */
+    /** if condition: variable vs. variable, or vs. a constant close to its value. */
     private static Cond cond(List<Var> vars, Map<Var, Integer> val, Random rng) {
         Var left = vars.get(rng.nextInt(vars.size()));
         RelOp op = RelOp.values()[rng.nextInt(RelOp.values().length)];
@@ -125,7 +125,7 @@ public final class ProgramGenerator {
         return new Cond(left, op, right);
     }
 
-    /** Gleiche Variable, andere Schwelle bzw. anderer Operator. */
+    /** Same variable, other threshold or operator. */
     private static Cond sameLeft(Cond first, Map<Var, Integer> val, Random rng) {
         RelOp op = RelOp.values()[rng.nextInt(RelOp.values().length)];
         Operand right = first.right() instanceof Const k
@@ -142,7 +142,7 @@ public final class ProgramGenerator {
         return List.copyOf(out);
     }
 
-    /** target = target (+|-|*|<<) etwas. Multiplikation nur mit Variablen (mul). */
+    /** target = target (+|-|*|&lt;&lt;) something. Multiplication only with variables (mul). */
     private static Assign randomAssign(Var t, List<Var> vars, Random rng) {
         return switch (rng.nextInt(6)) {
             case 0 -> new Assign(t, new BinOp(Op.ADD, t, new Const(rnd(rng, 1, 9))));
@@ -154,7 +154,7 @@ public final class ProgramGenerator {
         };
     }
 
-    /** while / do-while: Laufvariable wird schrittweise veraendert, bis die Bedingung kippt. */
+    /** while / do-while: the loop variable changes step by step until the condition flips. */
     private static Stmt loop(Shape shape, List<Var> vars, Map<Var, Integer> val, Random rng) {
         Var l = rng.nextInt(10) < 7 ? vars.get(2) : vars.get(0);
         List<Var> others = vars.stream().filter(v -> !v.equals(l)).toList();

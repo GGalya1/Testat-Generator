@@ -21,20 +21,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Fuehrt ein Programm aus (32-Bit-Arithmetik wie auf RISC-V).
- * Liefert Endwerte, Schleifendurchlaeufe und einen Ablauf der if-Entscheidungen.
+ * Tree-walking interpreter with 32-bit arithmetic as on RISC-V (wrap-around, unlike C).
+ *
+ * <p>Sources: [Nystrom21, ch. 7], [RV-Unpriv]. See QUELLEN.md.
  */
 public final class Interpreter {
 
-    /** Mehr Durchlaeufe gelten als Endlosschleife. */
+    /** More iterations count as an infinite loop. */
     public static final int LIMIT = 200;
 
     /**
-     * @param values         Endwerte je Variablenname
-     * @param terminated     false = Endlosschleife (Abbruch nach LIMIT Durchlaeufen)
-     * @param loopIterations Durchlaeufe je Schleife, in Programmreihenfolge
-     * @param ifTrace        je if-Kette eine LaTeX-Zeile: welche Bedingung wie ausgewertet wurde
-     * @param branchTaken    je if-Kette: Index des ausgefuehrten Zweigs, -1 = else, -2 = keiner
+     * @param values         final value per variable
+     * @param terminated     false = infinite loop (stopped after LIMIT iterations)
+     * @param loopIterations iterations per loop, in program order
+     * @param ifTrace        per if chain one LaTeX line: how each condition was evaluated
+     * @param branchTaken    per if chain: index of the executed branch, -1 = else, -2 = none
      */
     public record Result(Map<String, Integer> values, boolean terminated, List<Integer> loopIterations,
                          List<String> ifTrace, List<Integer> branchTaken) {

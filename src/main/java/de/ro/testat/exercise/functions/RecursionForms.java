@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Katalog typischer rekursiver Funktionen fuer {@link RecursionToAssembler}: C-Code mit
- * zufaelligen Konstanten, Musterloesung in RISC-V, Kontrollargumente und Hinweise fuer die
- * Korrektur. Die Werte selbst berechnet nicht diese Klasse, sondern der C-Interpreter
- * (siehe {@link ConventionCheck#cWert}).
+ * Catalogue of typical recursive functions for {@link RecursionToAssembler} (C code, model solution, check
+ * arguments, hints). Values come from the C interpreter ({@link ConventionCheck#cWert}).
+ *
+ * <p>Sources: [Knuth97, sec. 4.5.2] (Euclid), [CLRS22]. See QUELLEN.md.
  */
 final class RecursionForms {
 
@@ -24,29 +24,29 @@ final class RecursionForms {
         SUMME,
         /** n == 0 ? b : a * f(n - 1) + n */
         LINEAR,
-        /** Fibonacci-artig: f(n - 1) + f(n - 2) (+ a) */
+        /** Fibonacci-like: f(n - 1) + f(n - 2) (+ a) */
         FIB,
         /** f(n - 1) + a * f(n - 2) */
         FIB_MUL,
-        /** x * f(x, n - 1) (+ a), Basis b */
+        /** x * f(x, n - 1) (+ a), base b */
         POTENZ,
-        /** Euklid: f(b, a % b), wahlweise Anzahl der Schritte */
+        /** Euclid: f(b, a % b), or number of steps */
         GGT,
-        /** Ziffernsumme oder Anzahl Ziffern zur Basis B (n % B, n / B) */
+        /** digit sum or number of digits in base B (n % B, n / B) */
         ZIFFERN,
-        /** Summe der Bitgruppen oder Bitlaenge (n &amp; m, n &gt;&gt; s) */
+        /** sum of bit groups or bit length (n &amp; m, n &gt;&gt; s) */
         BITS,
-        /** Collatz-Folge mit gewichteten Schritten, zwei Aufrufstellen */
+        /** Collatz sequence with weighted steps, two call sites */
         COLLATZ,
-        /** Binomialkoeffizient (Pascal), zwei Argumente, zwei Aufrufe */
+        /** binomial coefficient (Pascal), two arguments, two calls */
         BINOM,
-        /** Summe ueber einen Bereich a..b, zwei Argumente */
+        /** sum over a range a..b, two arguments */
         BEREICH
     }
 
     /**
-     * Eine konkrete Funktion. kontrolle: Argumente fuer Kontrollwerte und Pruefung;
-     * aufgabe: Argumente fuer das Hauptprogramm; hinweise: LaTeX-Punkte fuer "Worauf achten".
+     * One concrete function. kontrolle: arguments for check values; aufgabe: arguments for the main program;
+     * hinweise: LaTeX items for "Worauf achten".
      */
     record Instanz(Form form, String name, List<String> params, String cCode, AsmText funktion,
                    List<int[]> kontrolle, int[] aufgabe, List<String> hinweise) {
@@ -73,7 +73,6 @@ final class RecursionForms {
         return List.of(a);
     }
 
-    // ---------------------------------------------------------------------------------------
 
     private static Instanz klassisch(Form form, Random rng) {
         RecursiveFunction r = RecursiveFunction.mit(RecursiveFunction.Form.valueOf(form.name()), rng);

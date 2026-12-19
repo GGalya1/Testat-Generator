@@ -10,13 +10,12 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Befehle fuer den Automaten-Trainer: die Befehle aus dem Steuerwerk der Vorlesung, die neuen aus mehrtakt-neu
- * ({@link NewInstructionFsm#CATALOG}, ein neuer Eintrag dort erscheint automatisch auch hier) und eigene Befehle
- * aus Bausteinen. Jeder Befehl kennt die kleinste Zahl von Zustaenden nach Decode.
+ * Instructions for the FSM trainer: lecture control unit, mehrtakt-neu catalogue (new entries there appear
+ * here automatically) and custom instructions from building blocks.
  */
 public final class FsmKatalog {
 
-    /** Prefix der Kennung eigener Befehle: "eigen:rd,pc,mem" mit den Kennungen der Bausteine. */
+    /** Id prefix of custom instructions: "eigen:rd,pc,mem". */
     public static final String EIGEN = "eigen:";
 
     private static List<FsmBefehl> befehle;
@@ -25,7 +24,7 @@ public final class FsmKatalog {
     private FsmKatalog() {
     }
 
-    /** Erst die Befehle aus dem Steuerwerk der Vorlesung, dann die neuen aus mehrtakt-neu. */
+    /** Lecture instructions first, then mehrtakt-neu. */
     public static synchronized List<FsmBefehl> befehle() {
         if (befehle == null) {
             List<FsmBefehl> alle = new ArrayList<>(standard());
@@ -47,12 +46,12 @@ public final class FsmKatalog {
         return befehle;
     }
 
-    /** Steuerwerk der Vorlesung: lw, sw, R-Typ, I-Typ (ALU), beq, jal. */
+    /** Lecture control unit: lw, sw, R type, I type (ALU), beq, jal. */
     private static List<FsmBefehl> standard() {
         FsmWert rs1 = FsmWert.atom("rs1"), rs2 = FsmWert.atom("rs2"), imm = FsmWert.atom("imm");
         FsmWert adr = FsmWert.alu("add", rs1, imm);
         List<FsmBefehl> l = new ArrayList<>();
-        // lw/sw: funct3 = 010 -> der ALU-Decoder waehlt bei ALUOp = 10 slt
+        // lw/sw: funct3 = 010 -> with ALUOp = 10 the ALU decoder would choose slt
         l.add(standard("lw", "lw rd, imm(rs1)", 'I', "slt", new Ziel(FsmWert.mem(adr), null, null, null)));
         l.add(standard("sw", "sw rs2, imm(rs1)", 'S', "slt", new Ziel(null, null, adr, rs2)));
         for (String op : List.of("add", "sub", "and", "or", "slt", "mul")) {
@@ -75,7 +74,7 @@ public final class FsmKatalog {
         return FsmWert.alu("add", FsmWert.atom(x), FsmWert.atom(y));
     }
 
-    /** PC bei beq: falls rs1 = rs2 (rs1 - rs2 = 0): PC + imm, sonst PC + 4. */
+    /** PC for beq: if rs1 = rs2 (rs1 - rs2 = 0) PC + imm, otherwise PC + 4. */
     private static FsmWert beq() {
         return FsmWert.wenn(FsmWert.alu("sub", FsmWert.atom("rs1"), FsmWert.atom("rs2")), summe("pc", "imm"), summe("pc", "4"));
     }
@@ -89,7 +88,7 @@ public final class FsmKatalog {
         return Optional.empty();
     }
 
-    /** Befehl aus dem Katalog oder eigener Befehl ("eigen:rd,pc,mem"); sonst IllegalArgumentException mit Text. */
+    /** Catalogue or custom instruction ("eigen:rd,pc,mem"); otherwise IllegalArgumentException with text. */
     public static FsmBefehl befehlOderFehler(String id) {
         if (id != null && id.startsWith(EIGEN)) {
             String[] t = id.substring(EIGEN.length()).split(",", -1);
@@ -101,15 +100,13 @@ public final class FsmKatalog {
         return befehl(id).orElseThrow(() -> new IllegalArgumentException("Unbekannter Befehl: " + id));
     }
 
-    // ------------------------------------------------------------------
-    // Eigener Befehl aus Bausteinen (wie in mehrtakt-neu: aus bekannten Befehlen zusammengesetzt)
-    // ------------------------------------------------------------------
+    // --- Custom instruction from building blocks ---
 
-    /** Baustein fuer die Wirkung: Kennung, Anzeige, Wert (null = keine Wirkung bzw. PC + 4). */
+    /** Building block: id, display text, value (null = no effect or PC + 4). */
     public record Baustein(String id, String text, FsmWert wert) {
     }
 
-    /** Was in rd geschrieben wird. */
+    /** What is written to rd. */
     public static List<Baustein> rdBausteine() {
         return List.of(
                 new Baustein("-", "nichts", null),
@@ -123,7 +120,7 @@ public final class FsmKatalog {
                 new Baustein("mm_rs1imm", "Mem[Mem[rs1 + imm]]", FsmWert.mem(FsmWert.mem(summe("rs1", "imm")))));
     }
 
-    /** Neuer PC. */
+    /** New PC. */
     public static List<Baustein> pcBausteine() {
         return List.of(
                 new Baustein("pc4", "PC + 4 (kein Sprung)", null),
@@ -135,7 +132,7 @@ public final class FsmKatalog {
                 new Baustein("beq", "falls rs1 = rs2: PC + imm (wie beq)", beq()));
     }
 
-    /** Adresse, an die rs2 geschrieben wird. */
+    /** Address where rs2 is written. */
     public static List<Baustein> memBausteine() {
         return List.of(
                 new Baustein("-", "nichts", null),
@@ -154,10 +151,10 @@ public final class FsmKatalog {
     }
 
     /**
-     * Eigener Befehl aus drei Bausteinen. Das Format ergibt sich aus den benutzten Feldern.
+     * Custom instruction from three building blocks; the format follows from the fields used.
      *
-     * @throws IllegalArgumentException mit Text fuer Studierende, wenn es dafuer kein Format gibt, der Datenpfad die
-     *                                  Wirkung nicht schafft oder ein Zustand mehr Signale braeuchte als es Felder gibt
+     * @throws IllegalArgumentException with a text for students if no format fits, the datapath cannot
+     *                                  produce the effect or a state needs more signals than fields
      */
     public static synchronized FsmBefehl eigenerBefehl(String rdId, String pcId, String memId) {
         String id = EIGEN + rdId + "," + pcId + "," + memId;
@@ -189,7 +186,7 @@ public final class FsmKatalog {
         return b;
     }
 
-    /** Welche Felder die Wirkung benutzt (rs2 auch als Wert fuer den Speicher). */
+    /** Fields used by the effect (rs2 also as memory value). */
     private record Felder(boolean rs1, boolean rs2, boolean imm) {
 
         static Felder aus(Ziel z) {
@@ -205,7 +202,7 @@ public final class FsmKatalog {
             return new Felder(atome.contains("rs1"), atome.contains("rs2"), atome.contains("imm"));
         }
 
-        /** Format aus den benutzten Feldern; IllegalArgumentException mit Begruendung, wenn keines passt. */
+        /** Format from the used fields; IllegalArgumentException with reason if none fits. */
         char format(Ziel z) {
             if (z.bedingterSprung() && z.rd() != null) {
                 throw new IllegalArgumentException("Ein bedingter Sprung hat das B-Format – darin gibt es kein rd.");
@@ -217,7 +214,7 @@ public final class FsmKatalog {
             return z.bedingterSprung() ? 'B' : rs2 && imm ? 'S' : rs2 ? 'R' : rs1 ? 'I' : imm && z.pc() != null ? 'J' : 'U';
         }
 
-        /** Operanden in der Assembler-Schreibweise, z. B. "rd, imm(rs1)". */
+        /** Operands in assembly notation, e.g. "rd, imm(rs1)". */
         String operanden(Ziel z, char typ) {
             String ziel = z.rd() != null ? "rd, " : "";
             return switch (typ) {

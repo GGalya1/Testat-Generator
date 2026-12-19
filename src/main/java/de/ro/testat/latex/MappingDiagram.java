@@ -15,15 +15,16 @@ import java.util.Map;
 import static de.ro.testat.latex.Tex.f;
 
 /**
- * TikZ-Schema: oben die Immediate-Bits, unten das Befehlswort; Pfeile zeigen,
- * wohin welche Bits wandern. Gleiche Farbe = gleiche Herkunft.
+ * TikZ diagram: where each immediate bit goes in the instruction word (same colour = same origin).
+ *
+ * <p>Sources: figure "Immediate Encoding Variants" in [RV-Unpriv]. See QUELLEN.md.
  */
 public final class MappingDiagram {
 
-    private static final double W = 0.5;        // Breite einer Bitzelle in cm
-    private static final double X_WORD = 32 * W; // Breite des Befehlsworts
-    private static final double Y_IMM = 2.95;    // Unterkante der Immediate-Zeile
-    private static final double[] LEVELS = {2.62, 2.44, 2.26, 2.08}; // Hoehen der waagrechten Pfeilstuecke
+    private static final double W = 0.5;        // width of a bit cell in cm
+    private static final double X_WORD = 32 * W; // width of the instruction word
+    private static final double Y_IMM = 2.95;    // bottom of the immediate row
+    private static final double[] LEVELS = {2.62, 2.44, 2.26, 2.08}; // heights of the horizontal arrow parts
 
     private MappingDiagram() {
     }
@@ -36,7 +37,7 @@ public final class MappingDiagram {
         return (bitX(s.hi()) + bitX(s.lo()) + W) / 2;
     }
 
-    /** reverse = true: Pfeile zeigen nach oben (Dekodieren). */
+    /** reverse = true: arrows point up (decoding). */
     public static String render(Instance in, List<Field> fields, boolean reverse) {
         String arrow = reverse ? "<-" : "->";
         List<ImmGroup> groups = Tex.immGroups(fields);
@@ -44,7 +45,7 @@ public final class MappingDiagram {
         StringBuilder L = new StringBuilder();
         L.append("\\begin{tikzpicture}[>=stealth, font=\\small]\n");
 
-        // --- Befehlswort: Zellen
+        // --- instruction word: cells
         for (Field fl : fields) {
             String col = Tex.fieldColor(fl, groups);
             FieldSpec s = fl.spec();
@@ -60,7 +61,7 @@ public final class MappingDiagram {
                     bitX(fl.spec().hi()), bitX(fl.spec().lo()) + W));
         }
 
-        // --- Bitnummern und Feldnamen darunter (bei Platzmangel eine Zeile tiefer)
+        // --- bit numbers and field names below (one row lower if space is short)
         double[] rowEnd = {-1e9, -1e9, -1e9};
         for (Field fl : fields) {
             FieldSpec s = fl.spec();
@@ -81,7 +82,7 @@ public final class MappingDiagram {
             }
         }
 
-        // --- Kaesten ueber den Nicht-Immediate-Feldern
+        // --- boxes above the non-immediate fields
         for (Field fl : fields) {
             FieldSpec s = fl.spec();
             if (s.isImm()) {
@@ -103,12 +104,12 @@ public final class MappingDiagram {
             L.append(f("\\draw[%s, thick, %s] (%s.south) -- (%.2f,0.62);\n", arrow, col, id, centerX(s)));
         }
 
-        // --- Immediate-Zwischenzeile
+        // --- immediate row
         if (hasImmRow) {
             List<int[]> bits = Encoder.immRowBits(in);
             int n = bits.size();
-            double x0 = groups.size() == 1 ? bitX(groups.get(0).field().spec().hi()) // exakt ueber dem Feld
-                    : X_WORD / 2 - n * W / 2;                                         // sonst mittig
+            double x0 = groups.size() == 1 ? bitX(groups.get(0).field().spec().hi()) // exactly above the field
+                    : X_WORD / 2 - n * W / 2;                                         // otherwise centred
             Map<Integer, Double> pos = new HashMap<>();
             for (int k = 0; k < n; k++) {
                 int bnum = bits.get(k)[0], bval = bits.get(k)[1];
@@ -121,7 +122,7 @@ public final class MappingDiagram {
                         col = g.color();
                     }
                 }
-                if (col == null) { // Bit 0 bei B/J: implizit 0, wird nicht gespeichert
+                if (col == null) { // bit 0 for B/J: implicitly 0, not stored
                     L.append(f("\\draw[dashed, fill=black!8, draw=black!45] (%.2f,%.2f) rectangle ++(%.2f,0.5);\n",
                             x, Y_IMM, W));
                     L.append(f("\\node[text=black!50] at (%.2f,%.2f) {\\footnotesize\\texttt{%d}};\n",
@@ -166,7 +167,7 @@ public final class MappingDiagram {
             }
         }
 
-        // --- Befehl oben
+        // --- instruction on top
         double yTop = hasImmRow ? Y_IMM + 1.75 : 2.45;
         if (in.format().isPcRelative()) {
             yTop += 0.35;

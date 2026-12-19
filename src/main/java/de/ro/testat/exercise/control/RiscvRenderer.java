@@ -24,36 +24,37 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Uebersetzt ein Programm nach RISC-V. Fuer if-else und Schleifen gibt es je zwei
- * Uebersetzungsschemata (zufaellig gewaehlt), damit derselbe C-Code verschieden aussieht.
- * Marken heissen L1, L2, ... in der Reihenfolge ihres Auftretens.
+ * Translates a program to RISC-V with randomly chosen schemes for if-else and loops.
+ * Labels are L1, L2, ... in order of appearance.
+ *
+ * <p>Sources: [HH21, ch. 6], [PH20, ch. 2], [ASU06, ch. 6]. See QUELLEN.md.
  */
 public final class RiscvRenderer {
 
     public enum LoopScheme {
-        /** Bedingung oben pruefen, unbedingter Ruecksprung unten. */
+        /** Check at the top, unconditional jump back at the bottom. */
         TOP,
-        /** Erst zur Pruefung unten springen, bedingter Ruecksprung nach oben. */
+        /** Jump to the check at the bottom first, conditional jump back up (loop inversion). */
         BOTTOM,
-        /** do-while: Rumpf, dann bedingter Ruecksprung. */
+        /** do-while: body, then conditional jump back. */
         DO
     }
 
     /**
-     * Ein bedingter Sprung im Code.
+     * A conditional branch in the code.
      *
-     * @param cond       Bedingung aus dem C-Code
-     * @param jumpIfTrue true: Sprung, wenn cond gilt; false: Sprung, wenn cond NICHT gilt
-     * @param mnemonic   beq, bne, blt oder bge
-     * @param op1        erster Operand (Registername)
-     * @param op2        zweiter Operand
-     * @param swapped    true, wenn die Operanden fuer &gt; / &lt;= vertauscht wurden
+     * @param cond       condition from the C code
+     * @param jumpIfTrue true: branch if cond holds; false: branch if cond does NOT hold
+     * @param mnemonic   beq, bne, blt or bge
+     * @param op1        first operand (register name)
+     * @param op2        second operand
+     * @param swapped    true if the operands were swapped for &gt; / &lt;=
      */
     public record CondSite(Cond cond, boolean jumpIfTrue, String label, int line, String text,
                            String mnemonic, String op1, String op2, boolean swapped) {
     }
 
-    /** Eine Schleife im Code (Zeilennummern 1-basiert, -1 = nicht vorhanden). */
+    /** A loop in the code (line numbers 1-based, -1 = not present). */
     public record LoopSite(Stmt loop, LoopScheme scheme, String bodyLabel, CondSite branch,
                            String entryJump, int entryJumpLine, String backJump, int backJumpLine,
                            int initLine, int stepLine) {
@@ -86,10 +87,10 @@ public final class RiscvRenderer {
     }
 
     /**
-     * @param regs     Variablenname -&gt; Register
-     * @param scratch  Hilfsregister fuer Konstanten in Vergleichen
-     * @param preserve true: Hilfsregister auf dem Stack sichern und wiederherstellen
-     * @param rng      waehlt die Uebersetzungsschemata
+     * @param regs     variable name -&gt; register
+     * @param scratch  scratch register for constants in comparisons
+     * @param preserve true: save and restore the scratch register on the stack
+     * @param rng      chooses the translation schemes
      */
     public static Asm render(Program p, Map<String, String> regs, String scratch, boolean preserve, Random rng) {
         RiscvRenderer r = new RiscvRenderer(regs, scratch, rng);
@@ -140,7 +141,6 @@ public final class RiscvRenderer {
         return cs.stream().anyMatch(c -> c.right() instanceof Const k && k.value() != 0);
     }
 
-    // ------------------------------------------------------------------
 
     private String newLabel() {
         return "@" + (++labelCounter);
@@ -159,7 +159,7 @@ public final class RiscvRenderer {
         return regs.get(v.name());
     }
 
-    /** Gibt ggf. "li scratch, k" aus und liefert den Registernamen. */
+    /** Emits "li scratch, k" if needed and returns the register name. */
     private String operandReg(Operand o) {
         if (o instanceof Const k && k.value() != 0) {
             emit("li " + scratch + ", " + k.value());
@@ -237,7 +237,7 @@ public final class RiscvRenderer {
         boolean hasElse = !c.orElse().isEmpty();
         String end = newLabel();
         if (c.branches().size() == 1 && hasElse && rng.nextBoolean()) {
-            // Schema B: bei erfuellter Bedingung in den then-Teil springen, else-Teil steht oben
+            // scheme B: branch into the then part if the condition holds, else part comes first
             String then = newLabel();
             branch(c.branches().get(0).cond(), true, then);
             body(c.orElse());
@@ -247,7 +247,7 @@ public final class RiscvRenderer {
             label(end);
             return;
         }
-        // Schema A: bei nicht erfuellter Bedingung ueber den Zweig springen
+        // scheme A: branch over the then part if the condition does not hold
         for (int i = 0; i < c.branches().size(); i++) {
             Branch b = c.branches().get(i);
             boolean last = i == c.branches().size() - 1;
@@ -285,7 +285,7 @@ public final class RiscvRenderer {
         }
     }
 
-    /** Ersetzt @n durch L1, L2, ... in der Reihenfolge der Definitionen. */
+    /** Replaces @n with L1, L2, ... in order of definition. */
     private Asm finish(boolean saved) {
         Map<String, String> names = new HashMap<>();
         for (String l : out) {
@@ -307,7 +307,7 @@ public final class RiscvRenderer {
         if (s == null) {
             return null;
         }
-        // von Hand statt appendReplacement/appendTail: die StringBuilder-Varianten gibt es in TeaVM nicht
+        // by hand: TeaVM has no StringBuilder versions of appendReplacement/appendTail
         Matcher m = LABEL.matcher(s);
         StringBuilder sb = new StringBuilder();
         int bis = 0;

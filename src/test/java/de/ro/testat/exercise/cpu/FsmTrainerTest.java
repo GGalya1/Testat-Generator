@@ -19,13 +19,19 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * FSM trainer: lecture and mehrtakt-neu solutions are correct; many changed solutions are cross-checked
+ * with an independent concrete simulation.
+ *
+ * <p>Sources: [CH00], [Avizienis85]. See QUELLEN.md.
+ */
 class FsmTrainerTest {
 
     private static FsmBefehl befehl(String id) {
         return FsmKatalog.befehl(id).orElseThrow();
     }
 
-    /** Zustaende der Vorlesung (S0-S10) fuer einen Standardbefehl, ohne Fetch und Decode. */
+    /** Lecture states (S0-S10) for a standard instruction, without Fetch and Decode. */
     private static List<State> pfad(FsmBefehl b) {
         Kind k = switch (b.id()) {
             case "lw" -> Kind.LW;
@@ -37,7 +43,7 @@ class FsmTrainerTest {
         return k.path.subList(2, k.path.size());
     }
 
-    /** Musterloesung: Vorlesung bzw. mehrtakt-neu (NewInstructionFsm), fuer eigene Befehle die gefundene. */
+    /** Model solution: lecture or mehrtakt-neu, for custom instructions the one found. */
     private static List<List<String>> muster(FsmBefehl b) {
         List<List<String>> felder = new ArrayList<>();
         if (b.gruppe() == FsmBefehl.Gruppe.EIGEN) {
@@ -65,7 +71,7 @@ class FsmTrainerTest {
         assertEquals("rd ← rs1 AND imm; PC ← PC + 4 (schon in Fetch)", befehl("andi").wirkung());
     }
 
-    /** Zahl der Zustaende wie im Steuerwerk der Vorlesung bzw. wie in mehrtakt-neu, und die Musterloesung ist richtig. */
+    /** Number of states as in the lecture or mehrtakt-neu, and the model solution is correct. */
     @Test
     void musterloesungenRichtig() {
         for (FsmBefehl b : FsmKatalog.befehle()) {
@@ -77,7 +83,7 @@ class FsmTrainerTest {
         }
     }
 
-    /** Die gefundene Loesung passt in 5 Felder je Zustand und ist richtig. */
+    /** The solution found fits into 5 fields per state and is correct. */
     @Test
     void eineLoesungIstRichtig() {
         for (FsmBefehl b : FsmKatalog.befehle()) {
@@ -88,20 +94,20 @@ class FsmTrainerTest {
         }
     }
 
-    /** Mehr Zustaende als noetig: richtig, mit Hinweis. */
+    /** More states than needed: correct, with a hint. */
     @Test
     void mehrZustaendeAlsNoetig() {
         Bewertung r = FsmTrainer.pruefen(befehl("lw"), List.of(State.S2.signals, State.S3.signals, State.S4.signals, List.of()));
         assertTrue(r.richtig(), r.toString());
         assertEquals("Richtig – es geht aber auch mit 3 Zuständen nach Decode. Im Testat ist die kürzeste Folge gefragt.", r.hinweis());
-        // umweg: erst rechnen, dann lesen ueber zwei Zustaende
+        // detour: compute first, then read, over two states
         Bewertung umweg = FsmTrainer.pruefen(befehl("addi"), List.of(State.S8.signals, List.of("ALUSrcA = 10", "ALUSrcB = 01",
                 "ALUOp = 10"), State.S7.signals));
         assertTrue(umweg.richtig(), umweg.toString());
         assertNull(FsmTrainer.pruefen(befehl("addi"), List.of(State.S8.signals, State.S7.signals)).hinweis());
     }
 
-    /** Zu wenige Zustaende: bis hierher richtig, es fehlt etwas. */
+    /** Too few states: correct so far, something is missing. */
     @Test
     void zuWenigeZustaende() {
         Bewertung r = FsmTrainer.pruefen(befehl("lw"), List.of(State.S2.signals, State.S3.signals));
@@ -110,7 +116,7 @@ class FsmTrainerTest {
         assertTrue(r.fehler().text().startsWith("Bis hierher passt alles, aber nach Z2 ist die Wirkung von lw noch nicht vollständig."),
                 r.fehler().text());
         assertEquals(List.of("rd wird nicht geschrieben (gewünscht: rd ← Mem[rs1 + imm])."), r.folge());
-        // nicht mehr zu retten: das ist ein Fehler in Z1, auch mit weiteren Zustaenden
+        // cannot be saved: this is an error in Z1, even with more states
         Bewertung kaputt = FsmTrainer.pruefen(befehl("jal"), List.of(List.of("ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 00",
                 "ResultSrc = 00", "RegWrite")));
         assertEquals(0, kaputt.fehler().zustand());
@@ -150,12 +156,12 @@ class FsmTrainerTest {
                 assertThrows(IllegalArgumentException.class, () -> FsmKatalog.eigenerBefehl("-", "pc4", "-")).getMessage());
         assertThrows(IllegalArgumentException.class, () -> FsmKatalog.befehlOderFehler("eigen:x,pc4,-"));
         assertThrows(IllegalArgumentException.class, () -> FsmKatalog.befehlOderFehler("gibtsnicht"));
-        // Meldungen sprechen von "der Befehl", nicht von der Kennung
+        // messages say "der Befehl", not the id
         Bewertung rw = FsmTrainer.pruefen(swpc, List.of(List.of("ResultSrc = 00", "AdrSrc = 1", "MemWrite"), List.of("RegWrite")));
         assertFalse(rw.fehler().text().contains("eigen:"), rw.fehler().text());
     }
 
-    /** Alle umsetzbaren eigenen Befehle (fuer die Gegenprobe). */
+    /** All feasible custom instructions (for the cross-check). */
     private static List<FsmBefehl> eigene() {
         List<FsmBefehl> out = new ArrayList<>();
         for (FsmKatalog.Baustein rd : FsmKatalog.rdBausteine()) {
@@ -164,7 +170,7 @@ class FsmTrainerTest {
                     try {
                         out.add(FsmKatalog.eigenerBefehl(rd.id(), pc.id(), m.id()));
                     } catch (IllegalArgumentException e) {
-                        // kein Format oder nichts gewaehlt
+                        // no format or nothing chosen
                     }
                 }
             }
@@ -184,7 +190,7 @@ class FsmTrainerTest {
         assertTrue(r.fehler().hinweise().contains("Das Immediate (imm) aus dem Befehl wird nicht verwendet."), r.fehler().hinweise().toString());
         assertEquals(List.of("rd erhält am Ende unbestimmt (?) statt rs1 + imm."), r.folge());
         assertEquals(List.of("ALUOut ← ?"), r.ablauf().get(0));
-        // im R-Typ: WriteData ist rs2
+        // R type: WriteData is rs2
         Bewertung add = FsmTrainer.pruefen(befehl("add"), List.of(
                 List.of("ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 10"), List.of("ResultSrc = 00", "RegWrite")));
         assertTrue(add.fehler().hinweise().contains("rs2 wird nicht verwendet."), add.fehler().hinweise().toString());
@@ -202,7 +208,7 @@ class FsmTrainerTest {
 
     @Test
     void pcRegisterStattOldPc() {
-        // jal mit ALUSrcA = 00: das PC-Register ist nach Fetch schon PC + 4
+        // jal with ALUSrcA = 00: the PC register is already PC + 4 after Fetch
         Bewertung r = FsmTrainer.pruefen(befehl("jal"), List.of(
                 List.of("ALUSrcA = 00", "ALUSrcB = 10", "ALUOp = 00", "ResultSrc = 00", "PCUpdate"), State.S7.signals));
         assertEquals(0, r.fehler().zustand());
@@ -243,7 +249,7 @@ class FsmTrainerTest {
         Bewertung ir = FsmTrainer.pruefen(befehl("add"), List.of(State.S6.signals, List.of("ResultSrc = 00", "RegWrite", "IRWrite")));
         assertEquals(1, ir.fehler().zustand());
         assertTrue(ir.fehler().text().contains("IRWrite überschreibt das Befehlsregister"), ir.fehler().text());
-        // richtige Wirkung, aber ALUResult direkt ins Registerfeld
+        // correct effect, but ALUResult directly into the register file
         Bewertung direkt = FsmTrainer.pruefen(befehl("addi"), List.of(
                 List.of("ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 10", "ResultSrc = 10", "RegWrite"), List.of()));
         assertFalse(direkt.richtig());
@@ -271,22 +277,20 @@ class FsmTrainerTest {
             sieben.add(List.of());
         }
         assertEquals(1, FsmTrainer.pruefen(befehl("add"), sieben).eingabefehler().size());
-        // Gross-/Kleinschreibung und Leerzeichen egal
+        // case and spaces do not matter
         assertTrue(FsmTrainer.pruefen(befehl("add"), List.of(List.of("alusrca=10", " ALUSRCB = 00 ", "aluop = 10"),
                 List.of("resultsrc=00", "regwrite=1", "", "MemWrite = 0"))).richtig());
     }
 
-    // ------------------------------------------------------------------
-    // Gegenprobe mit einer unabhaengigen konkreten Simulation (Zahlen statt Symbole)
-    // ------------------------------------------------------------------
+    // --- Cross-check with an independent concrete simulation (numbers instead of symbols) ---
 
-    /** Konkrete Laeufe je Fall: kleine Werte, rs1 = rs2, rs1 = -rs2, rs1 = -imm und Nullen (damit Zero = 1 und slt-Unterschiede vorkommen). */
+    /** Concrete runs per case: small values, rs1 = rs2, rs1 = -rs2, rs1 = -imm and zeros (Zero = 1 and slt differ). */
     private static final int LAEUFE = 24;
 
     private static final String[] MUXE = {"ALUSrcA", "ALUSrcB", "ALUOp", "ResultSrc", "AdrSrc"};
     private static final String[] SCHREIB = {"RegWrite", "MemWrite", "PCUpdate", "Branch"};
 
-    /** Zufaellig veraenderte Musterloesungen: Ergebnis der Pruefung muss zur konkreten Simulation passen. */
+    /** Randomly changed model solutions: the check result must match the concrete simulation. */
     @Test
     void gegenprobeMitZahlen() {
         Random r = new Random(4711);
@@ -308,7 +312,7 @@ class FsmTrainerTest {
                 for (int a = 0; a < aenderungen; a++) {
                     veraendern(felder.get(r.nextInt(felder.size())), r);
                 }
-                // Zahl der Zustaende veraendern: letzten weglassen oder einen (leer/zufaellig) anhaengen
+                // change the number of states: drop the last or append one (empty/random)
                 int z = v == 0 ? 0 : r.nextInt(5);
                 if (z == 1 && felder.size() > 1) {
                     felder.remove(felder.size() - 1);
@@ -368,11 +372,11 @@ class FsmTrainerTest {
         }
     }
 
-    /** Faelle, in denen nur eine Regel der Vorlesung verletzt ist, die Zahlen aber trotzdem stimmen koennen. */
+    /** Cases where only a lecture rule is broken but the numbers may still be right. */
     private static boolean regelSache(FsmBefehl b, List<List<String>> felder) {
         boolean geschrieben = false;
         for (List<String> z : felder) {
-            // nach einem Schreibzugriff gelesen: symbolisch unbestimmt (Adressen koennten gleich sein), konkret fast nie gleich
+            // read after a write: symbolically undefined (addresses may be equal), concretely almost never equal
             if (geschrieben && z.contains("AdrSrc = 1")) {
                 return true;
             }
@@ -381,7 +385,7 @@ class FsmTrainerTest {
             if ((res10 && (z.contains("RegWrite") || z.contains("AdrSrc = 1"))) || (z.contains("RegWrite") && !b.hatRd())) {
                 return true;
             }
-            // Branch mit unvollstaendiger ALU: Zero ist unbestimmt, mit Zufallszahlen aber fast nie 1
+            // branch with incomplete ALU: Zero is undefined, but with random numbers almost never 1
             boolean aluVoll = z.stream().anyMatch(f -> f.startsWith("ALUSrcA")) && z.stream().anyMatch(f -> f.startsWith("ALUSrcB"))
                     && z.stream().anyMatch(f -> f.startsWith("ALUOp"));
             if (z.contains("Branch") && !aluVoll) {
@@ -391,12 +395,12 @@ class FsmTrainerTest {
         return false;
     }
 
-    /** Konkreter Lauf mit Zufallszahlen; stimmt die Wirkung? Nicht angegebene Signale = zufaellig. */
+    /** Concrete run with random numbers; is the effect right? Signals not given = random. */
     private static boolean konkret(FsmBefehl b, List<List<String>> felder, long seed) {
         Random r = new Random(seed * 7919 + b.id().hashCode());
         int pc = 4 * r.nextInt(1 << 16), rs1 = r.nextInt(), rs2 = r.nextInt();
         int imm = b.hatImm() ? r.nextInt(4096) - 2048 : r.nextInt();
-        if (seed >= LAEUFE / 2) { // kleine Werte, damit slt mit verschiedenen Operanden verschieden ausgeht
+        if (seed >= LAEUFE / 2) { // small values, so slt gives different results for different operands
             rs1 = r.nextInt(17) - 8;
             rs2 = r.nextInt(17) - 8;
             imm = b.hatImm() ? r.nextInt(17) - 8 : imm;
@@ -414,7 +418,7 @@ class FsmTrainerTest {
             }
             default -> throw new IllegalStateException();
         }
-        int alias = (int) (seed % 3); // 0: rd = rs1, 1: rd = rs2, 2: verschieden
+        int alias = (int) (seed % 3); // 0: rd = rs1, 1: rd = rs2, 2: different
         long salz = r.nextLong();
         Map<Integer, Integer> speicher = new HashMap<>();
         java.util.function.IntUnaryOperator anfang = adr -> (int) ((adr * 0x9E3779B97F4A7C15L) ^ salz);
@@ -453,7 +457,7 @@ class FsmTrainerTest {
                 rd = result;
                 rdWert = result;
             }
-            // Befehle ohne bedingten Sprung: in der Haelfte der Laeufe gilt Zero = 1 (ein falsches Branch faellt so auf)
+            // instructions without a conditional branch: Zero = 1 in half of the runs (catches a wrong Branch)
             boolean zero = alu == 0 || (seed % 2 == 1 && (ziel(b).pc() == null || !"wenn".equals(ziel(b).pc().op)));
             if ("1".equals(s.get("PCUpdate")) || ("1".equals(s.get("Branch")) && zero)) {
                 pcReg = result;

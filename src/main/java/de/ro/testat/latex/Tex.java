@@ -11,27 +11,28 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Kleine LaTeX-Hilfen, die mehrere Ausgaben gemeinsam nutzen. */
+/** Small LaTeX helpers used by several outputs. */
 public final class Tex {
 
     private Tex() {
     }
 
     /**
-     * String.format immer mit Punkt als Dezimaltrenner. Wichtig: mit deutschem
-     * Locale wuerde aus 1.50 sonst "1,50" und TikZ-Koordinaten waeren kaputt.
+     * String.format with Locale.ROOT: a German locale would write "1,50" and break TikZ coordinates.
+     *
+     * <p>Sources: [JavaLocale]. See QUELLEN.md.
      */
     public static String f(String fmt, Object... args) {
         return String.format(Locale.ROOT, fmt, args);
     }
 
-    /** Farbe je Herkunft (in der Praeambel definiert). */
+    /** Colour per origin (defined in the preamble). */
     static final Map<String, String> KIND_COLOR = Map.of(
             "opcode", "cMn", "funct3", "cMn", "funct7", "cMn", "mn", "cMn",
             "rd", "cRd", "rs1", "cRsA", "rs2", "cRsB", "shamt", "cSh");
     static final List<String> IMM_COLORS = List.of("cImmA", "cImmB", "cImmC", "cImmD");
 
-    /** Immediate-Feld mit seiner Farbe. */
+    /** Immediate field with its colour. */
     public record ImmGroup(Field field, String color) {
     }
 
@@ -59,7 +60,7 @@ public final class Tex {
         return KIND_COLOR.get(field.spec().name());
     }
 
-    /** Bitstring von rechts in 4er-Gruppen mit schmalem Abstand. */
+    /** Bit string in groups of 4 from the right, with thin spaces. */
     public static String grp4(String bits) {
         List<String> parts = new ArrayList<>();
         String s = bits;
@@ -71,25 +72,22 @@ public final class Tex {
         return String.join("\\,", parts);
     }
 
-    /** Zahl im Mathemodus, damit das Minus richtig gesetzt wird. */
+    /** Number in math mode, so that the minus sign is typeset correctly. */
     public static String num(long n) {
         return n >= 0 ? "$" + n + "$" : "$-" + (-n) + "$";
     }
 
-    /** 32-Bit-Wert mit 8 Hexziffern; negative int-Werte als Zweierkomplement ("0xFFFFFFFC"). */
+    /** 32-bit value with 8 hex digits; negative ints as two's complement ("0xFFFFFFFC"). */
     public static String hex8(long v) {
         return f("0x%08X", v & 0xFFFFFFFFL);
     }
 
-    /** 32-Bit-Wert ohne fuehrende Nullen ("0x4C"). */
+    /** 32-bit value without leading zeros ("0x4C"). */
     public static String hex(int v) {
         return "0x" + Integer.toHexString(v).toUpperCase(Locale.ROOT);
     }
 
-    /**
-     * Freier Text (z. B. eine selbst eingegebene Ueberschrift) fuer LaTeX: Sonderzeichen werden
-     * maskiert, Zeilenumbrueche zu Leerzeichen. Umlaute bleiben (die Praeambel liest UTF-8).
-     */
+    /** Free text (e.g. a user heading) for LaTeX: special characters escaped, line breaks become spaces. */
     public static String text(String s) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < s.length(); i++) {
@@ -106,12 +104,12 @@ public final class Tex {
         return sb.toString();
     }
 
-    /** Text in \texttt; % wird maskiert (sonst Kommentar in LaTeX). */
+    /** Text in \texttt; % is escaped. */
     public static String tt(String s) {
         return "\\texttt{" + s.replace("%", "\\%") + "}";
     }
 
-    /** Assemblerzeile in \texttt, optional mit Farben je Operand. */
+    /** Assembly line in \texttt, optionally coloured per operand. */
     public static String asm(Instance in, boolean numeric, boolean colored) {
         long immFields = in.format().layout().stream().filter(FieldSpec::isImm).count();
         String immColor = immFields == 1 ? "cImmB" : "cImmGen";
@@ -147,7 +145,7 @@ public final class Tex {
         };
     }
 
-    /** Tabelle Feld | Bits | Wert | Bedeutung. */
+    /** Table field | bits | value | meaning. */
     public static String fieldsTable(Instance in, List<Field> fields) {
         List<ImmGroup> groups = immGroups(fields);
         StringBuilder sb = new StringBuilder();
@@ -162,7 +160,7 @@ public final class Tex {
         return sb.append("\\end{tabular}").toString();
     }
 
-    /** Binaerdarstellung nach Feldern getrennt. */
+    /** Binary split by fields. */
     public static String groupedBinary(List<Field> fields) {
         StringBuilder sb = new StringBuilder("\\texttt{");
         for (int i = 0; i < fields.size(); i++) {

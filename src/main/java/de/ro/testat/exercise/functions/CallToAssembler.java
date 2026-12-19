@@ -7,14 +7,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * "Funktionsaufrufe in RISC-V": Ein C-Programm aus einer Blattfunktion g (if/else oder
- * Schleife) und einer Funktion f, die g in einer Schleife, unter einer Bedingung oder zweimal
- * aufruft (siehe {@link CallChain}), ist nach der Aufrufkonvention zu uebersetzen. Geprueft wird
- * vor allem, ob Werte, die einen Aufruf ueberleben muessen, in s-Registern bzw. auf dem Stack
- * liegen.
+ * "Funktionsaufrufe in RISC-V": translate f and g (see {@link CallChain}) following the calling convention;
+ * values that must survive a call belong in s registers or on the stack.
  *
- * <p>Kontrolle wie bei {@link RecursionToAssembler}: Werte aus dem C-Interpreter, Musterloesung
- * im Simulator auch im strengen Modus (t- und a-Register nach jedem Ruecksprung zerstoert).
+ * <p>Sources: [HH21, ch. 6], [RV-psABI]. See QUELLEN.md.
  */
 public final class CallToAssembler implements Exercise {
 
@@ -25,7 +21,7 @@ public final class CallToAssembler implements Exercise {
         this("zufall");
     }
 
-    /** @param auswahl "zufall" oder Formen der aufrufenden Funktion, z. B. "summe,zwei_aufrufe" */
+    /** @param auswahl "zufall" or shapes of the calling function, e.g. "summe,zwei_aufrufe" */
     public CallToAssembler(String auswahl) {
         this.auswahl = Auswahl.normal(auswahl);
         this.pool = Auswahl.formen(auswahl, CallChain.Rufer.class, false, "aufruf");
@@ -53,7 +49,7 @@ public final class CallToAssembler implements Exercise {
         CallChain.Funktion f = p.f();
         String c = p.cCode();
 
-        // Kontrolle: g allein, dann f (mit g) - jeweils gegen den C-Interpreter
+        // check: g alone, then f (with g), each against the C interpreter
         List<String> kg = ConventionCheck.kontrollwerte(c, g.asm(), g.name(), g.params(), g.kontrolle());
         List<String> kf = ConventionCheck.kontrollwerte(c, p.asm(), f.name(), f.params(), f.kontrolle());
         String aufruf = ConventionCheck.aufruf(f.name(), p.aufgabe());

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OutputWriterTest {
 
-    /** C-Code mit ; bleibt unveraendert (in Anfuehrungszeichen), " wird verdoppelt. */
+    /** C code with ; stays unchanged (quoted), " is doubled. */
     @Test
     void csvFeld() {
         assertEquals("einfach", OutputWriter.feld("einfach"));

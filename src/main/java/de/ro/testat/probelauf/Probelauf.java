@@ -8,9 +8,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Probelauf fuer Studierende: fuehrt eigenen RISC-V-Assembler- oder C-Code aus und zeigt
- * Syntaxfehler, Laufzeitfehler und die Werte am Ende. Es wird nichts mit einer Aufgabe
- * verglichen und nichts als richtig oder falsch bewertet.
+ * Probelauf for students: runs own RISC-V assembly or C and shows errors and final values. Nothing is
+ * graded.
  *
  * <pre>
  *   java -jar testat-generator-probelauf.jar loesung.s
@@ -21,14 +20,14 @@ public final class Probelauf {
 
     public enum Sprache { ASM, C }
 
-    /** Standard-Schrittlimits und Laenge der Befehlsliste bei --schritte (auch fuer die Webseite). */
+    /** Default step limits and trace length for --schritte (also for the website). */
     public static final int MAX_SCHRITTE_ASM = 100_000;
     public static final int MAX_SCHRITTE_C = 1_000_000;
     public static final int SCHRITTE_ANZEIGEN = 300;
 
     /**
-     * Hoechstens so viel Ausgabe (printf/ecall) und so viele Speicherwoerter im Bericht. Eine Endlosschleife mit
-     * printf erzeugte sonst Megabytes Text, an denen die Webseite haengen bleibt.
+     * Limits for output (printf/ecall) and memory words in the report, so an infinite printf loop does not
+     * produce megabytes of text.
      */
     static final int MAX_AUSGABE_ZEICHEN = 20_000;
     static final int MAX_AUSGABE_ZEILEN = 500;
@@ -50,9 +49,9 @@ public final class Probelauf {
     private Probelauf() {
     }
 
-    /** Einstieg fuer das eigene Studierenden-jar: java -jar testat-generator-probelauf.jar datei.s */
+    /** Entry point of the student jar: java -jar testat-generator-probelauf.jar datei.s */
     public static void main(String[] args) {
-        GrosserStack.aktivieren(); // tiefe Rekursion im C-Interpreter
+        GrosserStack.aktivieren(); // deep recursion in the C interpreter
         try {
             System.exit(run(args));
         } catch (IllegalArgumentException e) {
@@ -64,7 +63,7 @@ public final class Probelauf {
         }
     }
 
-    /** Einstieg aus Main (args ohne das Wort "ausfuehren") und aus {@link #main}. Liefert den Exit-Code. */
+    /** Entry from Main (args without "ausfuehren") and from {@link #main}. Returns the exit code. */
     public static int run(String[] args) throws IOException {
         String datei = null;
         Sprache sprache = null;
@@ -107,7 +106,7 @@ public final class Probelauf {
         try {
             quelle = Files.readString(p, StandardCharsets.UTF_8);
         } catch (java.nio.charset.MalformedInputException e) {
-            quelle = Files.readString(p, StandardCharsets.ISO_8859_1); // z. B. mit altem Windows-Editor gespeichert
+            quelle = Files.readString(p, StandardCharsets.ISO_8859_1); // e.g. saved by an old Windows editor
         }
         if (!quelle.isEmpty() && quelle.charAt(0) == '\uFEFF') {
             quelle = quelle.substring(1);
@@ -126,19 +125,18 @@ public final class Probelauf {
         return b.fehler() ? 1 : 0;
     }
 
-    /** Ergebnis als Text; fehler = Syntax- oder Laufzeitfehler. */
+    /** Result as text; fehler = syntax or runtime error. */
     public record Bericht(String text, boolean fehler) {
     }
 
-    /** Sprache nur nach dem Inhalt (Webseite, dort gibt es keinen Dateinamen). */
+    /** Language from content only (website, no file name). */
     public static Sprache erkenneAmInhalt(String quelle) {
         return erkenne("", quelle);
     }
 
     /**
-     * Typisch fuer C, in RISC-V-Assembler nie: Schluesselwort am Zeilenanfang (int x, if (, for (, return ...),
-     * Zuweisung (x = 5, a[i] += 2), ++/--, Aufruf am Zeilenanfang (printf(...)). So wird auch C-Code mit
-     * fehlendem ';' als C erkannt - sonst kaemen Assembler-Fehler wie "Unbekannter Befehl 'int'".
+     * Typical for C, never in assembly: keyword at line start, assignment, ++/--, call at line start.
+     * So C with a missing ';' is still recognised as C.
      */
     private static final java.util.regex.Pattern C_ZEILE = java.util.regex.Pattern.compile(
             "^(?:(?:int|void|if|else|while|for|do|return|printf|putchar|puts|break|continue)(?:[\\s(;{]|$)"
@@ -146,7 +144,7 @@ public final class Probelauf {
             + "|[A-Za-z_]\\w*\\s*(?:\\+\\+|--)|(?:\\+\\+|--)[A-Za-z_]"
             + "|[A-Za-z_]\\w*\\s*\\()");
 
-    /** Sprache nach Dateiendung, sonst nach Inhalt (C: Zeilen mit ';' am Ende, geschweifte Klammern, s. C_ZEILE). */
+    /** Language by file extension, otherwise by content (see C_ZEILE). */
     static Sprache erkenne(String name, String quelle) {
         String n = name.toLowerCase(Locale.ROOT);
         if (n.endsWith(".s") || n.endsWith(".asm")) {
@@ -156,7 +154,7 @@ public final class Probelauf {
             return Sprache.C;
         }
         if (quelle.contains("/*")) {
-            return Sprache.C; // Blockkommentar gibt es nur in C
+            return Sprache.C; // block comments exist only in C
         }
         for (String z : quelle.split("\n")) {
             String t = z.replaceAll("//.*", "").replaceAll("#.*", "").trim();
@@ -167,13 +165,13 @@ public final class Probelauf {
         return Sprache.ASM;
     }
 
-    // ------------------------------------------------------------------ Assembler
+    // --- assembly
 
     public static Bericht assembler(String quelle, int maxSchritte, int traceMax) {
         return assembler(quelle, maxSchritte, traceMax, false);
     }
 
-    /** Wie {@link #assembler(String, int, int)}; streng = zusaetzlich die Aufrufkonvention pruefen (--streng). */
+    /** Like {@link #assembler(String, int, int)}; streng = also check the calling convention (--streng). */
     public static Bericht assembler(String quelle, int maxSchritte, int traceMax, boolean streng) {
         String[] zeilen = quelle.replace("\r", "").split("\n", -1);
         StringBuilder sb = new StringBuilder();
@@ -242,13 +240,13 @@ public final class Probelauf {
         return new Bericht(sb.toString(), e.abgebrochen() || e.konventionsfehler() > 0);
     }
 
-    // ------------------------------------------------------------------ C
+    // --- C
 
     public static Bericht c(String quelle, int maxSchritte) {
         return c(quelle, maxSchritte, CInterpreter.MAX_TIEFE);
     }
 
-    /** Wie {@link #c(String, int)}, mit eigener Grenze fuer die Rekursionstiefe (Webseite). */
+    /** Like {@link #c(String, int)}, with an own recursion limit (website). */
     public static Bericht c(String quelle, int maxSchritte, int maxTiefe) {
         String[] zeilen = quelle.replace("\r", "").split("\n", -1);
         StringBuilder sb = new StringBuilder();
@@ -298,25 +296,25 @@ public final class Probelauf {
         }
     }
 
-    // Spalten ohne String.format-Breiten und ohne %n: dieselbe Ausgabe auch im Browser (TeaVM)
+    // columns without String.format widths and %n: same output in the browser (TeaVM)
 
-    /** Rechts mit Leerzeichen auf n Zeichen auffuellen (wie %-ns). */
+    /** Pad right with spaces to n characters (like %-ns). */
     static String links(String s, int n) {
         return s.length() >= n ? s : s + " ".repeat(n - s.length());
     }
 
-    /** Links mit Leerzeichen auf n Zeichen auffuellen (wie %ns / %nd). */
+    /** Pad left with spaces to n characters (like %ns / %nd). */
     static String rechts(String s, int n) {
         return s.length() >= n ? s : " ".repeat(n - s.length()) + s;
     }
 
-    /** 8 Hex-Ziffern, Grossbuchstaben (wie %08X). */
+    /** 8 hex digits, upper case (like %08X). */
     static String hex8(int v) {
         String h = Integer.toHexString(v).toUpperCase(Locale.ROOT);
         return "0".repeat(8 - h.length()) + h;
     }
 
-    /** Ausgabe eingerueckt; sehr lange Ausgaben (Endlosschleife mit printf) werden gekuerzt. */
+    /** Output indented; very long output is truncated. */
     static String einruecken(String s) {
         String t = s.endsWith("\n") ? s.substring(0, s.length() - 1) : s;
         int ende = Math.min(t.length(), MAX_AUSGABE_ZEICHEN);

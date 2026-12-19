@@ -8,13 +8,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * "Mittlere Zugriffszeit (AMAT)" nach Harris &amp; Harris, Gl. 8.2:
- * AMAT = t_cache + MR_cache (t_MM + MR_MM t_VM), hier ohne virtuellen Speicher.
- * a) eine Cache-Stufe, b) mit L2-Cache, c) welche L1-Miss-Rate fuer eine Ziel-AMAT noetig ist,
- * d) Ausfuehrungszeit eines Programms (CPI mit Speicher-Stalls).
+ * "Mittlere Zugriffszeit (AMAT)" after Harris &amp; Harris, eq. 8.2. Values are drawn so that results are
+ * terminating decimals; computed with BigDecimal and checked with integers.
  *
- * <p>Alle Werte werden so gezogen, dass die Ergebnisse endliche Dezimalzahlen sind; gerechnet
- * wird exakt mit BigDecimal, Kontrolle mit einer zweiten Rechnung in Bruechen (Zaehler/Nenner).
+ * <p>Sources: [HH21, eq. 8.2], [HP17, appendix B]. See QUELLEN.md.
  */
 public final class AccessTime implements Exercise {
 
@@ -35,14 +32,14 @@ public final class AccessTime implements Exercise {
     @Override
     public Part generate(Random rng) {
         int t1 = 1 + rng.nextInt(2);
-        int m1 = List.of(20, 40, 50, 80, 100).get(rng.nextInt(5));            // 2 % .. 10 % (in Promille)
+        int m1 = List.of(20, 40, 50, 80, 100).get(rng.nextInt(5));            // 2 % .. 10 % (per mille)
         int t2 = List.of(8, 10, 12, 15, 20).get(rng.nextInt(5));
         int m2 = List.of(100, 200, 250, 400, 500).get(rng.nextInt(5));        // 10 % .. 50 %
         int tm = List.of(50, 80, 100, 120, 150, 200).get(rng.nextInt(6));
-        int ziel = List.of(10, 15, 20, 25, 30).get(rng.nextInt(5));          // gesuchte L1-Miss-Rate 1 % .. 3 %
-        int lsAnteil = List.of(20, 25, 30, 40).get(rng.nextInt(4));          // Prozent Lade-/Speicherbefehle
+        int ziel = List.of(10, 15, 20, 25, 30).get(rng.nextInt(5));          // target L1 miss rate 1 % .. 3 %
+        int lsAnteil = List.of(20, 25, 30, 40).get(rng.nextInt(4));          // percent of load/store instructions
         int befehle = List.of(1, 2, 5).get(rng.nextInt(3)) * 1_000_000;
-        int takt = List.of(1, 2, 4).get(rng.nextInt(3));                      // GHz -> Taktzeit 1/takt ns
+        int takt = List.of(1, 2, 4).get(rng.nextInt(3));                      // GHz -> cycle time 1/takt ns
 
         BigDecimal T1 = BigDecimal.valueOf(t1);
         BigDecimal M1 = p(m1);
@@ -53,7 +50,7 @@ public final class AccessTime implements Exercise {
         BigDecimal amatB = T1.add(M1.multiply(T2.add(M2.multiply(TM))));
         BigDecimal zielAmat = T1.add(p(ziel).multiply(TM));
         BigDecimal ls = BigDecimal.valueOf(lsAnteil, 2);
-        // CPI: 1 + Anteil Lade/Speicher * (AMAT_b - t1) (Treffer kosten keinen Stall)
+        // CPI: 1 + share of loads/stores * (AMAT_b - t1) (hits cost no stall)
         BigDecimal stall = ls.multiply(amatB.subtract(T1));
         BigDecimal cpi = BigDecimal.ONE.add(stall);
         BigDecimal zeitNs = cpi.multiply(BigDecimal.valueOf(befehle)).divide(BigDecimal.valueOf(takt), MathContext.DECIMAL64);
@@ -100,7 +97,7 @@ public final class AccessTime implements Exercise {
         return new Part("Mittlere Zugriffszeit", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** Zweite Rechnung in ganzen Zahlen (Werte * 1000 bzw. * 10^6). */
+    /** Second computation in integers (values * 1000 or * 10^6). */
     private static void pruefe(int t1, int m1, int t2, int m2, int tm, int ziel, BigDecimal amatA, BigDecimal amatB, BigDecimal zielAmat) {
         long a = 1000L * t1 + (long) m1 * tm;                                   // * 1000
         long b = 1_000_000L * t1 + (long) m1 * (1000L * t2 + (long) m2 * tm);   // * 10^6

@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CpuTest {
 
-    // ------------------------------------------------------------------ Eintakt
+    // --- single cycle
 
     @Test
     void singleCycleCriticalPathIsAlwaysLoad() {
@@ -28,7 +28,7 @@ class CpuTest {
             Exercise.Part a = ex.generate(new Random(seed));
             assertEquals(a, ex.generate(new Random(seed)), "deterministisch");
             assertTrue(a.antwort().contains("(lw)"), a.antwort());
-            // Gesamtzeit = Takte * Tc
+            // total time = cycles * Tc
             String s = a.antwort();
             int n = Integer.parseInt(s.substring(0, s.indexOf(' ')));
             int tc = Integer.parseInt(s.substring(s.indexOf("Tc=") + 3, s.indexOf("ps")));
@@ -50,7 +50,7 @@ class CpuTest {
         assertEquals(10 * 7 + 200, SingleCycleTiming.Kind.BEQ.delay(d));
     }
 
-    // ------------------------------------------------------------------ Mehrtakt
+    // --- multicycle
 
     @Test
     void multicycleCycleCountsAsInLecture() {
@@ -62,7 +62,7 @@ class CpuTest {
             assertEquals(MulticycleFsm.State.S0, k.path.get(0));
             assertEquals(MulticycleFsm.State.S1, k.path.get(1));
         }
-        // jedes Signal der FSM hat eine Erklaerung
+        // every FSM signal has an explanation
         for (MulticycleFsm.State s : MulticycleFsm.State.values()) {
             for (String sig : s.signals) {
                 assertTrue(MulticycleFsm.MEANING.containsKey(sig), sig);
@@ -87,15 +87,15 @@ class CpuTest {
         assertEquals(2, MulticycleFsm.resolve("sw,beq").size());
     }
 
-    // ------------------------------------------------------------------ Pipeline
+    // --- pipeline
 
-    /** Unabhaengige Zyklus-Simulation der Pipeline mit Hazard-Einheit (Harris &amp; Harris). */
+    /** Independent cycle simulation of the pipeline with hazard unit (Harris &amp; Harris). */
     static int simulateWithForwarding(List<Instr> p) {
-        Integer[] st = new Integer[5]; // IF, ID, EX, MEM, WB: Index des Befehls
+        Integer[] st = new Integer[5]; // IF, ID, EX, MEM, WB: instruction index
         int next = 0, cycle = 0, done = 0;
         while (done < p.size()) {
             cycle++;
-            // Stall-Entscheidung auf Basis des aktuellen Zustands (vor dem Takt)
+            // stall decision based on the current state (before the cycle)
             boolean stall = st[1] != null && st[2] != null && p.get(st[2]).op() == Op.LOAD
                     && p.get(st[1]).reads(p.get(st[2]).rd());
             Integer[] n = new Integer[5];
@@ -118,7 +118,7 @@ class CpuTest {
         return cycle;
     }
 
-    /** Ohne Forwarding: jeder Leser muss in ID sein, wenn sein Erzeuger in WB ist oder schon fertig. */
+    /** Without forwarding: each reader must be in ID when its producer is in WB or done. */
     static boolean correctWithoutForwarding(List<Instr> withNops) {
         Map<String, Integer> wbCycle = new HashMap<>();
         for (int k = 0; k < withNops.size(); k++) {
@@ -149,7 +149,7 @@ class CpuTest {
         return out;
     }
 
-    /** Fuehrt das Programm aus (Werte); Speicher als Map Adresse -> Wert. */
+    /** Runs the program (values); memory as map address -&gt; value. */
     static Map<String, Integer> execute(List<Instr> p, long seed) {
         Random r = new Random(seed);
         Map<String, Integer> reg = new HashMap<>();
@@ -188,7 +188,7 @@ class CpuTest {
             int[] nops = PipelineHazards.nopsWithoutForwarding(p);
             List<Instr> withNops = insertNops(p, nops);
             assertTrue(correctWithoutForwarding(withNops), "nops reichen: " + withNops);
-            // minimal: jeden einzelnen nop weglassen -> falsch
+            // minimal: removing any single nop -> wrong
             for (int j = 0; j < nops.length; j++) {
                 if (nops[j] > 0) {
                     int[] less = nops.clone();
@@ -234,9 +234,9 @@ class CpuTest {
         }
     }
 
-    // ------------------------------------------------------------------ Neuer Befehl (Datenpfad-Modell)
+    // --- new instruction (datapath model)
 
-    /** Das Modell muss die Befehle der Vorlesung mit derselben Taktzahl finden wie Harris & Harris. */
+    /** The model must find the lecture instructions with the same cycle counts as Harris &amp; Harris. */
     @Test
     void datapathSearchReproducesLectureCycleCounts() {
         Map<String, Integer> expected = Map.of("lw", 5, "sw", 4, "jal", 4, "add", 4, "addi", 4);
@@ -256,14 +256,14 @@ class CpuTest {
                 }
             }
         }
-        // lw ueber die Zustaende der Vorlesung: S2, S3, S4
+        // lw via the lecture states: S2, S3, S4
         List<String> lw = Datapath.shortest(goals.get("lw"), 6).stream()
                 .map(s -> s.stream().map(st -> NewInstructionFsm.match(st).map(Enum::name).orElse("?")).toList().toString())
                 .toList();
         assertTrue(lw.contains("[S2, S3, S4]"), lw.toString());
     }
 
-    /** Nicht umsetzbar ohne Aenderung am Datenpfad: zwei Registerschreibzugriffe, ALU auf Speicherwert. */
+    /** Impossible without changing the datapath: two register writes, ALU on a memory value. */
     @Test
     void datapathRejectsImpossibleInstructions() {
         assertTrue(Datapath.shortest(new Datapath.Goal("rs1", null, null, null), 6).isEmpty(), "rs1 ohne ALU-Addition");
@@ -280,9 +280,9 @@ class CpuTest {
                 for (long seed = 0; seed < 300; seed++) {
                     assertTrue(Datapath.simulate(p.ins().goal(), p.steps(), seed), p.ins().mnemonic() + " " + p.steps());
                 }
-                // minimal: keine kuerzere Folge
+                // minimal: no shorter sequence
                 assertEquals(p.steps().size(), Datapath.shortest(p.ins().goal(), 6).get(0).size());
-                // jeder Zustand hoechstens einmal im Pfad
+                // each state at most once in the path
                 assertEquals((long) p.nodes().size(), p.nodes().stream().map(NewInstructionFsm.Node::id).distinct().count());
             }
         }

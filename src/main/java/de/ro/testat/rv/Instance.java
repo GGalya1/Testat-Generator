@@ -5,16 +5,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Ein konkreter Befehl mit Operanden. Nicht benutzte Teile sind null.
+ * A concrete instruction with operands. Unused parts are null.
  *
- * @param imm    Immediate; bei B/J der Offset, bei U der 20-Bit-Wert
- * @param pc     Adresse des Befehls (nur B/J)
- * @param target Adresse der Marke "ziel" (nur B/J)
+ * @param imm    immediate; for B/J the offset, for U the 20-bit value
+ * @param pc     address of the instruction (B/J only)
+ * @param target address of the label "ziel" (B/J only)
  */
 public record Instance(Mnemonic mn, Integer rd, Integer rs1, Integer rs2,
                        Integer imm, Integer shamt, Long pc, Long target) {
 
-    /** Ein Teil der Assemblerzeile. kind = mn, rd, rs1, rs2, imm, shamt oder null (Trennzeichen). */
+    /** Part of the assembly line. kind = mn, rd, rs1, rs2, imm, shamt or null (separator). */
     public record Token(String text, String kind) {
     }
 
@@ -31,7 +31,7 @@ public record Instance(Mnemonic mn, Integer rd, Integer rs1, Integer rs2,
         };
     }
 
-    /** Assemblerzeile als Liste von Teilen (fuer die Einfaerbung). numeric: bei B/J Offset statt "ziel". */
+    /** Assembly line as parts (for colouring). numeric: offset instead of "ziel" for B/J. */
     public List<Token> tokens(boolean numeric) {
         List<Token> t = new ArrayList<>();
         Token sep = new Token(", ", null);
@@ -72,7 +72,7 @@ public record Instance(Mnemonic mn, Integer rd, Integer rs1, Integer rs2,
         return t;
     }
 
-    /** z. B. "beq a0, a1, ziel" bzw. mit numeric=true "beq a0, a1, -12". */
+    /** e.g. "beq a0, a1, ziel" or with numeric=true "beq a0, a1, -12". */
     public String asm(boolean numeric) {
         List<Token> t = tokens(numeric);
         StringBuilder sb = new StringBuilder(t.get(0).text()).append(' ');

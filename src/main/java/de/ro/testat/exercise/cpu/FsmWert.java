@@ -6,27 +6,24 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Symbolischer Wert im Mehrtakt-Datenpfad fuer den Automaten-Trainer ({@link FsmTrainer}).
- *
- * <p>Atome: pc (Adresse des Befehls = OldPC), rs1, rs2, imm, 4. Daraus Summen ("pc+imm"),
- * Speicherinhalte ("M[rs1+imm]"), andere ALU-Operationen ("sub(rs1,rs2)") und der bedingte
- * PC bei Branch ("wenn(sub(rs1,rs2),pc+imm,pc+4)"). {@link #key} ist die kanonische Form zum
- * Vergleichen, {@link #text} die Anzeige fuer Studierende ("Mem[rs1 + imm]").
+ * Symbolic value in the multicycle datapath ({@link FsmTrainer}). Atoms: pc (OldPC), rs1, rs2, imm, 4;
+ * sums, memory contents, ALU operations and the conditional PC of a branch. {@link #key} is the
+ * canonical form for comparing, {@link #text} the display for students.
  */
 public final class FsmWert {
 
-    /** Reihenfolge der Atome in Summen (wie in der Vorlesung: PC + imm, rs1 + imm). */
+    /** Order of atoms in sums (as in the lecture: PC + imm, rs1 + imm). */
     static final List<String> ATOME = List.of("pc", "rs1", "rs2", "imm", "4");
 
-    /** Unbestimmter Wert (Signal fehlt, Feld gibt es im Format nicht, ...). */
+    /** Undefined value (missing signal, field not in the format, ...). */
     static final FsmWert UNBEKANNT = new FsmWert("?", "?", null, List.of(), List.of());
 
     final String key;
     final String text;
-    /** null = Atom oder Summe von Atomen; sonst "M", "add", "sub", "and", "or", "slt", "mul", "wenn". */
+    /** null = atom or sum of atoms; otherwise "M", "add", "sub", "and", "or", "slt", "mul", "wenn". */
     final String op;
     final List<FsmWert> args;
-    /** Atome einer Summe (ein Atom = Summe mit einem Summanden), sonst leer. */
+    /** Atoms of a sum (an atom = sum with one term), otherwise empty. */
     final List<String> summanden;
 
     private FsmWert(String key, String text, String op, List<FsmWert> args, List<String> summanden) {
@@ -68,7 +65,7 @@ public final class FsmWert {
         return bekannt() && op == null;
     }
 
-    /** Braucht Klammern, wenn es Operand einer anderen Operation ist. */
+    /** Needs parentheses as operand of another operation. */
     private boolean zusammengesetzt() {
         return (istSumme() && summanden.size() > 1) || "add".equals(op) || "sub".equals(op) || "and".equals(op)
                 || "or".equals(op) || "mul".equals(op);
@@ -78,7 +75,7 @@ public final class FsmWert {
         return zusammengesetzt() ? "(" + text + ")" : text;
     }
 
-    /** Ergebnis der ALU fuer eine Operation (add, sub, and, or, slt, mul); null-Operation = unbestimmt. */
+    /** ALU result for an operation (add, sub, and, or, slt, mul); null operation = undefined. */
     static FsmWert alu(String operation, FsmWert x, FsmWert y) {
         if (operation == null || !x.bekannt() || !y.bekannt()) {
             return UNBEKANNT;
@@ -106,7 +103,7 @@ public final class FsmWert {
         return new FsmWert(operation + "(" + x.key + "," + y.key + ")", text, operation, List.of(x, y), List.of());
     }
 
-    /** Reihenfolge der Operanden bei kommutativen Operationen: wie in der Vorlesung (rs1 vor imm). */
+    /** Operand order for commutative operations as in the lecture (rs1 before imm). */
     private static int vergleich(FsmWert x, FsmWert y) {
         int rx = x.istSumme() ? ATOME.indexOf(x.summanden.get(0)) : ATOME.size();
         int ry = y.istSumme() ? ATOME.indexOf(y.summanden.get(0)) : ATOME.size();
@@ -120,7 +117,7 @@ public final class FsmWert {
         return new FsmWert("M[" + adresse.key + "]", "Mem[" + adresse.text + "]", "M", List.of(adresse), List.of());
     }
 
-    /** PC nach Branch: dann, wenn null0 = 0 (Zero-Flag der ALU), sonst sonst. */
+    /** PC after a branch: dann if null0 = 0 (ALU zero flag), otherwise sonst. */
     static FsmWert wenn(FsmWert null0, FsmWert dann, FsmWert sonst) {
         if (!null0.bekannt() || !dann.bekannt() || !sonst.bekannt()) {
             return UNBEKANNT;
@@ -130,7 +127,7 @@ public final class FsmWert {
                 List.of(null0, dann, sonst), List.of());
     }
 
-    /** Zero = 1 als Bedingung: "rs1 = rs2" fuer rs1 - rs2, sonst "x = 0". */
+    /** Zero = 1 as condition: "rs1 = rs2" for rs1 - rs2, otherwise "x = 0". */
     static String bedingung(FsmWert null0) {
         if ("sub".equals(null0.op)) {
             return null0.args.get(0).text + " = " + null0.args.get(1).text;
@@ -138,7 +135,7 @@ public final class FsmWert {
         return null0.text + " = 0";
     }
 
-    /** Alle Atome, die im Wert vorkommen, mit Wiederholungen (PC + 4 + 4 hat zweimal 4). */
+    /** All atoms in the value, with repetitions (PC + 4 + 4 has 4 twice). */
     List<String> atome() {
         List<String> s = new ArrayList<>(summanden);
         for (FsmWert a : args) {
@@ -147,7 +144,7 @@ public final class FsmWert {
         return s;
     }
 
-    /** Atome von x, die in y nicht (so oft) vorkommen, ohne Wiederholung. */
+    /** Atoms of x that do not occur (as often) in y, without repetition. */
     static Set<String> ohne(List<String> x, List<String> y) {
         List<String> rest = new ArrayList<>(y);
         Set<String> out = new LinkedHashSet<>();
@@ -159,7 +156,7 @@ public final class FsmWert {
         return out;
     }
 
-    /** Dieser Wert und alle Teilwerte (Operanden, Adressen), als key. */
+    /** This value and all partial values (operands, addresses), as key. */
     void teile(Set<String> ziel) {
         if (!bekannt()) {
             return;
@@ -170,7 +167,7 @@ public final class FsmWert {
         }
     }
 
-    /** Wert in der Schreibweise von {@link Datapath} ("4+pc", "M[imm+rs1]"). */
+    /** Value in {@link Datapath} notation ("4+pc", "M[imm+rs1]"). */
     static FsmWert ausDatapath(String v) {
         if (v == null) {
             return null;
@@ -185,7 +182,7 @@ public final class FsmWert {
         return summe(atome);
     }
 
-    /** Fuer Saetze: "rs1 + imm" oder "unbestimmt (?)". */
+    /** For sentences: "rs1 + imm" or "unbestimmt (?)". */
     String satz() {
         return bekannt() ? text : "unbestimmt (?)";
     }

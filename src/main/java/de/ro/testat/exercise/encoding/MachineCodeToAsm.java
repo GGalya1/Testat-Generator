@@ -4,8 +4,8 @@ package de.ro.testat.exercise.encoding;
  * "Bestimmen Sie den Assemblerbefehl zum Maschinencode 0x..."
  *
  * <pre>
- *   new MachineCodeToAsm()          // beliebiger RV32I-Befehl
- *   new MachineCodeToAsm("R,I")     // nur Arithmetik
+ *   new MachineCodeToAsm()          // any RV32I instruction
+ *   new MachineCodeToAsm("R,I")     // arithmetic only
  * </pre>
  */
 public final class MachineCodeToAsm extends EncodingExercise {

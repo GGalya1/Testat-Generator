@@ -6,23 +6,23 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Befehl fuer den Automaten-Trainer ({@link FsmTrainer}): Format und Wirkung.
+ * Instruction for the FSM trainer ({@link FsmTrainer}): format and effect.
  *
- * @param id        Kennung, z. B. "lw", "jalm" oder "eigen:rd,pc,mem"
- * @param typ       Format: R, I, S, B, U oder J (welche Felder es gibt)
- * @param funct     ALU-Operation bei ALUOp = 10 (aus funct3/funct7), null = nicht festgelegt
- * @param zustaende kleinste Zahl von Zustaenden nach Decode
+ * @param id        e.g. "lw", "jalm" or "eigen:rd,pc,mem"
+ * @param typ       format: R, I, S, B, U or J
+ * @param funct     ALU operation for ALUOp = 10 (from funct3/funct7), null = not fixed
+ * @param zustaende minimal number of states after Decode
  */
 public record FsmBefehl(String id, Gruppe gruppe, String syntax, String format, char typ, String funct, Ziel ziel,
                         int zustaende) {
 
-    /** Woher der Befehl kommt; die Kennung steht so im JSON fuer die Webseite. */
+    /** Origin of the instruction; the name appears in the JSON for the website. */
     public enum Gruppe {
-        /** Steuerwerk der Vorlesung (S0-S10). */
+        /** Control unit of the lecture (S0-S10). */
         STANDARD("standard"),
-        /** Katalog von mehrtakt-neu ({@link NewInstructionFsm#CATALOG}). */
+        /** Catalogue of mehrtakt-neu ({@link NewInstructionFsm#CATALOG}). */
         NEU("neu"),
-        /** Aus Bausteinen zusammengestellt ({@link FsmKatalog#eigenerBefehl}). */
+        /** Built from building blocks ({@link FsmKatalog#eigenerBefehl}). */
         EIGEN("eigen");
 
         private final String kennung;
@@ -36,10 +36,10 @@ public record FsmBefehl(String id, Gruppe gruppe, String syntax, String format, 
         }
     }
 
-    /** Wirkung: rd, PC (null = bleibt PC + 4 aus Fetch), Speicher (Adresse, Wert; null = kein Schreibzugriff). */
+    /** Effect: rd, PC (null = PC + 4 from Fetch), memory (address, value; null = no write). */
     public record Ziel(FsmWert rd, FsmWert pc, FsmWert memAdr, FsmWert memWert) {
 
-        /** PC am Ende: das Sprungziel, sonst PC + 4 aus Fetch. */
+        /** PC at the end: the jump target, otherwise PC + 4 from Fetch. */
         FsmWert pcAmEnde() {
             return pc != null ? pc : FsmWert.alu("add", FsmWert.atom("pc"), FsmWert.atom("4"));
         }
@@ -48,7 +48,7 @@ public record FsmBefehl(String id, Gruppe gruppe, String syntax, String format, 
             return pc != null && "wenn".equals(pc.op);
         }
 
-        /** Alle Teilwerte der Wirkung (key): nur solche Werte lohnt es, in der ALU zu berechnen oder zu lesen. */
+        /** All partial values of the effect (key); only these are worth computing in the ALU. */
         Set<String> teile() {
             Set<String> s = new LinkedHashSet<>();
             for (FsmWert w : new FsmWert[]{rd, pc, memAdr, memWert}) {
@@ -60,7 +60,7 @@ public record FsmBefehl(String id, Gruppe gruppe, String syntax, String format, 
         }
     }
 
-    /** Derselbe Befehl mit der kleinsten Zahl von Zustaenden. */
+    /** The same instruction with the minimal number of states. */
     FsmBefehl mitZustaenden(int n) {
         return new FsmBefehl(id, gruppe, syntax, format, typ, funct, ziel, n);
     }
@@ -81,7 +81,7 @@ public record FsmBefehl(String id, Gruppe gruppe, String syntax, String format, 
         return typ != 'R';
     }
 
-    // Name im Satz: "lw" bzw. fuer eigene Befehle "der Befehl" (wer?), "diesen Befehl" (fuer wen?), "diesem Befehl" (von wem?)
+    // name in a German sentence: "lw", or for custom instructions "der/diesen/diesem Befehl"
 
     String wer() {
         return gruppe == Gruppe.EIGEN ? "der Befehl" : id;
@@ -95,7 +95,7 @@ public record FsmBefehl(String id, Gruppe gruppe, String syntax, String format, 
         return gruppe == Gruppe.EIGEN ? "diesem Befehl" : id;
     }
 
-    /** Wirkung als Text, z. B. "rd ← Mem[rs1 + imm]; PC ← PC + 4 (schon in Fetch)". */
+    /** Effect as text, e.g. "rd ← Mem[rs1 + imm]; PC ← PC + 4 (schon in Fetch)". */
     public String wirkung() {
         List<String> w = new ArrayList<>();
         if (ziel.rd() != null) {

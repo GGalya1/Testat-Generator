@@ -4,11 +4,11 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 /**
- * "Uebersetzung in RISC-V": C-Programm gegeben, Assembler gesucht.
+ * "Uebersetzung in RISC-V": C program given, assembly wanted.
  *
  * <pre>
- *   new CToAssembler()               // beliebige Form
- *   new CToAssembler("if")           // nur Verzweigungen
+ *   new CToAssembler()               // any shape
+ *   new CToAssembler("if")           // branches only
  * </pre>
  */
 public final class CToAssembler extends ControlExercise {

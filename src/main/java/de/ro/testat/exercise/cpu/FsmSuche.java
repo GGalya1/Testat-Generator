@@ -11,10 +11,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Suche im Automaten-Trainer: Ist die Wirkung eines Befehls von einer Lage aus in den restlichen Zustaenden noch
- * erreichbar? Wie {@link Datapath#shortest} probiert sie nur sinnvolle Zustaende ({@link #optionen}): die ALU
- * rechnet nur Teilwerte der Wirkung, geschrieben wird nur, was zur Wirkung passt. Ergebnisse werden je Instanz
- * gemerkt; eine Instanz gehoert zu einem Befehl.
+ * Search for the FSM trainer: is the effect still reachable within the remaining states? Only sensible
+ * states are tried (like {@link Datapath#shortest}); results are memoized.
+ *
+ * <p>Sources: [Korf85], [CLRS22, ch. 14]. See QUELLEN.md.
  */
 public final class FsmSuche {
 
@@ -29,7 +29,7 @@ public final class FsmSuche {
         this.nuetzlich = b.ziel().teile();
     }
 
-    /** Kleinste Zahl von Zustaenden nach Decode, 0 = nicht in {@link FsmTrainer#MAX_ZUSTAENDE} moeglich. */
+    /** Minimal number of states after Decode, 0 = not possible within {@link FsmTrainer#MAX_ZUSTAENDE}. */
     static int minimaleZustaende(FsmBefehl b) {
         FsmSuche suche = new FsmSuche(b);
         for (int n = 1; n <= FsmTrainer.MAX_ZUSTAENDE; n++) {
@@ -41,9 +41,8 @@ public final class FsmSuche {
     }
 
     /**
-     * Eine richtige Belegung der Zustaende (die erste, die die Suche findet, mit hoechstens
-     * {@link FsmSignale#FELDER} Signalen je Zustand), in der Schreibweise der Vorlesung.
-     * Fuer Tests und den JS/JVM-Vergleich; die Seite zeigt keine Loesung.
+     * One correct assignment of the states (the first found, at most {@link FsmSignale#FELDER} signals each).
+     * For tests and the JS/JVM comparison; the website never shows a solution.
      */
     public static List<List<String>> eineLoesung(FsmBefehl b) {
         List<FsmSignale> weg = new FsmSuche(b).loesung(b.zustaende());
@@ -60,7 +59,7 @@ public final class FsmSuche {
         return out;
     }
 
-    /** Ist die Wirkung von l aus in hoechstens rest Zustaenden (fehlerfrei) erreichbar? */
+    /** Is the effect reachable from l in at most rest states (without errors)? */
     boolean erreichbar(Lage l, int rest) {
         if (FsmDatenpfad.fertig(b, l)) {
             return true;
@@ -85,7 +84,7 @@ public final class FsmSuche {
         return ja;
     }
 
-    /** Zustaende, mit denen es von l aus richtig weitergeht (danach in rest Zustaenden erreichbar). */
+    /** States that continue correctly from l (effect still reachable in rest states). */
     List<FsmSignale> passende(Lage l, int rest) {
         List<FsmSignale> out = new ArrayList<>();
         if (FsmDatenpfad.fertig(b, l)) {
@@ -101,7 +100,7 @@ public final class FsmSuche {
         return out;
     }
 
-    /** Eine Folge von hoechstens n Zustaenden, die in die Felder passt, oder null. */
+    /** A sequence of at most n states that fits into the fields, or null. */
     List<FsmSignale> loesung(int n) {
         List<FsmSignale> weg = new ArrayList<>();
         return loesung(FsmDatenpfad.nachDecode(b), n, weg) ? weg : null;
@@ -130,7 +129,7 @@ public final class FsmSuche {
         return false;
     }
 
-    /** Sinnvolle Zustaende (nur benoetigte Signale) von l aus, in fester Reihenfolge. */
+    /** Sensible states from l (only needed signals), in fixed order. */
     List<FsmSignale> optionen(Lage l) {
         List<FsmSignale> alus = new ArrayList<>();
         alus.add(null);
@@ -155,7 +154,7 @@ public final class FsmSuche {
         return out;
     }
 
-    /** Zu einer ALU-Wahl alle sinnvollen Verwendungen von Result (lesen, Register, PC, Speicher, Branch). */
+    /** For one ALU choice all sensible uses of Result (read, register, PC, memory, branch). */
     private void mitResult(Lage l, FsmSignale nurAlu, boolean mitAlu, List<FsmSignale> out) {
         Ziel z = b.ziel();
         FsmWert v = FsmDatenpfad.aluWert(b, l, nurAlu);
@@ -167,7 +166,7 @@ public final class FsmSuche {
             if (!r.bekannt()) {
                 continue;
             }
-            boolean ueberReg = !res.equals("10"); // ALUResult nur direkt in den PC
+            boolean ueberReg = !res.equals("10"); // ALUResult only directly into the PC
             boolean lesen = ueberReg && nuetzlich.contains(FsmWert.mem(r).key);
             boolean reg = ueberReg && b.hatRd() && z.rd() != null && r.gleich(z.rd()) && !(l.rdSchreiben() > 0 && z.rd().gleich(l.rd()));
             boolean pcu = z.pc() != null && !z.bedingterSprung() && r.gleich(z.pc()) && !l.pcReg().gleich(z.pc());

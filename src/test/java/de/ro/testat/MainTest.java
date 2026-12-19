@@ -18,7 +18,7 @@ class MainTest {
         assertEquals("funktionen", Main.seedKontext(Map.of("vorlage", "funktionen"), t));
     }
 
-    /** Zwei verschiedene eigene Testate duerfen nicht denselben Seed-Kontext haben. */
+    /** Two different custom tests must not share the seed context. */
     @Test
     void seedKontextEigeneTestateVerschieden() {
         Testat t = Templates.get("funktionen").orElseThrow();
@@ -27,7 +27,7 @@ class MainTest {
         String andereListe = Main.seedKontext(Map.of("aufgaben", "cache-sim amat", "titel", "Testat 4"), t);
         assertNotEquals(probe, echt);
         assertNotEquals(echt, andereListe);
-        // Leerzeichen in der Liste spielen keine Rolle
+        // spaces in the list do not matter
         assertEquals(echt, Main.seedKontext(Map.of("aufgaben", " cache-sim   vm ", "titel", "Testat 4"), t));
     }
 
@@ -39,7 +39,7 @@ class MainTest {
                 () -> Main.hexSeed("12g4"));
         org.junit.jupiter.api.Assertions.assertTrue(e.getMessage().contains("Hexzahl"), e.getMessage());
     }
-    /** Tippfehler in einer Option: frueher still ignoriert, dann kam die Standardvorlage heraus. */
+    /** A typo in an option must be an error, not the default template. */
     @Test
     void unbekannteOptionIstEinFehler() {
         IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,

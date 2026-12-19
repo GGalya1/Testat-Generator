@@ -3,41 +3,42 @@ package de.ro.testat.web;
 import java.util.List;
 
 /**
- * Kleiner JSON-Schreiber fuer die Antworten an die Webseite (WebApi, AutomatJson). Kommas setzt er selbst;
- * die Felder erscheinen in der Reihenfolge der Aufrufe. Bewusst ohne Bibliothek: laeuft so auch in TeaVM.
+ * Small JSON writer without a library (runs in TeaVM); adds commas itself.
  *
  * <pre>
  *   new Json().objekt().feld("ok", true).name("liste").liste().wert("a").wert("b").ende().ende().toString()
  *   -&gt; {"ok":true,"liste":["a","b"]}
  * </pre>
+ *
+ * <p>Sources: [RFC8259]. See QUELLEN.md.
  */
 final class Json {
 
     private final StringBuilder sb = new StringBuilder();
-    /** Je offener Klammer: steht darin schon ein Element (dann vor dem naechsten ein Komma)? */
+    /** Per open bracket: does it already contain an element (then a comma before the next)? */
     private boolean[] hatElement = new boolean[16];
     private char[] klammer = new char[16];
     private int tiefe = -1;
-    /** Gerade wurde "name": geschrieben, der Wert folgt ohne Komma. */
+    /** "name": was just written; the value follows without a comma. */
     private boolean nachName;
 
-    /** Beginnt ein Objekt { ... } (als Wert oder ganz aussen). */
+    /** Starts an object { ... }. */
     Json objekt() {
         return oeffne('{', '}');
     }
 
-    /** Beginnt eine Liste [ ... ]. */
+    /** Starts a list [ ... ]. */
     Json liste() {
         return oeffne('[', ']');
     }
 
-    /** Schliesst das zuletzt begonnene Objekt bzw. die Liste. */
+    /** Closes the last started object or list. */
     Json ende() {
         sb.append(klammer[tiefe--]);
         return this;
     }
 
-    /** Schluessel in einem Objekt; danach genau ein Wert (wert, objekt, liste oder roh). */
+    /** Key in an object; exactly one value follows. */
     Json name(String name) {
         vorWert();
         sb.append(text(name)).append(':');
@@ -45,7 +46,7 @@ final class Json {
         return this;
     }
 
-    /** Zeichenkette, null wird zu null. */
+    /** String; null becomes null. */
     Json wert(String s) {
         vorWert();
         sb.append(s == null ? "null" : text(s));
@@ -64,7 +65,7 @@ final class Json {
         return this;
     }
 
-    /** Liste von Zeichenketten. */
+    /** List of strings. */
     Json werte(List<String> liste) {
         liste();
         for (String s : liste) {
@@ -73,7 +74,7 @@ final class Json {
         return ende();
     }
 
-    /** Fertiges JSON (z. B. eine Teilantwort) unveraendert einfuegen. */
+    /** Inserts finished JSON unchanged. */
     Json roh(String json) {
         vorWert();
         sb.append(json);
@@ -113,7 +114,7 @@ final class Json {
         return this;
     }
 
-    /** Komma vor einem weiteren Element derselben Ebene (nicht direkt nach "name":). */
+    /** Comma before another element on the same level (not right after "name":). */
     private void vorWert() {
         if (nachName) {
             nachName = false;
@@ -127,7 +128,7 @@ final class Json {
         }
     }
 
-    /** String als JSON-Literal mit Anfuehrungszeichen. */
+    /** String as a quoted JSON literal. */
     static String text(String s) {
         StringBuilder sb = new StringBuilder(s.length() + 16).append('"');
         for (int i = 0; i < s.length(); i++) {

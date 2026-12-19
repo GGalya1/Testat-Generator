@@ -40,23 +40,23 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Fuehrt ein {@link CParser.Programm} aus (32-Bit-int wie auf RISC-V). Meldet Laufzeitfehler mit
- * Zeile/Spalte: Lesen ohne Wert, nicht deklarierte Variable, Division durch 0, Index ausserhalb,
- * Endlosschleife (Schrittlimit), zu tiefe Rekursion.
+ * Runs a {@link CParser.Programm} (32-bit int as on RISC-V) and reports runtime errors with line/column.
+ *
+ * <p>Sources: [Nystrom21, ch. 7-10], [ISO-C, sec. 6.5.5, 7.21.6.1], [RV-M] (INT_MIN / -1). See QUELLEN.md.
  */
 public final class CInterpreter {
 
-    /** Ergebnis: Variablen am Ende (Hauptebene bzw. main), Ausgabe, Rueckgabewert von main. */
+    /** Result: variables at the end (top level or main), output, return value of main. */
     public record Ergebnis(Map<String, String> variablen, String ausgabe, Integer rueckgabe, int schritte,
                            String endeGrund, boolean abgebrochen, List<Meldung> meldungen) {
     }
 
-    /** Speicherplatz einer Variable; arr != null bei Arrays (Elemente null = noch kein Wert). */
+    /** Storage of a variable; arr != null for arrays (null elements = no value yet). */
     static final class Slot {
         Integer wert;
         Integer[] arr;
 
-        /** index = -1: die Variable selbst, sonst ein Array-Element. */
+        /** index = -1: the variable itself, otherwise an array element. */
         void schreiben(int index, int v) {
             if (index < 0) {
                 wert = v;
@@ -96,7 +96,7 @@ public final class CInterpreter {
         }
     }
 
-    /** Aufrufrahmen: Bloecke von innen nach aussen; der aeusserste nimmt nicht deklarierte Variablen auf. */
+    /** Call frame: blocks from inner to outer; the outermost takes undeclared variables. */
     private static final class Rahmen {
         final Deque<Map<String, Slot>> bloecke = new ArrayDeque<>();
         final String funktion;
@@ -113,17 +113,17 @@ public final class CInterpreter {
     private final StringBuilder ausgabe = new StringBuilder();
     private final List<Meldung> meldungen = new ArrayList<>();
     private final Set<String> automatisch = new LinkedHashSet<>();
-    /** Schon gegebene Hinweise (Zeile + Text): in einer Schleife sonst bei jedem Durchlauf einer. */
+    /** Hints already given (line + text), so a loop gives only one. */
     private final Set<String> hinweise = new HashSet<>();
     private final int maxSchritte;
     private final int maxTiefe;
     private int schritte;
-    /** Anzahl aller Funktionsaufrufe (um beim Schrittlimit "Endlosschleife" von "sehr viele Aufrufe" zu trennen). */
+    /** Number of all calls (to tell "infinite loop" from "very many calls" at the step limit). */
     private long aufrufe;
-    /** Groesste erreichte Tiefe des Aufrufstapels (Rekursion, wenn > 2). */
+    /** Maximum call depth reached (recursion if &gt; 2). */
     private int tiefsterStapel;
 
-    /** Standard-Grenze fuer Rekursion (Kommandozeile, Thread mit grossem Stack). */
+    /** Default recursion limit (command line, thread with large stack). */
     public static final int MAX_TIEFE = 2000;
 
     private CInterpreter(int maxSchritte, int maxTiefe) {
@@ -131,16 +131,14 @@ public final class CInterpreter {
         this.maxTiefe = maxTiefe;
     }
 
-    /** Wo ein Lauf ausgefuehrt wird, z. B. direkt oder in einem Thread mit grossem Stack. */
+    /** Where a run is executed, e.g. directly or in a thread with a large stack. */
     public interface Ausfuehrung {
         Ergebnis ausfuehren(java.util.function.Supplier<Ergebnis> lauf);
     }
 
     /**
-     * Standard: direkt im aufrufenden Thread. Das reicht dem Generator (getestet mit 256 KB Stack)
-     * und geht auch im Browser (TeaVM), wo es keine echten Threads gibt. Die Kommandozeile schaltet
-     * mit {@link GrosserStack#aktivieren()} auf einen Thread mit grossem Stack um, damit im Probelauf
-     * auch tiefe Rekursion (bis 2000 Aufrufe) geht.
+     * Default: directly in the calling thread (enough for the generator and works in TeaVM). The command line
+     * switches to a large-stack thread with {@link GrosserStack#aktivieren()} for deep recursion.
      */
     private static volatile Ausfuehrung ausfuehrung = java.util.function.Supplier::get;
 
@@ -152,10 +150,7 @@ public final class CInterpreter {
         return run(p, maxSchritte, MAX_TIEFE);
     }
 
-    /**
-     * Wie {@link #run(Programm, int)}, aber mit eigener Grenze fuer die Rekursionstiefe. Die Webseite
-     * nimmt eine kleinere Grenze, weil der JavaScript-Stack im Browser nicht fuer 2000 Aufrufe reicht.
-     */
+    /** Like {@link #run(Programm, int)} with an own recursion limit (smaller on the website, JS stack). */
     public static Ergebnis run(Programm p, int maxSchritte, int maxTiefe) {
         return ausfuehrung.ausfuehren(() -> new CInterpreter(maxSchritte, maxTiefe).lauf(p));
     }
@@ -194,7 +189,7 @@ public final class CInterpreter {
                 }
                 sicht = r.bloecke.peekLast();
             } else {
-                // Variablen der Hauptebene sind global: auch Funktionen sehen sie (wie in C)
+                // top-level variables are global: functions see them too (as in C)
                 Rahmen r = new Rahmen("(Hauptebene)");
                 r.bloecke.clear();
                 r.bloecke.push(global);
@@ -210,7 +205,7 @@ public final class CInterpreter {
             }
         } catch (Laufzeitfehler f) {
             meldungen.add(Meldung.fehler(f.pos.zeile(), f.pos.spalte(), f.getMessage()));
-            // Der Grund steht auch oben im Bericht: bei langer Ausgabe ist die FEHLER-Zeile sonst weit unten
+            // the reason is also shown at the top, otherwise it is far down after long output
             grund = "Laufzeitfehler in Zeile " + f.pos.zeile() + " (" + kurz(f.getMessage()) + ")";
             abbruch = true;
             sicht = stapel.isEmpty() ? global : stapel.peekLast().bloecke.peekLast();
@@ -237,12 +232,12 @@ public final class CInterpreter {
         return new Ergebnis(vars, ausgabe.toString(), rueck, schritte, grund, abbruch, meldungen);
     }
 
-    /** Erster Teil einer Meldung, fuer die Zeile "Ablauf:" oben im Bericht. */
+    /** First part of a message, for the "Ablauf:" line at the top of the report. */
     private static String kurz(String text) {
         int i = text.indexOf(" - ");
         String t = i > 0 ? text.substring(0, i) : text;
         int k = t.indexOf(" (");
-        return k > 0 && t.endsWith(")") ? t.substring(0, k) : t; // Erklaerung in Klammern nur unten beim FEHLER
+        return k > 0 && t.endsWith(")") ? t.substring(0, k) : t; // explanation in parentheses only at the ERROR below
     }
 
     private void hinweis(int zeile, String text) {
@@ -266,7 +261,7 @@ public final class CInterpreter {
         return s.wert == null ? "(kein Wert)" : Integer.toString(s.wert);
     }
 
-    // ------------------------------------------------------------------ Anweisungen
+    // --- statements
 
     private void zaehle(Pos p) {
         if (++schritte > maxSchritte) {
@@ -297,7 +292,7 @@ public final class CInterpreter {
                 hinweis(e.pos().zeile(), "Ausdruck ohne Wirkung (fehlt eine Zuweisung?)");
             }
             if (x instanceof Call c) {
-                aufruf(c, r, false); // Rueckgabewert wird nicht gebraucht: auch void-Funktionen erlaubt
+                aufruf(c, r, false); // return value not needed: void functions are allowed
             } else {
                 wert(x, r);
             }
@@ -315,7 +310,7 @@ public final class CInterpreter {
                 } catch (BreakSignal b) {
                     break;
                 } catch (ContinueSignal c) {
-                    // naechster Durchlauf
+                    // next iteration
                 }
             }
         } else if (s instanceof DoWhile d) {
@@ -326,7 +321,7 @@ public final class CInterpreter {
                 } catch (BreakSignal b) {
                     break;
                 } catch (ContinueSignal c) {
-                    // naechster Durchlauf
+                    // next iteration
                 }
             } while (wahr(d.bed(), r));
         } else if (s instanceof For f) {
@@ -342,7 +337,7 @@ public final class CInterpreter {
                     } catch (BreakSignal b) {
                         break;
                     } catch (ContinueSignal c) {
-                        // weiter zum Schritt
+                        // continue with the step
                     }
                     if (f.schritt() != null) {
                         wert(f.schritt(), r);
@@ -362,7 +357,7 @@ public final class CInterpreter {
         }
     }
 
-    /** Fuehrt eine Anweisung in einem eigenen Block aus (Variablen darin sind danach nicht mehr sichtbar). */
+    /** Runs a statement in its own block (its variables are not visible afterwards). */
     private void unterblock(Stmt s, Rahmen r) {
         if (s instanceof Block b) {
             r.bloecke.push(new LinkedHashMap<>());
@@ -427,7 +422,7 @@ public final class CInterpreter {
         }
     }
 
-    // ------------------------------------------------------------------ Ausdruecke
+    // --- expressions
 
     private boolean wahr(Expr e, Rahmen r) {
         return wert(e, r) != 0;
@@ -544,13 +539,13 @@ public final class CInterpreter {
     }
 
     /**
-     * Ziel einer Zuweisung oder von ++/--, genau einmal ausgewertet: Bei a[i++] += 1 und a[i++]++ wird i nur
-     * einmal erhoeht (frueher zweimal - einmal zum Lesen, einmal zum Schreiben). index = -1 bei einer Variablen.
+     * Target of an assignment or ++/--, evaluated exactly once (a[i++] += 1 increments i once).
+     * index = -1 for a variable.
      */
     private record Ort(Slot slot, int index, Expr ziel) {
     }
 
-    /** @param lesen true, wenn der alte Wert gebraucht wird (+=, ++): dann muss die Variable schon existieren */
+    /** @param lesen true if the old value is needed (+=, ++): the variable must already exist */
     private Ort ort(Expr ziel, Rahmen r, boolean lesen) {
         if (ziel instanceof Var var) {
             Slot s = lesen ? slotZumLesen(var.name(), var.pos(), r) : slotFuerZuweisung(var.name(), var.pos(), r);
@@ -566,7 +561,7 @@ public final class CInterpreter {
         return new Ort(s, index(s, i, r), ziel);
     }
 
-    /** Alter Wert am Ort; Fehler, wenn er noch keinen Wert hat (wie beim Lesen einer Variablen). */
+    /** Old value at the location; error if it has no value yet. */
     private static int lies(Ort o) {
         Integer v = o.index() < 0 ? o.slot().wert : o.slot().arr[o.index()];
         if (v == null) {
@@ -621,9 +616,9 @@ public final class CInterpreter {
         };
     }
 
-    // ------------------------------------------------------------------ Aufrufe
+    // --- calls
 
-    /** @param wertGebraucht false bei f(...); als eigene Anweisung - dann darf f void sein */
+    /** @param wertGebraucht false for f(...); as a statement - then f may be void */
     private int aufruf(Call c, Rahmen r, boolean wertGebraucht) {
         switch (c.name()) {
             case "printf" -> {
@@ -674,7 +669,7 @@ public final class CInterpreter {
                 if (!(arg instanceof Var v) || slotZumLesen(v.name(), v.pos(), r).arr == null) {
                     throw new Laufzeitfehler(arg.pos(), "Parameter '" + par.name() + "' von " + f.name() + " erwartet ein Array");
                 }
-                s = slotZumLesen(v.name(), v.pos(), r); // Arrays werden als Referenz uebergeben
+                s = slotZumLesen(v.name(), v.pos(), r); // arrays are passed by reference
             } else {
                 s.wert = wert(arg, r);
             }
@@ -707,7 +702,7 @@ public final class CInterpreter {
     private static final Set<String> SPEICHER = Set.of("malloc", "calloc", "realloc", "free");
     private static final Set<String> TEXT = Set.of("strlen", "strcpy", "strcmp", "strcat", "gets", "fgets", "getchar", "atoi");
 
-    /** Zusatz zu "Funktion ... ist nicht definiert": Tippfehler, Variable, Bibliotheksfunktion. */
+    /** Extra text for "Funktion ... ist nicht definiert": typo, variable, library function. */
     private String warumNichtDefiniert(String name, Rahmen r) {
         if (suche(name, r) != null) {
             return " ('" + name + "' ist eine Variable, keine Funktion)";
@@ -743,7 +738,7 @@ public final class CInterpreter {
             if (i + 1 >= f.length()) {
                 throw new Laufzeitfehler(c.pos(), "Unvollstaendiges Format am Ende der printf-Zeichenkette");
             }
-            // %[-0][Breite][l]Typ, z. B. %5d, %-3d, %08x, %ld
+            // %[-0][width][l]type, e.g. %5d, %-3d, %08x, %ld
             int start = i;
             boolean linksbuendig = false;
             boolean nullen = false;
@@ -756,7 +751,7 @@ public final class CInterpreter {
                 breite = Math.min(breite * 10 + (f.charAt(++i) - '0'), 1000);
             }
             while (i + 1 < f.length() && f.charAt(i + 1) == 'l') {
-                i++; // long: hier ist alles int
+                i++; // long: everything is int here
             }
             if (i + 1 >= f.length()) {
                 throw new Laufzeitfehler(c.pos(), "Unvollstaendiges Format am Ende der printf-Zeichenkette");
@@ -797,7 +792,7 @@ public final class CInterpreter {
                 if (linksbuendig) {
                     text = text + fuell;
                 } else if (fuell.startsWith("0") && text.startsWith("-")) {
-                    text = "-" + fuell + text.substring(1); // %05d mit -42: -0042
+                    text = "-" + fuell + text.substring(1); // %05d with -42: -0042
                 } else {
                     text = fuell + text;
                 }

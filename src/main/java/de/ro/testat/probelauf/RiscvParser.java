@@ -10,8 +10,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Liest RISC-V-Assembler (RV32I + M-Extension, uebliche Pseudobefehle, .text/.data) wie in RARS.
- * Sammelt alle Fehler mit Zeilennummer, statt beim ersten abzubrechen.
+ * Reads RISC-V assembly (RV32I + M, pseudo-instructions, .text/.data) as in RARS, in two passes.
+ * Collects all errors with line numbers.
+ *
+ * <p>Sources: [RARS], [RV-ASM], [Beck97, ch. 2]. See QUELLEN.md.
  */
 public final class RiscvParser {
 
@@ -26,23 +28,23 @@ public final class RiscvParser {
         BEQ, BNE, BLT, BGE, BLTU, BGEU, JAL, JALR, ECALL, LI, LA
     }
 
-    /** Ein ausfuehrbarer Befehl. imm = Direktwert, bei Spruengen nach dem Aufloesen der Befehlsindex des Ziels. */
+    /** An executable instruction. imm = immediate; for jumps the target instruction index after resolving. */
     record Befehl(int zeile, String text, Op op, int rd, int rs1, int rs2, int imm, String marke) {
     }
 
     /**
-     * Ergebnis des Einlesens. adressen: Adresse jedes Befehls wie in RARS (li/la/call/tail koennen dort
-     * zwei echte Befehle sein), dazu am Ende die Adresse direkt hinter dem letzten Befehl.
+     * Parse result. adressen: address of each instruction as in RARS (li/la/call/tail may be two real
+     * instructions), plus the address right after the last one.
      */
     public record Programm(List<Befehl> befehle, Map<Integer, Byte> daten, Map<String, Integer> marken,
                            List<Meldung> meldungen, List<Integer> adressen) {
 
-        /** Adresse des Befehls mit diesem Index (index = Anzahl Befehle: Programmende). */
+        /** Address of the instruction with this index (index = count: end of program). */
         public int adresse(int index) {
             return adressen.get(index);
         }
 
-        /** Befehlsindex zu einer Adresse, -1 wenn dort kein Befehl beginnt (auch mitten in einem Pseudobefehl). */
+        /** Instruction index at an address, -1 if no instruction starts there. */
         public int index(int adresse) {
             int i = java.util.Collections.binarySearch(adressen, adresse);
             return i < 0 ? -1 : i;
@@ -52,7 +54,7 @@ public final class RiscvParser {
             return meldungen.stream().noneMatch(m -> m.art() == Meldung.Art.FEHLER);
         }
 
-        /** Index des Befehls, der in dieser Quelltextzeile steht, sonst -1. */
+        /** Index of the instruction in this source line, otherwise -1. */
         public int befehlInZeile(int zeile) {
             for (int i = 0; i < befehle.size(); i++) {
                 if (befehle.get(i).zeile() == zeile) {
@@ -83,7 +85,7 @@ public final class RiscvParser {
     private final List<Meldung> meldungen = new ArrayList<>();
     private final List<Befehl> befehle = new ArrayList<>();
     private final Map<Integer, Byte> daten = new LinkedHashMap<>();
-    private final Map<String, Integer> marken = new LinkedHashMap<>();      // Name -> Adresse
+    private final Map<String, Integer> marken = new LinkedHashMap<>();      // name -> address
     private final Map<String, Integer> markenZeile = new HashMap<>();
     private final List<Integer> adressen = new ArrayList<>();
     private int datenAdresse = DATA_BASE;
@@ -102,8 +104,8 @@ public final class RiscvParser {
     private void lies(String quelltext) {
         String[] zeilen = quelltext.replace("\r", "").split("\n", -1);
         boolean text = true;
-        // 1. Durchgang: Marken (Befehle zaehlen, Daten anlegen)
-        List<String[]> rest = new ArrayList<>();   // {zeilennummer, inhalt}
+        // pass 1: labels (count instructions, create data)
+        List<String[]> rest = new ArrayList<>();   // {line number, content}
         int textAdresse = TEXT_BASE;
         for (int i = 0; i < zeilen.length; i++) {
             zeile = i + 1;
@@ -148,18 +150,18 @@ public final class RiscvParser {
             adressen.add(textAdresse);
             textAdresse += 4 * groesse(z);
         }
-        adressen.add(textAdresse); // Programmende
-        // 2. Durchgang: Befehle
+        adressen.add(textAdresse); // end of program
+        // pass 2: instructions
         for (String[] r : rest) {
             zeile = Integer.parseInt(r[0]);
             try {
                 befehl(r[1]);
             } catch (Fehler f) {
                 fehler(f.getMessage());
-                befehle.add(new Befehl(zeile, r[1], Op.ADDI, 0, 0, 0, 0, null)); // Platzhalter, damit Indizes stimmen
+                befehle.add(new Befehl(zeile, r[1], Op.ADDI, 0, 0, 0, 0, null)); // placeholder so indices match
             }
         }
-        // Sprungziele aufloesen
+        // resolve jump targets
         for (int i = 0; i < befehle.size(); i++) {
             Befehl b = befehle.get(i);
             if (b.marke() == null) {
@@ -182,13 +184,13 @@ public final class RiscvParser {
     }
 
     /**
-     * Wie viele echte Befehle RARS fuer diese Zeile erzeugt: la, call, tail immer zwei (auipc + ...),
-     * li zwei, wenn der Wert nicht in 12 Bit passt (lui + addi). Danach richten sich die Adressen.
+     * How many real instructions RARS emits for this line: la, call, tail always two; li two if the value
+     * does not fit in 12 bits. Addresses depend on this.
      */
     private static int groesse(String z) {
         String[] teile = z.trim().split("[,\\s]+");
         if (teile.length == 0) {
-            return 1; // nur Kommas: Fehler meldet der 2. Durchgang
+            return 1; // only commas: pass 2 reports the error
         }
         switch (teile[0].toLowerCase(Locale.ROOT)) {
             case "la", "call", "tail":
@@ -201,7 +203,7 @@ public final class RiscvParser {
                     int v = (int) zahl(teile[2], Integer.MIN_VALUE, 0xFFFF_FFFFL);
                     return v >= -2048 && v <= 2047 ? 1 : 2;
                 } catch (Fehler f) {
-                    return 1; // Fehler meldet der 2. Durchgang
+                    return 1; // pass 2 reports the error
                 }
             default:
                 return 1;
@@ -213,7 +215,7 @@ public final class RiscvParser {
         for (int i = 0; i < z.length(); i++) {
             char c = z.charAt(i);
             if (!str && c == '\'' && i + 2 < z.length() && z.charAt(i + 2) == '\'') {
-                i += 2; // Zeichenkonstante wie '#': kein Kommentar
+                i += 2; // character constant like '#': not a comment
                 continue;
             }
             if (c == '"' && (i == 0 || z.charAt(i - 1) != '\\')) {
@@ -226,9 +228,7 @@ public final class RiscvParser {
         return z;
     }
 
-    // ------------------------------------------------------------------
-    // .data
-    // ------------------------------------------------------------------
+    // --- .data ---
 
     private void datenDirektive(String dir, String arg) {
         try {
@@ -279,11 +279,7 @@ public final class RiscvParser {
         }
     }
 
-    /**
-     * Automatisches Ausrichten bei .word/.half wie in RARS: Marken, die auf die alte (nicht ausgerichtete)
-     * Adresse zeigen, gehoeren zu diesen Daten und ruecken mit. Sonst zeigt z. B. "arr: .word 1, 2" hinter
-     * einem .asciz auf eine ungerade Adresse, und lw meldet einen nicht ausgerichteten Zugriff.
-     */
+    /** Automatic alignment for .word/.half as in RARS: labels pointing to the old address move with the data. */
     private void ausrichtenMitMarken(int n) {
         int alt = datenAdresse;
         ausrichten(n);
@@ -320,7 +316,7 @@ public final class RiscvParser {
         if (a.length() < 2 || !a.startsWith("\"") || !a.endsWith("\"")) {
             throw new Fehler("Zeichenkette in \"...\" erwartet");
         }
-        // Zeichen fuer Zeichen: mit replace() nacheinander wurde aus "a\\n" (Backslash, n) ein Zeilenumbruch
+        // character by character: chained replace() turned "a\\n" into a line break
         String innen = a.substring(1, a.length() - 1);
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < innen.length(); i++) {
@@ -341,11 +337,9 @@ public final class RiscvParser {
         return sb.toString();
     }
 
-    // ------------------------------------------------------------------
-    // Befehle
-    // ------------------------------------------------------------------
+    // --- Instructions ---
 
-    /** Interner Fehler mit Text fuer die Meldung. */
+    /** Internal error with message text. */
     static final class Fehler extends RuntimeException {
         Fehler(String text) {
             super(text);
@@ -356,7 +350,7 @@ public final class RiscvParser {
         String norm = z.replaceAll("\\s*\\(\\s*", "(").replaceAll("\\s*\\)", ")");
         String[] teile = norm.trim().split("[,\\s]+");
         if (teile.length == 0 || teile[0].isEmpty()) {
-            // z. B. eine Zeile nur aus Kommas: split liefert dann kein einziges Teil
+            // e.g. a line of only commas: split returns no part
             throw new Fehler("Befehl erwartet, gefunden '" + z.trim() + "'");
         }
         String mn = teile[0].toLowerCase(Locale.ROOT);
@@ -364,13 +358,13 @@ public final class RiscvParser {
         System.arraycopy(teile, 1, a, 0, a.length);
         String t = z.trim().replaceAll("\\s+", " ");
         switch (mn) {
-            // R-Typ
+            // R type
             case "add", "sub", "and", "or", "xor", "sll", "srl", "sra", "slt", "sltu",
                  "mul", "mulh", "mulhu", "mulhsu", "div", "divu", "rem", "remu" -> {
                 anzahl(mn, a, 3, "rd, rs1, rs2");
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), reg(a[0]), reg(a[1]), reg(a[2]), 0, null);
             }
-            // I-Typ
+            // I type
             case "addi", "andi", "ori", "xori", "slti", "sltiu" -> {
                 anzahl(mn, a, 3, "rd, rs1, imm");
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), reg(a[0]), reg(a[1]), 0, imm12(a[2]), null);
@@ -393,12 +387,12 @@ public final class RiscvParser {
                 int[] m = speicher(a[1]);
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), 0, m[1], reg(a[0]), m[0], null);
             }
-            // Verzweigungen
+            // branches
             case "beq", "bne", "blt", "bge", "bltu", "bgeu" -> {
                 anzahl(mn, a, 3, "rs1, rs2, Marke");
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), 0, reg(a[0]), reg(a[1]), 0, marke(a[2]));
             }
-            case "bgt", "ble", "bgtu", "bleu" -> { // vertauschte Operanden
+            case "bgt", "ble", "bgtu", "bleu" -> { // swapped operands
                 anzahl(mn, a, 3, "rs1, rs2, Marke");
                 Op op = switch (mn) {
                     case "bgt" -> Op.BLT;
@@ -422,7 +416,7 @@ public final class RiscvParser {
                 anzahl(mn, a, 2, "rs, Marke");
                 add(t, mn.equals("bgtz") ? Op.BLT : Op.BGE, 0, 0, reg(a[0]), 0, marke(a[1]));
             }
-            // Spruenge
+            // jumps
             case "jal" -> {
                 if (a.length == 1) {
                     add(t, Op.JAL, 1, 0, 0, 0, marke(a[0]));
@@ -462,7 +456,7 @@ public final class RiscvParser {
                 anzahl(mn, a, 0, "");
                 add(t, Op.JALR, 0, 1, 0, 0, null);
             }
-            // weitere Pseudobefehle
+            // more pseudo-instructions
             case "li" -> {
                 anzahl(mn, a, 2, "rd, Wert");
                 add(t, Op.LI, reg(a[0]), 0, 0, (int) zahl(a[1], Integer.MIN_VALUE, 0xFFFF_FFFFL), null);
@@ -534,7 +528,7 @@ public final class RiscvParser {
         }
     }
 
-    /** Registernummer zu "t0", "x5", "fp" ...; IllegalArgumentException bei unbekanntem Namen. */
+    /** Register number for "t0", "x5", "fp" ...; IllegalArgumentException for unknown names. */
     public static int register(String name) {
         Integer r = REG.get(name.toLowerCase(Locale.ROOT));
         if (r == null) {
@@ -571,7 +565,7 @@ public final class RiscvParser {
         return s;
     }
 
-    /** "8(sp)" oder "(sp)" -> {offset, register}. */
+    /** "8(sp)" or "(sp)" -&gt; {offset, register}. */
     private static int[] speicher(String s) {
         Matcher m = MEM.matcher(s);
         if (!m.matches()) {
@@ -582,7 +576,7 @@ public final class RiscvParser {
         return new int[]{off, reg(m.group(2))};
     }
 
-    /** Zahl dezimal, 0x.., 0b.. oder 'c', mit Bereichspruefung. */
+    /** Number in decimal, 0x.., 0b.. or 'c', with range check. */
     static long zahl(String s, long min, long max) {
         String t = s.trim();
         long v;

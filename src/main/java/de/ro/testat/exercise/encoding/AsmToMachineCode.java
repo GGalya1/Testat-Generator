@@ -4,9 +4,9 @@ package de.ro.testat.exercise.encoding;
  * "Berechnen Sie den Maschinencode fuer den Befehl ..."
  *
  * <pre>
- *   new AsmToMachineCode()          // beliebiger RV32I-Befehl
- *   new AsmToMachineCode("B,J")     // nur Spruenge
- *   new AsmToMachineCode("sw")      // genau sw
+ *   new AsmToMachineCode()          // any RV32I instruction
+ *   new AsmToMachineCode("B,J")     // branches and jumps only
+ *   new AsmToMachineCode("sw")      // exactly sw
  * </pre>
  */
 public final class AsmToMachineCode extends EncodingExercise {
