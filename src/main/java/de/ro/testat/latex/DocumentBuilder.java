@@ -21,8 +21,24 @@ import static de.ro.testat.latex.Tex.f;
  */
 public final class DocumentBuilder {
 
-    /** One student with their exercises. */
-    public record Entry(String matrikel, long seed, List<Exercise.Part> parts) {
+    /**
+     * One sheet with its exercises.
+     *
+     * @param name       file name in blaetter/ (without .tex)
+     * @param kommentar  who or what the sheet is for, as plain text
+     * @param untertitel the same as LaTeX for the title box
+     */
+    public record Entry(String name, String kommentar, String untertitel, long seed, List<Exercise.Part> parts) {
+
+        /** Real Testat: one student. */
+        public static Entry fuerMatrikel(String matrikel, long seed, List<Exercise.Part> parts) {
+            return new Entry(matrikel, "Matrikelnummer " + matrikel, "Matrikelnummer: \\texttt{" + matrikel + "}", seed, parts);
+        }
+
+        /** Testat for practice (website): numbered from 1, no matriculation number. */
+        public static Entry zumUeben(int nr, long seed, List<Exercise.Part> parts) {
+            return new Entry("Variante-" + nr, "Variante " + nr, "Variante " + nr, seed, parts);
+        }
     }
 
     /** Static files copied unchanged into the project. */
@@ -78,8 +94,8 @@ public final class DocumentBuilder {
             if (i > 0) {
                 body.append("\\clearpage\n");
             }
-            body.append("\\input{blaetter/").append(e.matrikel()).append("}\n");
-            files.put("blaetter/" + e.matrikel() + ".tex", blatt(testat, e));
+            body.append("\\input{blaetter/").append(e.name()).append("}\n");
+            files.put("blaetter/" + e.name() + ".tex", blatt(testat, e));
         }
         // title and file name may come from the user: no line breaks inside the comment
         String comment = "% " + einzeilig(testat.title()) + " (" + einzeilig(werkName) + "), Vorlage: " + testat.id() + "\n";
@@ -92,12 +108,12 @@ public final class DocumentBuilder {
         return DOCUMENTCLASS.replace("LOESUNG", Boolean.toString(solution)) + "\\input{praeambel}\n\n\\begin{document}\n" + body + "\\end{document}\n";
     }
 
-    /** One sheet: title box with matriculation number, then the exercises. */
+    /** One sheet: title box, then the exercises. */
     static String blatt(Testat testat, Entry e) {
         StringBuilder L = new StringBuilder();
-        L.append("% Matrikelnummer ").append(e.matrikel()).append(f(", Seed %016x\n", e.seed()));
+        L.append("% ").append(e.kommentar()).append(f(", Seed %016x\n", e.seed()));
         L.append("\\title[\\TestatKurztitel]{").append(Tex.text(testat.title())).append("}\n");
-        L.append("\\subtitle{Matrikelnummer: \\texttt{").append(e.matrikel()).append('}')
+        L.append("\\subtitle{").append(e.untertitel())
                 .append(f("\\IfSolutionT{\\quad Seed: \\texttt{%016x}}}\n", e.seed()));
         L.append("\\author{\\TestatAutoren}\n");
         L.append("\\term{\\TestatSemester}\n");

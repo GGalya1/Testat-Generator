@@ -186,7 +186,7 @@ public final class Main {
             long seed = ein.festerSeed() != null ? ein.festerSeed()
                     : ein.key().map(k -> SeedDeriver.derive(k, kontext, m)).orElseGet(SeedDeriver::random);
             List<Exercise.Part> parts = testat.generate(seed);
-            entries.add(new DocumentBuilder.Entry(m, seed, parts));
+            entries.add(DocumentBuilder.Entry.fuerMatrikel(m, seed, parts));
             List<String> fragen = new ArrayList<>();
             for (int i = 0; i < parts.size(); i++) {
                 Exercise.Part p = parts.get(i);

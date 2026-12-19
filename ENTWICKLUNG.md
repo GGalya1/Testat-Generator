@@ -177,7 +177,8 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   (Code ausprobieren), `automat.html` + `automat.js` (Automat üben), `bootstrap/` (Bootstrap 5.3.9, unverändert, lokal), `style.css` (nur was Bootstrap nicht kann), `verbindung.js` (Verbindung zum
   Worker) und `seite.js` (Statuszeile, localStorage) für beide Seiten, `generator-worker.js` + `generator-kern.js` (Generator im Web Worker),
   `zip.js` (ZIP ohne Bibliothek). Die LaTeX-Dateien aus `src/main/resources/latex` werden nach `target/site/latex` kopiert und von der Seite geladen.
-- Fußzeile (Kurs, Semester, Version): `KURS` und `VERSION` oben in `web/seite.js`. Zu Semesterbeginn dort anpassen und
+- Fußzeile (Kurs, Semester, Version): `KURS` und `VERSION` oben in `web/seite.js`, Semester im PDF:
+  `src/main/resources/latex/kopf.tex` (zwei Stellen). Zu Semesterbeginn beides anpassen und
   denselben Stand als Git-Tag markieren (z. B. `v1.0`).
 - Aussehen: Bootstrap-Klassen direkt im HTML bzw. in den `.js`-Dateien. Klassen mit `js-` am Anfang haben kein Aussehen,
   darüber findet das JavaScript die Elemente. Bootstrap aktualisieren: `dist/css/bootstrap.min.css` und `LICENSE` aus dem

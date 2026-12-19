@@ -135,10 +135,10 @@ public final class WebApi {
         Json blaetter = new Json().liste();
         for (int b = 0; b < seedListe.size(); b++) {
             long seed = seedListe.get(b);
-            String blattName = "Variante-" + (b + 1);
             List<Exercise.Part> parts = testat.generate(seed);
-            entries.add(new DocumentBuilder.Entry(blattName, seed, parts));
-            blaetter.objekt().feld("name", blattName).feld("seed", hex16(seed)).name("fragen").liste();
+            DocumentBuilder.Entry blatt = DocumentBuilder.Entry.zumUeben(b + 1, seed, parts);
+            entries.add(blatt);
+            blaetter.objekt().feld("name", blatt.name()).feld("seed", hex16(seed)).name("fragen").liste();
             for (Exercise.Part part : parts) {
                 blaetter.wert(part.frage());
             }

@@ -49,10 +49,11 @@ class WebApiTest {
             assertTrue(json.startsWith("{\"ok\":true"), id + ": " + json);
             Testat t = Templates.get(id).orElseThrow();
             Map<String, String> erwartet = DocumentBuilder.build(t, "testat_zum_ueben_" + id,
-                    List.of(new DocumentBuilder.Entry("Variante-1", seed, t.generate(seed))));
+                    List.of(DocumentBuilder.Entry.zumUeben(1, seed, t.generate(seed))));
             for (Map.Entry<String, String> e : erwartet.entrySet()) {
                 assertTrue(json.contains(WebApi.json(e.getKey()) + ":" + WebApi.json(e.getValue())), id + " " + e.getKey());
             }
+            assertFalse(json.contains("Matrikelnummer:"), id); // title box: only in real Testate
         }
     }
 
