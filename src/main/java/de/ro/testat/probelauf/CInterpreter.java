@@ -118,6 +118,8 @@ public final class CInterpreter {
     private final int maxSchritte;
     private final int maxTiefe;
     private int schritte;
+    /** Elements of all arrays created so far (see {@link #MAX_ARRAY_ELEMENTE}). */
+    private int arrayElemente;
     /** Number of all calls (to tell "infinite loop" from "very many calls" at the step limit). */
     private long aufrufe;
     /** Maximum call depth reached (recursion if &gt; 2). */
@@ -125,6 +127,12 @@ public final class CInterpreter {
 
     /** Default recursion limit (command line, thread with large stack). */
     public static final int MAX_TIEFE = 2000;
+
+    /**
+     * Limit for the elements of all arrays created in one run, also those no longer in use: bounds both
+     * memory and time (a large array in an endless loop).
+     */
+    static final int MAX_ARRAY_ELEMENTE = 50_000_000;
 
     private CInterpreter(int maxSchritte, int maxTiefe) {
         this.maxSchritte = maxSchritte;
@@ -391,6 +399,12 @@ public final class CInterpreter {
                 if (n <= 0 || n > 100_000) {
                     throw new Laufzeitfehler(it.pos(), "Array-Größe " + n + " ist nicht erlaubt (1 .. 100000)");
                 }
+                if (n > MAX_ARRAY_ELEMENTE - arrayElemente) {
+                    throw new Laufzeitfehler(it.pos(), "Zu viele Array-Elemente (insgesamt über 50 Millionen) - "
+                            + "wird ein großes Array in einer Schleife oder Rekursion immer wieder angelegt? "
+                            + "Ein kleineres Array verwenden oder es vor der Schleife deklarieren");
+                }
+                arrayElemente += n;
                 s.arr = new Integer[n];
                 if (it.arrayInit() != null) {
                     if (it.arrayInit().size() > n) {

@@ -673,6 +673,21 @@ class ProbelaufTest {
         assertTrue(rek.contains("(Rekursion zu tief)") && rek.contains("fehlt der Abbruchfall"), rek);
     }
 
+    /** Limit for all array elements: stops large arrays in loops/recursion, normal programs still run. */
+    @Test
+    void cArrayLimit() {
+        String fehler = "Zu viele Array-Elemente";
+        assertLaufzeit("while (1) {\n    int a[100000];\n}\n", 2, fehler);
+        assertLaufzeit("int f(int n) {\n    int a[100000];\n    return f(n + 1);\n}\nint x = f(0);\n", 2, fehler);
+        // exactly at the limit (500 * 100000) and one element more
+        String genau = "int i;\nfor (i = 0; i < 500; i++) {\n    int a[100000];\n}\n";
+        enthaelt(genau, "i          = 500");
+        assertLaufzeit(genau + "int b[1];\n", 5, fehler);
+        // small local array in a function that is called often
+        enthaelt("int f(int x) {\n    int tmp[1000];\n    tmp[0] = x;\n    return tmp[0];\n}\n"
+                + "int s = 0;\nfor (int i = 0; i < 2000; i++) s += f(i);\n", "s          = 1999000");
+    }
+
     /** printf with width/flags/%s and puts. */
     @Test
     void cPrintfBreiteUndPuts() {

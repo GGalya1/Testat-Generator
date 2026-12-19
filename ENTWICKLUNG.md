@@ -134,6 +134,7 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`probelauf.html
   `switch`, `scanf`, `sizeof`, aus PDF kopierte Anführungszeichen/Striche) und Hinweise wie `gcc -Wall`
   (`if (x = 0)`, `;` direkt nach `if (...)`/`for (...)`, `1 < x < 3`). Schrittlimit und zu tiefe Rekursion
   unterscheiden Endlosschleife und „richtig, aber Eingabe zu groß“; der Grund steht auch in der Zeile „Ablauf“.
+  Alle Arrays eines Laufs zusammen: höchstens 50 Millionen Elemente (sonst hängt oder stürzt der Browser-Tab ab).
   C-Code mit fehlendem `;` wird trotzdem als C erkannt.
 - Gleiche Hinweise (z. B. Division durch 0 in einer Schleife) erscheinen je Zeile nur einmal; sehr lange
   Ausgaben (über 500 Zeilen bzw. 20 000 Zeichen) und mehr als 256 geschriebene Speicherwörter werden gekürzt.
