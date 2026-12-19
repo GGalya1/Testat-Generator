@@ -31,7 +31,7 @@ The site itself is in German.
 
 | Page | What it is for |
 |---|---|
-| [Übungsblätter](https://ggalya1.github.io/Testat-Generator/) | Generate a whole Testat (1–4) or your own selection of exercises, with solutions, as a ZIP for Overleaf. Share the seed and others get the same sheet. |
+| [Übungsblätter](https://ggalya1.github.io/Testat-Generator/) | Generate a whole Testat (1–4) or your own selection of exercises, with solutions, as a ZIP for ShareLaTeX. Share the seed and others get the same sheet. |
 | [Code ausprobieren](https://ggalya1.github.io/Testat-Generator/probelauf.html) | Run your own RISC-V assembly or C code: you see errors and the values at the end. It does not grade whether your solution is correct. |
 | [Automat üben](https://ggalya1.github.io/Testat-Generator/automat.html) | Practice the control unit (FSM) of the multicycle processor (Testat 3). Checking shows the first mistake, not the solution. |
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Übungsblätter Rechnerorganisation</title>
-  <meta name="description" content="Übungsblätter zu den Testaten in Rechnerorganisation erzeugen, mit Lösungen, als LaTeX-Projekt für Overleaf.">
+  <title>RO Helpy</title>
+  <meta name="description" content="Übungsblätter zu den Testaten in Rechnerorganisation erzeugen, mit Lösungen, als LaTeX-Projekt für ShareLaTeX.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="style.css">
@@ -23,7 +23,7 @@
         <button type="button" id="thema" class="btn btn-sm btn-outline-secondary rounded-circle align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
       </nav>
       <h1 class="h2 fw-bold">Übungsblätter für Rechnerorganisation</h1>
-      <p class="mb-4">Testat wählen, ZIP herunterladen, in Overleaf öffnen. Jedes Blatt ist neu, Lösungen sind dabei.</p>
+      <p class="mb-4">Testat wählen, ZIP herunterladen, in ShareLaTeX öffnen. Jedes Blatt ist neu, Lösungen sind dabei.</p>
 
       <form id="formular" novalidate autocomplete="off">
         <fieldset class="mb-3">
@@ -74,7 +74,7 @@
         <p><a id="download" href="#" download>ZIP herunterladen</a></p>
         <h3 class="h6 fw-bold">So geht es weiter</h3>
         <ol>
-          <li>In Overleaf <strong>New Project → Upload Project</strong> wählen und die ZIP-Datei hochladen.</li>
+          <li>Im <a href="https://sharelatex.tu-darmstadt.de/saml/login" target="_blank" rel="noopener">ShareLaTeX der TU</a> anmelden, <strong>New Project → Upload Project</strong> wählen und die ZIP-Datei hochladen.</li>
           <li>Die Aufgaben stehen in <code>main.tex</code>.</li>
           <li>Für die Lösungen <strong>Menu → Main document</strong> auf <code>loesungen.tex</code> stellen, dann <strong>Recompile</strong>.</li>
         </ol>
@@ -82,6 +82,7 @@
         <p id="ergebnis-hinweis" class="mb-1"></p>
         <ul id="blaetter" class="list-unstyled"></ul>
       </section>
+      <footer id="fusszeile" class="border-top mt-5 pt-3 small text-body-secondary"></footer>
     </div>
     </div>
   </main>

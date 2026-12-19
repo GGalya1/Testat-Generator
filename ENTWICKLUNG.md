@@ -153,7 +153,7 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`probelauf.html
 
 Statische Seite, auf der Studierende Übungsblätter (ganzes Testat 1–4 oder eigene Auswahl, 1–10 Blätter
 mit zufälligem Seed, oder ein Blatt zu einem eingegebenen Seed, um Blätter untereinander zu teilen)
-als ZIP für Overleaf erzeugen, unter „Code ausprobieren“ eigenen Assembler- oder C-Code im
+als ZIP für ShareLaTeX erzeugen, unter „Code ausprobieren“ eigenen Assembler- oder C-Code im
 Probelauf ausführen und unter „Automat üben“ das Mehrtakt-Steuerwerk üben (siehe unten). Die vier Testate entsprechen den Vorlagen `grundlagen`, `funktionen`,
 `prozessor` und `speicherhierarchie` (Karten und Zuordnung in `Testate.java`, kommen über `WebApi.katalog()` auf die Seite; `TestateTest` prüft, dass Karte und Vorlage zusammenpassen). Der Generator wird mit [TeaVM](https://teavm.org) nach JavaScript
 übersetzt und läuft **komplett im Browser** – kein Server rechnet, nichts wird gesendet.
@@ -174,6 +174,8 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   (Code ausprobieren), `automat.html` + `automat.js` (Automat üben), `bootstrap/` (Bootstrap 5.3.9, unverändert, lokal), `style.css` (nur was Bootstrap nicht kann), `verbindung.js` (Verbindung zum
   Worker) und `seite.js` (Statuszeile, localStorage) für beide Seiten, `generator-worker.js` + `generator-kern.js` (Generator im Web Worker),
   `zip.js` (ZIP ohne Bibliothek). Die LaTeX-Dateien aus `src/main/resources/latex` werden nach `target/site/latex` kopiert und von der Seite geladen.
+- Fußzeile (Kurs, Semester, Version): `KURS` und `VERSION` oben in `web/seite.js`. Zu Semesterbeginn dort anpassen und
+  denselben Stand als Git-Tag markieren (z. B. `v1.0`).
 - Aussehen: Bootstrap-Klassen direkt im HTML bzw. in den `.js`-Dateien. Klassen mit `js-` am Anfang haben kein Aussehen,
   darüber findet das JavaScript die Elemente. Bootstrap aktualisieren: `dist/css/bootstrap.min.css` und `LICENSE` aus dem
   npm-Paket `bootstrap` nach `web/bootstrap/` kopieren und die Version hier und in `QUELLEN.md` anpassen.

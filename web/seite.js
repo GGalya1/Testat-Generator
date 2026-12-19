@@ -1,5 +1,11 @@
 // Shared helpers for all pages (app.js, probelauf.js, automat.js).
 
+// Footer of all pages. Update at the start of each semester, together with the git tag.
+const KURS = "Rechnerorganisation (TU Darmstadt), SoSe27";
+const VERSION = "1.0";
+
+document.querySelector("#fusszeile").textContent = `${KURS}, Version\u00a0${VERSION}`;
+
 /** Status line (#status) below the button; fehler = red. */
 export function meldung(text, fehler = false) {
   const status = document.querySelector("#status");
