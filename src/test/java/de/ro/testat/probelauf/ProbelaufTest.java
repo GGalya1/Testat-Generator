@@ -673,6 +673,52 @@ class ProbelaufTest {
         assertTrue(rek.contains("(Rekursion zu tief)") && rek.contains("fehlt der Abbruchfall"), rek);
     }
 
+    /** Stack full before the recursion limit (phones): same message with the line, no internal error. */
+    @Test
+    void cStackVollVorDemLimit() throws Exception {
+        String rek = mitKleinemStack("""
+                int fak(int n) {
+                    if (n == 0) {
+                        return 1;
+                    } else {
+                        return n * fak(n - 1);
+                    }
+                }
+                int x = fak(-1);
+                """);
+        assertTrue(rek.contains("Ablauf: Laufzeitfehler in Zeile 5 (Rekursion zu tief)"), rek);
+        assertTrue(rek.contains("fehlt der Abbruchfall") && !rek.contains("mehr als 100000"), rek);
+        String klammern = mitKleinemStack("int y = 1;\nint x = " + "(".repeat(20_000) + "1" + ")".repeat(20_000) + ";\n");
+        assertTrue(klammern.contains("FEHLER in Zeile 2") && klammern.contains("Zu tief verschachtelt"), klammern);
+        String summe = mitKleinemStack("int y = 1;\nint x = 1" + " + 1".repeat(20_000) + ";\n");
+        assertTrue(summe.contains("Laufzeitfehler in Zeile 2 (Ausdruck oder Blöcke zu tief verschachtelt)"), summe);
+    }
+
+    /** Report of a run in a thread with a small stack (the recursion limit is never reached). */
+    private static String mitKleinemStack(String code) throws Exception {
+        String[] text = new String[1];
+        CInterpreter.setAusfuehrung(java.util.function.Supplier::get);
+        try {
+            Thread t = new Thread(null, () -> text[0] = Probelauf.c(code, Probelauf.MAX_SCHRITTE_C, 100_000).text(),
+                    "kleiner-stack", 256 << 10);
+            t.start();
+            t.join();
+        } finally {
+            GrosserStack.aktivieren();
+        }
+        return String.valueOf(text[0]);
+    }
+
+    /** How the browsers report a full stack (TeaVM wraps the JavaScript error). */
+    @Test
+    void stackVollImBrowser() {
+        assertTrue(CInterpreter.stackVoll(new StackOverflowError()));
+        assertTrue(CInterpreter.stackVoll(new RuntimeException("(JavaScript) RangeError: Maximum call stack size exceeded")));
+        assertTrue(CInterpreter.stackVoll(new RuntimeException("(JavaScript) InternalError: too much recursion")));
+        assertFalse(CInterpreter.stackVoll(new IllegalStateException("other error")));
+        assertFalse(CInterpreter.stackVoll(new RuntimeException((String) null)));
+    }
+
     /** Limit for all array elements: stops large arrays in loops/recursion, normal programs still run. */
     @Test
     void cArrayLimit() {

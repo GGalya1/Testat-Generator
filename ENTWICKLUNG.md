@@ -173,7 +173,8 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
 - `de.ro.testat.web.WebApi` – Schnittstelle für JavaScript (`katalog`, `setzeRessource`, `erzeugen`,
   `ausfuehren` für den Probelauf, `fsmKatalog`/`fsmPruefen` für „Automat üben“), nur Strings/JSON über die Grenze. Läuft auch auf der JVM (`WebApiTest`).
   Im Browser gilt für C eine Rekursionsgrenze von 500 Aufrufen (`WebApi.MAX_TIEFE_WEB`, Kommandozeile: 2000),
-  weil der JavaScript-Stack nicht mehr hergibt.
+  weil der JavaScript-Stack nicht mehr hergibt. Bei verschachtelten Blöcken (und auf Handys) ist er schon früher voll;
+  die Meldung ist dann dieselbe, nur mit kleinerer Zahl (`CInterpreter.stackVoll`).
 - `web/` – die Seite: `index.html` + `app.js` (Testate), `probelauf.html` + `probelauf.js`
   (Code ausprobieren), `automat.html` + `automat.js` (Automat üben), `bootstrap/` (Bootstrap 5.3.9, unverändert, lokal), `style.css` (nur was Bootstrap nicht kann), `verbindung.js` (Verbindung zum
   Worker) und `seite.js` (Statuszeile, localStorage) für beide Seiten, `generator-worker.js` + `generator-kern.js` (Generator im Web Worker),

@@ -124,6 +124,9 @@ public final class CInterpreter {
     private long aufrufe;
     /** Maximum call depth reached (recursion if &gt; 2). */
     private int tiefsterStapel;
+    /** Last statement and last call started, for the message when the stack is full. */
+    private Pos letzteAnweisung = new Pos(0, 0);
+    private Pos letzterAufruf = letzteAnweisung;
 
     /** Default recursion limit (command line, thread with large stack). */
     public static final int MAX_TIEFE = 2000;
@@ -222,10 +225,17 @@ public final class CInterpreter {
             abbruch = true;
             meldungen.add(Meldung.fehler(0, grund));
             sicht = stapel.peekLast().bloecke.peekLast();
-        } catch (StackOverflowError e) {
-            grund = "Rekursion zu tief";
+        } catch (Throwable e) {
+            if (!stackVoll(e)) {
+                throw e;
+            }
+            // the stack can be full before maxTiefe: nested blocks need more of it, phones have less
+            Laufzeitfehler f = tiefsterStapel > 2 ? rekursionZuTief(letzterAufruf, tiefsterStapel - 1)
+                    : new Laufzeitfehler(letzteAnweisung, "Ausdruck oder Blöcke zu tief verschachtelt - in mehrere "
+                    + "Anweisungen aufteilen");
+            meldungen.add(Meldung.fehler(f.pos.zeile(), f.pos.spalte(), f.getMessage()));
+            grund = "Laufzeitfehler in Zeile " + f.pos.zeile() + " (" + kurz(f.getMessage()) + ")";
             abbruch = true;
-            meldungen.add(Meldung.fehler(0, "Rekursion zu tief (endet die Rekursion?)"));
             sicht = stapel.isEmpty() ? global : stapel.peekLast().bloecke.peekLast();
         }
         if (!automatisch.isEmpty()) {
@@ -238,6 +248,21 @@ public final class CInterpreter {
             sicht.forEach((k, v) -> vars.put(k, text(v)));
         }
         return new Ergebnis(vars, ausgabe.toString(), rueck, schritte, grund, abbruch, meldungen);
+    }
+
+    /**
+     * Is the stack full? On the JVM a StackOverflowError. In the browser TeaVM passes on the JavaScript error
+     * as another Throwable: "Maximum call stack size exceeded" (Chrome, Safari), "too much recursion" (Firefox).
+     */
+    static boolean stackVoll(Throwable e) {
+        String text = String.valueOf(e);
+        return e instanceof StackOverflowError || text.contains("call stack") || text.contains("too much recursion");
+    }
+
+    private static Laufzeitfehler rekursionZuTief(Pos p, int aufrufe) {
+        return new Laufzeitfehler(p, "Rekursion zu tief (mehr als " + aufrufe + " Aufrufe ineinander) - "
+                + "fehlt der Abbruchfall oder wird er nie erreicht? Ist er richtig, ist die Eingabe für den "
+                + "Probelauf zu groß - kleinere Werte probieren");
     }
 
     /** First part of a message, for the "Ablauf:" line at the top of the report. */
@@ -272,6 +297,7 @@ public final class CInterpreter {
     // --- statements
 
     private void zaehle(Pos p) {
+        letzteAnweisung = p;
         if (++schritte > maxSchritte) {
             throw new Laufzeitfehler(p, aufrufe > maxSchritte / 10 && tiefsterStapel > 2
                     ? "Schrittlimit (" + maxSchritte + ") erreicht - sehr viele Funktionsaufrufe (" + aufrufe + "): "
@@ -670,10 +696,9 @@ public final class CInterpreter {
                     + c.args().size());
         }
         if (stapel.size() > maxTiefe) {
-            throw new Laufzeitfehler(c.pos(), "Rekursion zu tief (mehr als " + maxTiefe + " Aufrufe ineinander) - "
-                    + "fehlt der Abbruchfall oder wird er nie erreicht? Ist er richtig, ist die Eingabe für den "
-                    + "Probelauf zu groß - kleinere Werte probieren");
+            throw rekursionZuTief(c.pos(), maxTiefe);
         }
+        letzterAufruf = c.pos();
         Rahmen neu = new Rahmen(f.name());
         for (int i = 0; i < f.params().size(); i++) {
             CParser.Param par = f.params().get(i);

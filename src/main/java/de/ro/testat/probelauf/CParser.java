@@ -479,7 +479,15 @@ public final class CParser {
 
     public static Programm parse(String quelltext) {
         CParser p = new CParser(lex(quelltext.replace("\r", "")));
-        return p.programm();
+        try {
+            return p.programm();
+        } catch (Throwable e) {
+            if (!CInterpreter.stackVoll(e)) {
+                throw e;
+            }
+            Tok t = p.cur();
+            throw new SyntaxFehler(t.zeile(), t.spalte(), "Zu tief verschachtelt (sehr viele Klammern oder Blöcke ineinander)");
+        }
     }
 
     private Tok cur() {
