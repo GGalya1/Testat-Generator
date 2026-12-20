@@ -1,4 +1,4 @@
-package de.ro.testat.testat;
+package de.ro.testat.util;
 
 import java.util.List;
 import java.util.Random;

@@ -1,9 +1,9 @@
 package de.ro.testat.web;
 
-import de.ro.testat.exercise.cpu.FsmBefehl;
-import de.ro.testat.exercise.cpu.FsmKatalog;
-import de.ro.testat.exercise.cpu.FsmSignale;
-import de.ro.testat.exercise.cpu.FsmTrainer;
+import de.ro.testat.fsm.FsmBefehl;
+import de.ro.testat.fsm.FsmKatalog;
+import de.ro.testat.fsm.FsmSignale;
+import de.ro.testat.fsm.FsmTrainer;
 
 import java.util.ArrayList;
 import java.util.List;

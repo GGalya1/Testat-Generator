@@ -1,9 +1,9 @@
 package de.ro.testat.web;
 
-import de.ro.testat.exercise.Exercises;
-import de.ro.testat.latex.DocumentBuilder;
-import de.ro.testat.testat.Templates;
-import de.ro.testat.testat.Testat;
+import de.ro.testat.sheet.DocumentBuilder;
+import de.ro.testat.sheet.Exercises;
+import de.ro.testat.sheet.Templates;
+import de.ro.testat.sheet.Testat;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

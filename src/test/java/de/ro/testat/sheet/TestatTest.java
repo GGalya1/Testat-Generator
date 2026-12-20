@@ -1,7 +1,6 @@
-package de.ro.testat.testat;
+package de.ro.testat.sheet;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.exercise.Exercises;
 import de.ro.testat.exercise.encoding.AsmToMachineCode;
 import de.ro.testat.exercise.encoding.MachineCodeToAsm;
 import de.ro.testat.io.SeedDeriver;

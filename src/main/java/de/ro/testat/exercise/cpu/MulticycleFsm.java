@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 public final class MulticycleFsm implements Exercise {
 
     /** State with control signals and position in the diagram (cm). */
-    enum State {
+    public enum State {
         S0("Fetch", 0, 0, "AdrSrc = 0", "IRWrite", "ALUSrcA = 00", "ALUSrcB = 10", "ALUOp = 00", "ResultSrc = 10", "PCUpdate"),
         S1("Decode", 4, 0, "ALUSrcA = 01", "ALUSrcB = 01", "ALUOp = 00"),
         S2("MemAdr", -2.2, -4.8, "ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 00"),
@@ -37,7 +37,7 @@ public final class MulticycleFsm implements Exercise {
         final String title;
         final double x;
         final double y;
-        final List<String> signals;
+        public final List<String> signals;
 
         State(String title, double x, double y, String... signals) {
             this.title = title;
@@ -48,7 +48,7 @@ public final class MulticycleFsm implements Exercise {
     }
 
     /** Instruction class: opcode and state sequence from Fetch. */
-    enum Kind {
+    public enum Kind {
         LW("lw", "0000011", State.S0, State.S1, State.S2, State.S3, State.S4),
         SW("sw", "0100011", State.S0, State.S1, State.S2, State.S5),
         R("R-Typ", "0110011", State.S0, State.S1, State.S6, State.S7),
@@ -58,7 +58,7 @@ public final class MulticycleFsm implements Exercise {
 
         final String label;
         final String opcode;
-        final List<State> path;
+        public final List<State> path;
 
         Kind(String label, String opcode, State... path) {
             this.label = label;

@@ -1,12 +1,12 @@
 package de.ro.testat.web;
 
-import de.ro.testat.exercise.Exercises;
-import de.ro.testat.exercise.cpu.FsmBefehl;
-import de.ro.testat.exercise.cpu.FsmKatalog;
-import de.ro.testat.exercise.cpu.FsmSignale;
-import de.ro.testat.exercise.cpu.FsmSuche;
-import de.ro.testat.latex.DocumentBuilder;
-import de.ro.testat.testat.Templates;
+import de.ro.testat.fsm.FsmBefehl;
+import de.ro.testat.fsm.FsmKatalog;
+import de.ro.testat.fsm.FsmSignale;
+import de.ro.testat.fsm.FsmSuche;
+import de.ro.testat.sheet.DocumentBuilder;
+import de.ro.testat.sheet.Exercises;
+import de.ro.testat.sheet.Templates;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

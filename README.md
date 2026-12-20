@@ -5,8 +5,8 @@
 Practice for the Testate in Rechnerorganisation (TU Darmstadt): generate Testat-style exercises yourself,
 try out your own code and practice the control unit – right in your browser, no login needed.
 
-> This README is for **students**. Everything about the project itself (command line for tutors,
-> code structure, tests, building the site) is in **[ENTWICKLUNG.md](ENTWICKLUNG.md)** (in German).
+> This README is for **students**. Tutors: **[docs/TUTOREN.md](docs/TUTOREN.md)**. Everything about the code
+> (structure, tests, building the site): **[ENTWICKLUNG.md](ENTWICKLUNG.md)** (both in German).
 
 ## Contents
 
@@ -60,8 +60,7 @@ The site itself is in German.
 
 ## More about the project
 
-How the exercises are generated, how tutors create the real Testate and how to contribute:
-**[ENTWICKLUNG.md](ENTWICKLUNG.md)** (in German).
+How the project is built and how to contribute: **[ENTWICKLUNG.md](ENTWICKLUNG.md)** (in German).
 
 Which algorithms, textbooks and specifications the generator is based on, with links for further
 reading: **[QUELLEN.md](QUELLEN.md)** (in German; the `Sources:` lines in the code use the same keys).

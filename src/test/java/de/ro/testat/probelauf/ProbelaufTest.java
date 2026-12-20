@@ -419,8 +419,8 @@ class ProbelaufTest {
         int aufrufe = 0;
         for (String id : List.of("rekursion", "aufruf", "stack")) {
             for (long seed = 0; seed < 40; seed++) {
-                de.ro.testat.exercise.Exercise.Part teil = de.ro.testat.exercise.Exercises.create(id, "")
-                        .generate(new de.ro.testat.testat.JdkRandom(seed * 0x9E3779B97F4A7C15L));
+                de.ro.testat.exercise.Exercise.Part teil = de.ro.testat.sheet.Exercises.create(id, "")
+                        .generate(new de.ro.testat.util.JdkRandom(seed * 0x9E3779B97F4A7C15L));
                 java.util.regex.Matcher m = listing.matcher(teil.aufgabe() + teil.loesung()); // stack: program is in the exercise text
                 while (m.find()) {
                     // stack: remove the address column; %% is an escaped % (escapechar)

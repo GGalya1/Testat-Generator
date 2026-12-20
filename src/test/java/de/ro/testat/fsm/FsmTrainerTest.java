@@ -1,8 +1,9 @@
-package de.ro.testat.exercise.cpu;
+package de.ro.testat.fsm;
 
-import de.ro.testat.exercise.cpu.FsmTrainer.Bewertung;
 import de.ro.testat.exercise.cpu.MulticycleFsm.Kind;
 import de.ro.testat.exercise.cpu.MulticycleFsm.State;
+import de.ro.testat.exercise.cpu.NewInstructionFsm;
+import de.ro.testat.fsm.FsmTrainer.Bewertung;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

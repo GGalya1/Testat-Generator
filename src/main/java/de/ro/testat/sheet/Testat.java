@@ -1,6 +1,7 @@
-package de.ro.testat.testat;
+package de.ro.testat.sheet;
 
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.util.JdkRandom;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

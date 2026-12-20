@@ -1,13 +1,12 @@
 package de.ro.testat.web;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.exercise.Exercises;
-import de.ro.testat.latex.DocumentBuilder;
 import de.ro.testat.probelauf.Bericht;
 import de.ro.testat.probelauf.Probelauf;
-import de.ro.testat.testat.Templates;
-import de.ro.testat.testat.Testate;
-import de.ro.testat.testat.Testat;
+import de.ro.testat.sheet.DocumentBuilder;
+import de.ro.testat.sheet.Exercises;
+import de.ro.testat.sheet.Templates;
+import de.ro.testat.sheet.Testat;
 import org.teavm.jso.JSExport;
 
 import java.util.ArrayList;
@@ -60,7 +59,7 @@ public final class WebApi {
                     .feld("parameter", i.parameter()).ende();
         }
         j.ende().name("testate").liste();
-        for (Testate.Karte k : Testate.ALLE) {
+        for (TestatKarten.Karte k : TestatKarten.ALLE) {
             j.objekt().feld("nr", k.nr()).feld("titel", k.titel()).feld("vorlage", k.vorlage())
                     .feld("aufgaben", k.aufgaben()).feld("typen", k.typen()).ende();
         }

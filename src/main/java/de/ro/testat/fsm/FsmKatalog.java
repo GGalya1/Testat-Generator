@@ -1,7 +1,9 @@
-package de.ro.testat.exercise.cpu;
+package de.ro.testat.fsm;
 
-import de.ro.testat.exercise.cpu.FsmBefehl.Gruppe;
-import de.ro.testat.exercise.cpu.FsmBefehl.Ziel;
+import de.ro.testat.exercise.cpu.Datapath;
+import de.ro.testat.exercise.cpu.NewInstructionFsm;
+import de.ro.testat.fsm.FsmBefehl.Gruppe;
+import de.ro.testat.fsm.FsmBefehl.Ziel;
 
 import java.util.ArrayList;
 import java.util.HashMap;

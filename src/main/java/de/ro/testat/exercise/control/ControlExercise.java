@@ -1,6 +1,6 @@
 package de.ro.testat.exercise.control;
 
-import de.ro.testat.testat.JdkRandom;
+import de.ro.testat.util.JdkRandom;
 
 import de.ro.testat.exercise.Exercise;
 import de.ro.testat.exercise.control.Ast.Program;

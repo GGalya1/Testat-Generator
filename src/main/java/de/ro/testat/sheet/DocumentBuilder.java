@@ -1,7 +1,7 @@
-package de.ro.testat.latex;
+package de.ro.testat.sheet;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.testat.Testat;
+import de.ro.testat.latex.Tex;
 
 import java.io.IOException;
 import java.io.InputStream;

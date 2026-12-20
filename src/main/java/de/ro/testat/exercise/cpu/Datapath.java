@@ -1,6 +1,6 @@
 package de.ro.testat.exercise.cpu;
 
-import de.ro.testat.testat.JdkRandom;
+import de.ro.testat.util.JdkRandom;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  *
  * <p>Sources: [HH21, ch. 7]. See QUELLEN.md.
  */
-final class Datapath {
+public final class Datapath {
 
     enum SrcA {
         PC("00"), OLDPC("01"), A("10");
@@ -82,8 +82,8 @@ final class Datapath {
      * Effect of an instruction, symbolic: sums of pc, rs1, rs2, imm, 4 ("pc+4") or memory contents
      * ("M[rs1+imm]"). pc = address of the instruction (OldPC). null = no effect.
      */
-    record Goal(String rd, String pc, String memAddr, String memVal) {
-        Goal {
+    public record Goal(String rd, String pc, String memAddr, String memVal) {
+        public Goal {
             rd = canon(rd);
             pc = canon(pc);
             memAddr = canon(memAddr);

@@ -1,14 +1,16 @@
-package de.ro.testat.testat;
+package de.ro.testat.web;
+
+import de.ro.testat.sheet.Templates;
 
 import java.util.List;
 
 /**
  * The four Testate as cards on the website ("Ganzes Testat"); reach the page via WebApi.katalog().
- * TestateTest checks that cards and templates match.
+ * TestatKartenTest checks that cards and templates match.
  */
-public final class Testate {
+public final class TestatKarten {
 
-    private Testate() {
+    private TestatKarten() {
     }
 
     /**

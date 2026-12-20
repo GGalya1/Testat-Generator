@@ -1,4 +1,4 @@
-package de.ro.testat.exercise.cpu;
+package de.ro.testat.fsm;
 
 import de.ro.testat.exercise.cpu.MulticycleFsm.State;
 

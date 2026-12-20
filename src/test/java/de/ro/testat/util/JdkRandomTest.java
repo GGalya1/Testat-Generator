@@ -1,4 +1,4 @@
-package de.ro.testat.testat;
+package de.ro.testat.util;
 
 import org.junit.jupiter.api.Test;
 

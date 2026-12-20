@@ -1,14 +1,14 @@
 package de.ro.testat;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.exercise.Exercises;
-import de.ro.testat.io.OutputWriter;
 import de.ro.testat.io.OutputWriter.MappingRow;
+import de.ro.testat.io.OutputWriter;
 import de.ro.testat.io.SeedDeriver;
 import de.ro.testat.io.WerkFile;
-import de.ro.testat.latex.DocumentBuilder;
-import de.ro.testat.testat.Templates;
-import de.ro.testat.testat.Testat;
+import de.ro.testat.sheet.DocumentBuilder;
+import de.ro.testat.sheet.Exercises;
+import de.ro.testat.sheet.Templates;
+import de.ro.testat.sheet.Testat;
 
 import java.io.IOException;
 import java.nio.file.Files;

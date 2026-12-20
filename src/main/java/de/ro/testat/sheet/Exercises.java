@@ -1,5 +1,6 @@
-package de.ro.testat.exercise;
+package de.ro.testat.sheet;
 
+import de.ro.testat.exercise.Exercise;
 import de.ro.testat.exercise.control.AssemblerToC;
 import de.ro.testat.exercise.control.CToAssembler;
 import de.ro.testat.exercise.cpu.MulticycleFsm;

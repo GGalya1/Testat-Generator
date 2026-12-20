@@ -1,6 +1,6 @@
 package de.ro.testat.rv;
 
-import de.ro.testat.testat.JdkRandom;
+import de.ro.testat.util.JdkRandom;
 
 import java.util.ArrayList;
 import java.util.List;

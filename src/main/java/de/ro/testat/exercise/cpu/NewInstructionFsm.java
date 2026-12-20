@@ -29,10 +29,10 @@ import java.util.stream.Collectors;
 public final class NewInstructionFsm implements Exercise {
 
     /** Instruction: syntax, format, opcode (null = free custom opcode) and effect. */
-    record Instr(String mnemonic, String syntax, String format, String opcode, Goal goal) {
+    public record Instr(String mnemonic, String syntax, String format, String opcode, Goal goal) {
     }
 
-    static final List<Instr> CATALOG = List.of(
+    public static final List<Instr> CATALOG = List.of(
             new Instr("jalr", "jalr rd, imm(rs1)", "I-Typ", "1100111", new Goal("pc+4", "rs1+imm", null, null)),
             new Instr("auipc", "auipc rd, imm", "U-Typ", "0010111", new Goal("pc+imm", null, null, null)),
             new Instr("lwr", "lwr rd, rs1, rs2", "R-Typ", null, new Goal("M[rs1+rs2]", null, null, null)),
@@ -52,7 +52,7 @@ public final class NewInstructionFsm implements Exercise {
     static final String LW_OPCODE = "0000011";
 
     /** What the given FSM already contains. */
-    enum Given {
+    public enum Given {
         FETCH_DECODE("nur Fetch und Decode", State.S0, State.S1),
         WITH_LW("Fetch, Decode und die Zust\\\"ande f\\\"ur \\texttt{lw}", State.S0, State.S1, State.S2, State.S3, State.S4);
 
@@ -76,14 +76,14 @@ public final class NewInstructionFsm implements Exercise {
     }
 
     /** State on the path of the new instruction. existing = reused state of the given FSM. */
-    record Node(String id, String title, List<String> signals, List<String> effects, State existing) {
+    public record Node(String id, String title, List<String> signals, List<String> effects, State existing) {
         boolean isNew() {
             return existing == null;
         }
     }
 
     /** Computed solution for one instruction and a given FSM. */
-    record Plan(Instr ins, Given given, List<Step> steps, List<Node> nodes) {
+    public record Plan(Instr ins, Given given, List<Step> steps, List<Node> nodes) {
         int cycles() {
             return steps.size() + 2;
         }
@@ -128,7 +128,7 @@ public final class NewInstructionFsm implements Exercise {
 
     // --- Planning ---
 
-    static synchronized Optional<Plan> plan(Instr ins, Given given) {
+    public static synchronized Optional<Plan> plan(Instr ins, Given given) {
         return CACHE.computeIfAbsent(ins.mnemonic() + "|" + given, k -> compute(ins, given));
     }
 

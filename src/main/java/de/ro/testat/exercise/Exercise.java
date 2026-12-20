@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * One exercise on the sheet. New types implement this interface and are registered in {@link Exercises}.
+ * One exercise on the sheet. New types implement this interface and are registered in {@code sheet.Exercises}.
  *
  * The generator writes {@code \begin{task}} and {@code \begin{solution}} itself (class {@code tudaexercise});
  * an exercise only returns title, text and solution.

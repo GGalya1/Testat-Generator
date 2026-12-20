@@ -2,7 +2,7 @@
 import { generatorStarten } from "./verbindung.js";
 import { gemerkt, meldung, merken } from "./seite.js";
 
-// The four Testate (cards and groups) come from the catalogue (Testate.java), each
+// The four Testate (cards and groups) come from the catalogue (TestatKarten.java), each
 // { nr, titel, vorlage, aufgaben, typen }. Unknown types go to "Weitere".
 let testate = [];
 

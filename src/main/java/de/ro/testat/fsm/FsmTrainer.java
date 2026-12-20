@@ -1,8 +1,8 @@
-package de.ro.testat.exercise.cpu;
+package de.ro.testat.fsm;
 
-import de.ro.testat.exercise.cpu.FsmDatenpfad.Lage;
-import de.ro.testat.exercise.cpu.FsmDatenpfad.Takt;
-import de.ro.testat.exercise.cpu.FsmSignale.Eingabefehler;
+import de.ro.testat.fsm.FsmDatenpfad.Lage;
+import de.ro.testat.fsm.FsmDatenpfad.Takt;
+import de.ro.testat.fsm.FsmSignale.Eingabefehler;
 
 import java.util.ArrayList;
 import java.util.List;

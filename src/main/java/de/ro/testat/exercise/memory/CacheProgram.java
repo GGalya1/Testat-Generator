@@ -1,6 +1,6 @@
 package de.ro.testat.exercise.memory;
 
-import de.ro.testat.testat.JdkRandom;
+import de.ro.testat.util.JdkRandom;
 
 import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;

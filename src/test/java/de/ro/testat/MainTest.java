@@ -1,7 +1,7 @@
 package de.ro.testat;
 
-import de.ro.testat.testat.Templates;
-import de.ro.testat.testat.Testat;
+import de.ro.testat.sheet.Templates;
+import de.ro.testat.sheet.Testat;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

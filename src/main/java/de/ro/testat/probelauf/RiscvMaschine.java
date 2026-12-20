@@ -98,7 +98,7 @@ public final class RiscvMaschine {
     public static Ergebnis runStreng(Programm p, int maxSchritte, Map<Integer, Integer> startwerte, long seed) {
         RiscvMaschine m = new RiscvMaschine(p, 0);
         startwerte.forEach((r, v) -> m.x[r] = v);
-        m.streng = new de.ro.testat.testat.JdkRandom(seed); // not java.util.Random: different sequence in the browser
+        m.streng = new de.ro.testat.util.JdkRandom(seed); // not java.util.Random: different sequence in the browser
         return m.lauf(maxSchritte);
     }
 

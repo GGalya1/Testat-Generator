@@ -41,9 +41,9 @@ Einträge mit „(Link nicht geprüft)“ wurden nicht geöffnet; dort ist nur d
 
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
-| `testat.JdkRandom` | 48-Bit-LCG mit Multiplikator `0x5DEECE66D`, Addend `0xB`; `nextInt(bound)` mit Verwerfen zur Gleichverteilung. Die Javadoc von `java.util.Random` schreibt diese Algorithmen allen Java-Implementierungen vor; deshalb darf man sie nachbauen und bekommt dieselbe Folge. | [JavaRandom]; LCG allgemein: [Knuth97, Abschn. 3.2.1]. Verwandt (schnelleres Verwerfen): [Lemire19] | ✔ (Klasse nennt `java.util.Random`, keine Literatur) |
+| `util.JdkRandom` | 48-Bit-LCG mit Multiplikator `0x5DEECE66D`, Addend `0xB`; `nextInt(bound)` mit Verwerfen zur Gleichverteilung. Die Javadoc von `java.util.Random` schreibt diese Algorithmen allen Java-Implementierungen vor; deshalb darf man sie nachbauen und bekommt dieselbe Folge. | [JavaRandom]; LCG allgemein: [Knuth97, Abschn. 3.2.1]. Verwandt (schnelleres Verwerfen): [Lemire19] | ✔ (Klasse nennt `java.util.Random`, keine Literatur) |
 | `JdkRandom#mischen` | Entspricht `Collections.shuffle`: Fisher-Yates in der Variante von Durstenfeld (von hinten nach vorn, Tausch mit zufälliger Position davor) | [Durstenfeld64]; [Knuth97, Abschn. 3.4.2, Algorithmus P] | ◐ |
-| `testat.Testat#subSeed` | Seed je Aufgabenposition = SplitMix64: `z = seed + (i+1)·0x9E3779B97F4A7C15`, dann `(z ^ z>>>30)·0xBF58476D1CE4E5B9`, `(z ^ z>>>27)·0x94D049BB133111EB`, `z ^ z>>>31`. Konstanten **und** Shifts sind dieselben wie in Vignas Referenzcode. `subSeed(seed, i)` ist also genau die (i+1)-te Ausgabe von SplitMix64 mit Startwert `seed`. | [Vigna]; Ursprung: [SLF14]. Verwandte Idee „Zufallszahl = Funktion(Schlüssel, Zähler)“: [SMDS11] | ◐ (Kommentar sagt nur „SplitMix64-Mischung“) |
+| `sheet.Testat#subSeed` | Seed je Aufgabenposition = SplitMix64: `z = seed + (i+1)·0x9E3779B97F4A7C15`, dann `(z ^ z>>>30)·0xBF58476D1CE4E5B9`, `(z ^ z>>>27)·0x94D049BB133111EB`, `z ^ z>>>31`. Konstanten **und** Shifts sind dieselben wie in Vignas Referenzcode. `subSeed(seed, i)` ist also genau die (i+1)-te Ausgabe von SplitMix64 mit Startwert `seed`. | [Vigna]; Ursprung: [SLF14]. Verwandte Idee „Zufallszahl = Funktion(Schlüssel, Zähler)“: [SMDS11] | ◐ (Kommentar sagt nur „SplitMix64-Mischung“) |
 | `io.SeedDeriver` | Seed = erste 8 Byte von HMAC-SHA256(Schlüssel, `thema\|matrikel`), oberstes Bit gelöscht (63 Bit): deterministisch, ohne Schlüssel nicht vorhersagbar. Ohne Schlüssel: `SecureRandom`. | HMAC: [RFC2104]; SHA-256: [FIPS180-4]; Testvektoren zum Nachprüfen: [RFC4231]. HMAC-SHA256 selbst kommt aus `javax.crypto.Mac`. | ✔ (Name HMAC-SHA256 im Code, kein RFC) |
 | `rv.InstanceGenerator` | Zufällige Operanden aus festen Wertebereichen, Gleichverteilung über `nextInt(hi-lo+1)` | keine eigene Quelle nötig (Standardtechnik). Textbasis `0x00400000` wie in [RARS] | ✔ (RARS im Kommentar) |
 
@@ -74,7 +74,7 @@ Einträge mit „(Link nicht geprüft)“ wurden nicht geöffnet; dort ist nur d
 | `ProgramGenerator` | Zufallsprogramme nach Form, **Generate-and-Test** (Verwerfungsmethode): Kandidaten verwerfen, die nicht enden, deren Schleifen nicht 2–6 Mal laufen oder zu große Werte liefern | verwandt: Csmith erzeugt zufällige C-Programme mit garantiert wohldefiniertem Ablauf [YCER11] | ○ (gleiche Idee, anderer Zweck) |
 | `Ast`, `Interpreter` | AST aus Records/sealed interfaces, Auswertung durch rekursives Durchlaufen des Baums (Tree-Walking-Interpreter); 32-Bit-Arithmetik mit Überlauf wie auf RISC-V | [Nystrom21, Kap. 5 „Representing Code“ und Kap. 7 „Evaluating Expressions“]. Überlauf: in C ist Überlauf bei `int` undefiniert [ISO-C, Abschn. 6.5]; hier wird bewusst wie RISC-V gerechnet (modulo 2³²) [RV-Unpriv] | ○ |
 | `RiscvRenderer` (`LoopScheme` TOP / BOTTOM / DO) | Zwei Übersetzungsschemata für `while`/`for`: Prüfung oben mit Rücksprung unten, oder zuerst nach unten springen (Schleifeninversion); `do-while` mit bedingtem Rücksprung; Sprung bei „wahr“ oder „falsch“ | [HH21, Kap. 6] (if/else, Schleifen in RISC-V); [PH20, Kap. 2]; allgemein: [ASU06, Kap. 6 (Zwischencode, Kontrollfluss)] | ○ |
-| `RvSim`, Selbstkontrolle (Simulator == Interpreter) | Jede Aufgabe wird auf zwei Wegen gerechnet und verglichen | Differentialtest [McKeeman98]; zwei unabhängige Umsetzungen: [Avizienis85] | ○ |
+| `ControlExercise`, Selbstkontrolle (Simulator aus `probelauf` == Interpreter) | Jede Aufgabe wird auf zwei Wegen gerechnet und verglichen | Differentialtest [McKeeman98]; zwei unabhängige Umsetzungen: [Avizienis85] | ○ |
 
 ## 5. Funktionen und Stack (`exercise.functions`)
 
@@ -93,16 +93,16 @@ Hinweis: Mehrere Klassen nennen „wie Übung 3.4/3.6/3.7/3.10“. Siehe [Offene
 
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
-| `CacheModel`, `CacheParameters`, `CacheSimulation`, `CacheProgram` | 32-Bit-Adresse = Tag \| Satz \| Block-Offset \| Byte-Offset; direkt abgebildet bis voll assoziativ; LRU-Ersetzung | [HH21, Kap. 8]; zweites Lehrbuch: [PH20, Kap. 5] | ✔ in `CacheModel`, `CacheProgram` (Kap. 8.3) und `ENTWICKLUNG.md`; ◐ in `CacheParameters`, `CacheSimulation` |
+| `CacheModel`, `CacheParameters`, `CacheSimulation`, `CacheProgram` | 32-Bit-Adresse = Tag \| Satz \| Block-Offset \| Byte-Offset; direkt abgebildet bis voll assoziativ; LRU-Ersetzung | [HH21, Kap. 8]; zweites Lehrbuch: [PH20, Kap. 5] | ✔ in `CacheModel`, `CacheProgram` (Kap. 8.3) und `docs/AUFGABEN.md`; ◐ in `CacheParameters`, `CacheSimulation` |
 | Miss-Arten in `CacheSimulation` | Compulsory / Capacity (Vergleich mit gleich großem voll assoziativem LRU-Cache) / Conflict (Rest) | Einführung der „3 Cs“: [Hill87]; Messverfahren mit voll assoziativem Vergleichs-Cache: [HS89] | ◐ (H&H nennt dieselbe Einteilung) |
 | `CacheSimulation#lruUnabhaengig` | Zweite, absichtlich anders geschriebene LRU-Simulation als Kontrolle | Zwei unabhängige Umsetzungen vergleichen: [Avizienis85] | ○ |
-| `WritePolicy` | Write-Back/Write-Allocate gegen Write-Through/No-Allocate, Dirty-Bits | [HH21, Kap. 8], [PH20, Kap. 5] | ◐ (nur in `ENTWICKLUNG.md` für das Paket genannt) |
+| `WritePolicy` | Write-Back/Write-Allocate gegen Write-Through/No-Allocate, Dirty-Bits | [HH21, Kap. 8], [PH20, Kap. 5] | ◐ (nur in `docs/AUFGABEN.md` für das Paket genannt) |
 | `AccessTime` | AMAT = Trefferzeit + Miss-Rate · Miss-Penalty, mehrstufig; Rechnung exakt mit `BigDecimal`, zweite Kontrollrechnung mit Brüchen | [HH21, Gl. 8.2]; [HP17, Anhang B]; zwei Rechenwege: [Avizienis85] | ✔ (Javadoc nennt H&H Gl. 8.2) |
 | `VirtualMemory` | Seitentabelle, VPN/PPN/Offset, TLB | [HH21, Kap. 8.4]; [PH20, Kap. 5] | ✔ |
 
 Zum Nachprüfen einzelner Aufgaben eignen sich der Cache-Simulator in [Ripes] und das Werkzeug „Data Cache Simulator“ in RARS/MARS ([RARS], [MARS06]).
 
-## 7. Prozessor (`exercise.cpu`)
+## 7. Prozessor (`exercise.cpu`, `fsm`)
 
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
@@ -158,7 +158,7 @@ Zum Nachprüfen der Pipeline-Aufgaben (Forwarding, Stalls) eignet sich [Ripes].
 
 | Teil | Technik | Quelle |
 |---|---|---|
-| `latex.DocumentBuilder`, `praeambel.tex` | TU-Klasse `tudaexercise` (Umgebungen `task`, `subtask`, `solution`; Klassenoption `solution`) | [TUDa-CI] |
+| `sheet.DocumentBuilder`, `praeambel.tex` | TU-Klasse `tudaexercise` (Umgebungen `task`, `subtask`, `solution`; Klassenoption `solution`) | [TUDa-CI] |
 | `NibbleDiagram`, `MappingDiagram`, FSM- und Cache-Zeichnungen | TikZ-Diagramme (`remember picture`, `overlay` für Markierungen) | [PGF] |
 | `riscv.tex` | `listings`-Stil für RISC-V | [Listings] |
 | `latex.Tex#f` | Zahlen mit `Locale.ROOT`, damit TikZ einen Punkt statt Komma bekommt | [JavaLocale] |
