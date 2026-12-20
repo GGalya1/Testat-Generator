@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.functions;
 
-import de.ro.testat.probelauf.RiscvMaschine;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.runner.RiscvMachine;
+import de.ro.testat.runner.RiscvParser;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,18 +14,18 @@ import java.util.Map;
 final class AsmText {
 
     /** One line: directive/label (befehl == null) or instruction with optional comment. */
-    record Zeile(String marke, String befehl, String kommentar, boolean markiert) {
+    record Line(String marke, String befehl, String kommentar, boolean markiert) {
     }
 
-    private final List<Zeile> zeilen = new ArrayList<>();
+    private final List<Line> zeilen = new ArrayList<>();
 
     AsmText raw(String text) {
-        zeilen.add(new Zeile(text, null, null, false));
+        zeilen.add(new Line(text, null, null, false));
         return this;
     }
 
     AsmText marke(String name) {
-        zeilen.add(new Zeile(name + ":", null, null, false));
+        zeilen.add(new Line(name + ":", null, null, false));
         return this;
     }
 
@@ -34,13 +34,13 @@ final class AsmText {
     }
 
     AsmText b(String befehl, String kommentar) {
-        zeilen.add(new Zeile(null, befehl, kommentar, false));
+        zeilen.add(new Line(null, befehl, kommentar, false));
         return this;
     }
 
     /** Instruction marked with (*) in the listing, e.g. for a breakpoint. */
     AsmText markiert(String befehl, String kommentar) {
-        zeilen.add(new Zeile(null, befehl, kommentar, true));
+        zeilen.add(new Line(null, befehl, kommentar, true));
         return this;
     }
 
@@ -50,14 +50,14 @@ final class AsmText {
         return this;
     }
 
-    List<Zeile> zeilen() {
+    List<Line> zeilen() {
         return zeilen;
     }
 
     /** Source text; line i (from 1) is zeilen().get(i-1). */
     String text() {
         StringBuilder sb = new StringBuilder();
-        for (Zeile z : zeilen) {
+        for (Line z : zeilen) {
             if (z.befehl() == null) {
                 sb.append(z.marke());
             } else {
@@ -86,7 +86,7 @@ final class AsmText {
         StringBuilder sb = new StringBuilder("\\begin{lstlisting}\n");
         int adr = RiscvParser.TEXT_BASE;
         boolean text = true;
-        for (Zeile z : zeilen) {
+        for (Line z : zeilen) {
             if (z.befehl() == null) {
                 if (z.marke().trim().equals(".data")) {
                     text = false;
@@ -113,16 +113,16 @@ final class AsmText {
         return sb.append("\\end{lstlisting}\n").toString();
     }
 
-    RiscvParser.Programm programm() {
-        RiscvParser.Programm p = RiscvParser.parse(text());
+    RiscvParser.Program programm() {
+        RiscvParser.Program p = RiscvParser.parse(text());
         if (!p.fehlerfrei()) {
             throw new IllegalStateException("Interner Fehler: Musterloesung nicht uebersetzbar: " + p.meldungen() + "\n" + text());
         }
         return p;
     }
 
-    RiscvMaschine.Ergebnis run(Map<Integer, Integer> start) {
-        RiscvMaschine.Ergebnis e = RiscvMaschine.run(programm(), 1_000_000, start);
+    RiscvMachine.Result run(Map<Integer, Integer> start) {
+        RiscvMachine.Result e = RiscvMachine.run(programm(), 1_000_000, start);
         if (e.abgebrochen()) {
             throw new IllegalStateException("Interner Fehler: Musterloesung bricht ab: " + e.meldungen() + "\n" + text());
         }

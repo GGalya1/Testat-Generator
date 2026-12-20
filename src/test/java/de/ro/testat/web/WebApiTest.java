@@ -36,7 +36,7 @@ class WebApiTest {
         for (String id : Exercises.ids()) {
             assertTrue(k.contains("{\"id\":\"" + id + "\""), id);
         }
-        assertTrue(k.contains("\"praeambel.tex\""));
+        assertTrue(k.contains("\"preamble.tex\""));
     }
 
     /** For each template: same files as DocumentBuilder.build with the classpath. */
@@ -100,7 +100,7 @@ class WebApiTest {
         assertTrue(json.contains("\"titel\":\"50% C & Asm #1_x ~^\\\\{}\""), json); // display unchanged
     }
 
-    // --- Probelauf
+    // --- code runner
 
     @Test
     void probelaufAssemblerErkanntUndSchritte() {
@@ -133,7 +133,7 @@ class WebApiTest {
         String json = WebApi.ausfuehren(quelle, "c", "", "");
         assertTrue(json.contains("\"erkannt\":false,\"fehler\":false"), json);
         assertTrue(json.contains("\"variablen\":[{\"name\":\"x\",\"wert\":\"42\"}]"), json);
-        assertTrue(de.ro.testat.probelauf.Probelauf.c(quelle, 1_000_000).text().contains("x          = 42"));
+        assertTrue(de.ro.testat.runner.CodeRunner.c(quelle, 1_000_000).text().contains("x          = 42"));
     }
 
     @Test

@@ -17,7 +17,7 @@ import static de.ro.testat.latex.Tex.f;
 /**
  * TikZ diagram: where each immediate bit goes in the instruction word (same colour = same origin).
  *
- * <p>Sources: figure "Immediate Encoding Variants" in [RV-Unpriv]. See QUELLEN.md.
+ * <p>Sources: figure "Immediate Encoding Variants" in [RV-Unpriv]. See SOURCES.md.
  */
 public final class MappingDiagram {
 

@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.memory;
 
-import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.exercise.Selection;
 import de.ro.testat.latex.Tex;
 
 import java.util.List;
@@ -11,7 +11,7 @@ import java.util.Random;
  * "Cache-Parameter und Adresszerlegung": from capacity, block size and associativity to bit widths and
  * storage (forward), or back from the address split (backward).
  *
- * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See SOURCES.md.
  */
 public final class CacheParameters implements Exercise {
 
@@ -23,7 +23,7 @@ public final class CacheParameters implements Exercise {
 
     /** @param auswahl "vorwaerts", "rueckwaerts" or "zufall" */
     public CacheParameters(String auswahl) {
-        this.auswahl = Auswahl.variante(auswahl, "cache-bits", "vorwaerts", "rueckwaerts");
+        this.auswahl = Selection.variante(auswahl, "cache-bits", "vorwaerts", "rueckwaerts");
     }
 
     @Override

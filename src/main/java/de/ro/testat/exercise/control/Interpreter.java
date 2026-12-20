@@ -23,7 +23,7 @@ import java.util.Map;
 /**
  * Tree-walking interpreter with 32-bit arithmetic as on RISC-V (wrap-around, unlike C).
  *
- * <p>Sources: [Nystrom21, ch. 7], [RV-Unpriv]. See QUELLEN.md.
+ * <p>Sources: [Nystrom21, ch. 7], [RV-Unpriv]. See SOURCES.md.
  */
 public final class Interpreter {
 

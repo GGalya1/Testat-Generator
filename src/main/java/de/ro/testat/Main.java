@@ -1,8 +1,8 @@
 package de.ro.testat;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.io.OutputWriter.MappingRow;
 import de.ro.testat.io.OutputWriter;
+import de.ro.testat.io.OutputWriter.MappingRow;
 import de.ro.testat.io.SeedDeriver;
 import de.ro.testat.io.WerkFile;
 import de.ro.testat.sheet.DocumentBuilder;
@@ -25,12 +25,12 @@ import java.util.Optional;
  * Command line.
  *
  * <pre>
- *   java -jar testat-generator.jar gruppe_A.werk                              (template "kodierung")
- *   java -jar testat-generator.jar gruppe_A.werk --vorlage spruenge
- *   java -jar testat-generator.jar gruppe_A.werk --aufgaben "asm2bin:B,J bin2asm:R"
+ *   java -jar testat-generator.jar group_A.werk                              (template "kodierung")
+ *   java -jar testat-generator.jar group_A.werk --vorlage spruenge
+ *   java -jar testat-generator.jar group_A.werk --aufgaben "asm2bin:B,J bin2asm:R"
  *   java -jar testat-generator.jar --seed 1a2b... --matrikel 123456 --vorlage spruenge
  *   java -jar testat-generator.jar --liste
- *   java -jar testat-generator.jar ausfuehren loesung.s                       (Probelauf for own code)
+ *   java -jar testat-generator.jar ausfuehren loesung.s                       (runs own code)
  * </pre>
  */
 public final class Main {
@@ -59,7 +59,7 @@ public final class Main {
     private static final java.util.Set<String> OPTIONEN = java.util.Set.of("vorlage", "aufgaben", "titel", "out", "seed", "matrikel");
 
     public static void main(String[] args) {
-        de.ro.testat.probelauf.GrosserStack.aktivieren(); // deep recursion in the C interpreter (JVM only)
+        de.ro.testat.runner.LargeStack.aktivieren(); // deep recursion in the C interpreter (JVM only)
         try {
             System.exit(run(args));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -73,7 +73,7 @@ public final class Main {
 
     static int run(String[] args) throws Exception {
         if (args.length > 0 && args[0].equals("ausfuehren")) {
-            return de.ro.testat.probelauf.Probelauf.run(java.util.Arrays.copyOfRange(args, 1, args.length));
+            return de.ro.testat.runner.CodeRunner.run(java.util.Arrays.copyOfRange(args, 1, args.length));
         }
         Map<String, String> opt = new HashMap<>();
         String werkArg = null;
@@ -110,7 +110,7 @@ public final class Main {
             throw new IllegalArgumentException("--seed erzeugt ein einzelnes Blatt; bitte nicht zusammen mit einer .werk-Datei.");
         }
         Testat testat = buildTestat(opt);
-        Eingabe ein = opt.containsKey("seed") ? einzelnesBlatt(opt) : werkDatei(opt, werkArg);
+        Input ein = opt.containsKey("seed") ? einzelnesBlatt(opt) : werkDatei(opt, werkArg);
         if (ein == null) {
             System.out.print(USAGE);
             return 2;
@@ -124,26 +124,26 @@ public final class Main {
         } else if (ein.festerSeed() == null) {
             System.out.println("Kein Schluessel: zufaellige Seeds. Reproduzierbar nur ueber die Zuordnungsdatei.");
         }
-        Blaetter blaetter = erzeugen(testat, seedKontext(opt, testat), ein);
+        Sheets blaetter = erzeugen(testat, seedKontext(opt, testat), ein);
         schreiben(testat, ein, blaetter);
         return 0;
     }
 
     /** Who gets a sheet and where the files go. festerSeed only with --seed (then exactly one sheet). */
-    private record Eingabe(List<String> matrikel, Optional<String> key, Long festerSeed, String baseName, Path outDir) {
+    private record Input(List<String> matrikel, Optional<String> key, Long festerSeed, String baseName, Path outDir) {
     }
 
     /** Generated sheets and the lines for the assignment file. */
-    private record Blaetter(List<DocumentBuilder.Entry> entries, List<MappingRow> rows) {
+    private record Sheets(List<DocumentBuilder.Entry> entries, List<MappingRow> rows) {
     }
 
     /** --seed / --matrikel: regenerate one sheet with a known seed (from the assignment file). */
-    private static Eingabe einzelnesBlatt(Map<String, String> opt) {
+    private static Input einzelnesBlatt(Map<String, String> opt) {
         String m = opt.get("matrikel");
         if (m == null || !WerkFile.MATRIKEL.matcher(m).matches()) {
             throw new IllegalArgumentException("--seed braucht --matrikel mit einer gueltigen Matrikelnummer.");
         }
-        return new Eingabe(List.of(m), Optional.empty(), hexSeed(opt.get("seed")), "einzeln_" + m,
+        return new Input(List.of(m), Optional.empty(), hexSeed(opt.get("seed")), "einzeln_" + m,
                 Path.of(opt.getOrDefault("out", ".")));
     }
 
@@ -162,7 +162,7 @@ public final class Main {
     }
 
     /** .werk file (optional key, then matriculation numbers); null if none is given. */
-    private static Eingabe werkDatei(Map<String, String> opt, String werkArg) throws IOException {
+    private static Input werkDatei(Map<String, String> opt, String werkArg) throws IOException {
         if (werkArg == null) {
             return null;
         }
@@ -175,11 +175,11 @@ public final class Main {
         String fn = werk.getFileName().toString();
         String baseName = fn.contains(".") ? fn.substring(0, fn.lastIndexOf('.')) : fn;
         Path outDir = opt.containsKey("out") ? Path.of(opt.get("out")) : werk.toAbsolutePath().getParent();
-        return new Eingabe(wf.matrikel(), wf.key(), null, baseName, outDir);
+        return new Input(wf.matrikel(), wf.key(), null, baseName, outDir);
     }
 
     /** One sheet per matriculation number; seed fixed (--seed), derived from the key or random. */
-    private static Blaetter erzeugen(Testat testat, String kontext, Eingabe ein) {
+    private static Sheets erzeugen(Testat testat, String kontext, Input ein) {
         List<DocumentBuilder.Entry> entries = new ArrayList<>();
         List<MappingRow> rows = new ArrayList<>();
         for (String m : ein.matrikel()) {
@@ -196,11 +196,11 @@ public final class Main {
             }
             System.out.printf("  %s  seed %016x  %s%n", m, seed, String.join("  |  ", fragen));
         }
-        return new Blaetter(entries, rows);
+        return new Sheets(entries, rows);
     }
 
     /** ShareLaTeX zip and assignment file, both with a timestamp in the name. */
-    private static void schreiben(Testat testat, Eingabe ein, Blaetter blaetter) throws IOException {
+    private static void schreiben(Testat testat, Input ein, Sheets blaetter) throws IOException {
         Files.createDirectories(ein.outDir());
         String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
         String name = ein.baseName() + "_" + testat.id() + "_" + stamp;

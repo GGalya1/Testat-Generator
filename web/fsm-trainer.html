@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RO Helpy</title>
+  <meta name="description" content="Steuerwerk des Mehrtakt-Prozessors üben: Zustände mit Steuersignalen füllen und prüfen, wo der erste Fehler liegt.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- Set light/dark before the first paint (otherwise the light page flashes); button: page.js -->
+  <script>try{document.documentElement.dataset.bsTheme=localStorage.getItem("ro-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
+  <script type="module" src="fsm-trainer.js"></script>
+</head>
+<body>
+  <main class="container py-4">
+    <div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+      <nav class="nav nav-underline border-bottom mb-4" aria-label="Bereiche">
+        <a class="nav-link text-body-secondary" href="./">Testate</a>
+        <a class="nav-link text-body-secondary" href="code-runner.html">Code ausprobieren</a>
+        <a class="nav-link active" href="fsm-trainer.html" aria-current="page">Automat üben</a>
+        <button type="button" id="thema" class="btn btn-sm btn-outline-secondary rounded-circle align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
+      </nav>
+      <h1 class="h2 fw-bold">Automat üben</h1>
+      <p class="mb-4">Steuersignale für den Mehrtakt-Prozessor eintragen. „Prüfen“ zeigt den ersten Fehler.</p>
+
+      <details class="mb-4">
+        <summary>Schreibweise und Regeln</summary>
+        <div class="table-responsive mt-3">
+          <table class="table table-sm">
+            <thead>
+              <tr><th scope="col">Signal</th><th scope="col">Schreibweise</th><th scope="col" class="d-none d-sm-table-cell">Beispiele</th><th scope="col">Nicht genannt</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Multiplexer, ALUOp</td><td>Name = Wert</td><td class="d-none d-sm-table-cell"><code>ALUSrcA = 10</code>, <code>AdrSrc = 1</code></td><td>unbestimmt</td></tr>
+              <tr><td>Schreibsignal</td><td>nur der Name</td><td class="d-none d-sm-table-cell"><code>RegWrite</code>, <code>MemWrite</code>, <code>PCUpdate</code>, <code>Branch</code></td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Nach Decode folgen 1 bis 6 Zustände, danach geht es zurück zu S0.</li>
+          <li>Im Testat ist die kürzeste Folge gefragt. Hier zählt eine längere auch als richtig.</li>
+          <li>ALUOut, Data, A und WriteData übernehmen in jedem Takt einen neuen Wert.</li>
+          <li>ALUResult darf im selben Takt nur in den PC.</li>
+          <li>PC in der Wirkung ist die Adresse des Befehls (OldPC). Im PC-Register steht nach Fetch schon PC&nbsp;+&nbsp;4.</li>
+          <li>Neue Befehle sind ausgedacht, wie in Testat 3.</li>
+        </ul>
+      </details>
+
+      <form id="formular" novalidate autocomplete="off">
+        <div class="row g-2 align-items-center">
+          <label class="col-auto fw-semibold" for="befehl">Befehl</label>
+          <div class="col-sm-6">
+            <select id="befehl" class="form-select font-monospace" disabled>
+              <option>wird geladen …</option>
+            </select>
+          </div>
+          <div class="col-auto">
+            <button type="button" class="btn btn-link" id="zufall" disabled>Zufälliger neuer Befehl</button>
+          </div>
+        </div>
+        <div id="eigen" class="row g-2 mt-1" hidden>
+          <div class="col-md-4">
+            <label class="form-label font-monospace" for="eigen-rd">rd ←</label>
+            <select id="eigen-rd" class="form-select font-monospace"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label font-monospace" for="eigen-pc">PC ←</label>
+            <select id="eigen-pc" class="form-select font-monospace"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label font-monospace" for="eigen-mem">Speicher:</label>
+            <select id="eigen-mem" class="form-select font-monospace"></select>
+          </div>
+          <p class="form-text">Das Format ergibt sich aus den Bausteinen.</p>
+        </div>
+        <p id="eigen-fehler" class="text-danger fw-semibold mt-2 mb-0" role="alert" hidden></p>
+        <p id="befehl-info" class="mt-3 mb-0" hidden>
+          <code id="b-syntax" class="fs-6 fw-bold me-2"></code><span id="b-format"></span>:
+          <span id="b-wirkung" class="font-monospace"></span>
+        </p>
+
+        <section class="mt-4 mb-3" aria-labelledby="automat-titel">
+          <h2 id="automat-titel" class="visually-hidden">Zustände</h2>
+          <ol id="zustaende" class="list-unstyled mb-2"></ol>
+          <div class="d-flex flex-wrap justify-content-center">
+            <button type="button" class="btn btn-link" id="dazu" disabled>+ Zustand hinzufügen</button>
+            <button type="button" class="btn btn-link" id="weg" disabled>Letzten Zustand entfernen</button>
+          </div>
+          <datalist id="signale"></datalist>
+        </section>
+
+        <button type="submit" id="pruefen" class="btn btn-primary btn-lg" disabled>Prüfen</button>
+        <button type="button" class="btn btn-link" id="leeren" disabled>Felder leeren</button>
+        <p id="status" class="mt-3" role="status" aria-live="polite"></p>
+      </form>
+
+      <section id="ergebnis" class="card mt-4" hidden aria-labelledby="ergebnis-titel">
+        <div class="card-header d-flex flex-wrap align-items-baseline column-gap-3">
+          <h2 id="ergebnis-titel" class="h5 fw-bold mb-0">Ergebnis</h2>
+          <span id="ergebnis-info" class="small text-body-secondary"></span>
+        </div>
+        <ul id="ergebnis-text" class="card-body list-unstyled mb-0"></ul>
+      </section>
+      <footer id="fusszeile" class="border-top mt-5 pt-3 small text-body-secondary"></footer>
+    </div>
+    </div>
+  </main>
+</body>
+</html>

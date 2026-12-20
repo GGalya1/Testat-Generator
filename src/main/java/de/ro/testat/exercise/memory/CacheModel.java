@@ -9,11 +9,11 @@ import java.util.Set;
  * Cache model after Harris &amp; Harris: 32-bit byte addresses, 4-byte words, N-way set associative, LRU.
  * A new block goes into the first free way, otherwise it replaces the LRU block.
  *
- * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See SOURCES.md.
  */
 final class CacheModel {
 
-    enum Strategie {
+    enum Policy {
         /** Write only to the cache (dirty bit); on a write miss load the block. */
         WRITE_BACK,
         /** Every write goes to memory; on a write miss the block is not loaded. */
@@ -21,11 +21,11 @@ final class CacheModel {
     }
 
     /** Result of an access; verdraengt = tag of the replaced block or null. */
-    record Zugriff(int adresse, boolean schreiben, int satz, int tag, int weg, boolean hit, Integer verdraengt,
+    record Access(int adresse, boolean schreiben, int satz, int tag, int weg, boolean hit, Integer verdraengt,
                    boolean verdraengtDirty, int bloeckeGelesen, int worteGeschrieben, int bloeckeGeschrieben) {
     }
 
-    private static final class Zeile {
+    private static final class Line {
         boolean gueltig;
         int tag;
         boolean dirty;
@@ -36,11 +36,11 @@ final class CacheModel {
     final int blockBytes;
     final int wege;
     final int saetze;
-    final Strategie strategie;
-    private final Zeile[][] zeilen;
+    final Policy strategie;
+    private final Line[][] zeilen;
     private long uhr;
 
-    CacheModel(int kapazitaetBytes, int blockBytes, int wege, Strategie strategie) {
+    CacheModel(int kapazitaetBytes, int blockBytes, int wege, Policy strategie) {
         if (Integer.bitCount(kapazitaetBytes) != 1 || Integer.bitCount(blockBytes) != 1 || Integer.bitCount(wege) != 1
                 || blockBytes < 4 || kapazitaetBytes < blockBytes * wege) {
             throw new IllegalArgumentException("Ungueltige Cache-Parameter");
@@ -50,16 +50,16 @@ final class CacheModel {
         this.wege = wege;
         this.saetze = kapazitaetBytes / blockBytes / wege;
         this.strategie = strategie;
-        this.zeilen = new Zeile[saetze][wege];
-        for (Zeile[] s : zeilen) {
+        this.zeilen = new Line[saetze][wege];
+        for (Line[] s : zeilen) {
             for (int w = 0; w < wege; w++) {
-                s[w] = new Zeile();
+                s[w] = new Line();
             }
         }
     }
 
     CacheModel(int kapazitaetBytes, int blockBytes, int wege) {
-        this(kapazitaetBytes, blockBytes, wege, Strategie.WRITE_BACK);
+        this(kapazitaetBytes, blockBytes, wege, Policy.WRITE_BACK);
     }
 
     /** New empty cache with the same parameters. */
@@ -133,32 +133,32 @@ final class CacheModel {
 
     // --- accesses
 
-    Zugriff lesen(int adr) {
+    Access lesen(int adr) {
         return zugriff(adr, false);
     }
 
-    Zugriff zugriff(int adr, boolean schreiben) {
+    Access zugriff(int adr, boolean schreiben) {
         uhr++;
         int s = satz(adr);
         int t = tag(adr);
-        Zeile[] satz = zeilen[s];
+        Line[] satz = zeilen[s];
         for (int w = 0; w < wege; w++) {
             if (satz[w].gueltig && satz[w].tag == t) {
                 satz[w].zuletzt = uhr;
                 int worte = 0;
                 if (schreiben) {
-                    if (strategie == Strategie.WRITE_BACK) {
+                    if (strategie == Policy.WRITE_BACK) {
                         satz[w].dirty = true;
                     } else {
                         worte = 1;
                     }
                 }
-                return new Zugriff(adr, schreiben, s, t, w, true, null, false, 0, worte, 0);
+                return new Access(adr, schreiben, s, t, w, true, null, false, 0, worte, 0);
             }
         }
         // miss
-        if (schreiben && strategie == Strategie.WRITE_THROUGH) {
-            return new Zugriff(adr, true, s, t, -1, false, null, false, 0, 1, 0);
+        if (schreiben && strategie == Policy.WRITE_THROUGH) {
+            return new Access(adr, true, s, t, -1, false, null, false, 0, 1, 0);
         }
         int ziel = -1;
         for (int w = 0; w < wege && ziel < 0; w++) {
@@ -174,14 +174,14 @@ final class CacheModel {
                 }
             }
         }
-        Zeile z = satz[ziel];
+        Line z = satz[ziel];
         Integer alt = z.gueltig ? z.tag : null;
         boolean altDirty = z.gueltig && z.dirty;
         z.gueltig = true;
         z.tag = t;
-        z.dirty = schreiben && strategie == Strategie.WRITE_BACK;
+        z.dirty = schreiben && strategie == Policy.WRITE_BACK;
         z.zuletzt = uhr;
-        return new Zugriff(adr, schreiben, s, t, ziel, false, alt, altDirty, 1, 0, altDirty ? 1 : 0);
+        return new Access(adr, schreiben, s, t, ziel, false, alt, altDirty, 1, 0, altDirty ? 1 : 0);
     }
 
     /** Tag in set s, way w, or null (invalid). */
@@ -195,7 +195,7 @@ final class CacheModel {
 
     // --- 3C classification
 
-    enum MissArt {
+    enum MissKind {
         HIT, COMPULSORY, CAPACITY, CONFLICT;
 
         String text() {
@@ -212,18 +212,18 @@ final class CacheModel {
      * Classifies misses: first access = compulsory; capacity if a fully associative LRU cache of the same
      * size also misses; otherwise conflict.
      *
-     * <p>Sources: [Hill87], [HS89]. See QUELLEN.md.
+     * <p>Sources: [Hill87], [HS89]. See SOURCES.md.
      */
-    static List<MissArt> klassifiziere(CacheModel leer, List<Integer> adressen) {
+    static List<MissKind> klassifiziere(CacheModel leer, List<Integer> adressen) {
         CacheModel c = leer.leer();
         CacheModel voll = c.vollAssoziativ();
         Set<Integer> gesehen = new HashSet<>();
-        List<MissArt> out = new ArrayList<>();
+        List<MissKind> out = new ArrayList<>();
         for (int a : adressen) {
             boolean hit = c.lesen(a).hit();
             boolean vollHit = voll.lesen(a).hit();
             boolean neu = gesehen.add(c.blocknummer(a));
-            out.add(hit ? MissArt.HIT : neu ? MissArt.COMPULSORY : !vollHit ? MissArt.CAPACITY : MissArt.CONFLICT);
+            out.add(hit ? MissKind.HIT : neu ? MissKind.COMPULSORY : !vollHit ? MissKind.CAPACITY : MissKind.CONFLICT);
         }
         return out;
     }

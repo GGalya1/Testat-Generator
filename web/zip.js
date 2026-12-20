@@ -1,5 +1,5 @@
 // Minimal ZIP writer (stored, no compression), names and contents in UTF-8.
-// Sources: [APPNOTE], [RFC1952] (CRC-32). See QUELLEN.md.
+// Sources: [APPNOTE], [RFC1952] (CRC-32). See SOURCES.md.
 
 const CRC_TABELLE = (() => {
   const t = new Uint32Array(256);

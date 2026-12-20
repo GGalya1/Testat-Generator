@@ -1,4 +1,4 @@
 # Same line endings on every computer
 * text=auto eol=lf
 # Tests Windows line endings (CRLF), must keep them
-src/test/resources/probelauf/asm-crlf.s text eol=crlf
+src/test/resources/runner/asm-crlf.s text eol=crlf

@@ -55,24 +55,24 @@
                 </configuration>
                 <executions>
                     <!-- zweites, kleines jar fuer Studierende: nur der Probelauf, ohne Generator
-                         -> target/testat-generator-probelauf.jar -->
+                         -> target/testat-generator-runner.jar -->
                     <execution>
-                        <id>probelauf-jar</id>
+                        <id>runner-jar</id>
                         <phase>package</phase>
                         <goals>
                             <goal>jar</goal>
                         </goals>
                         <configuration>
-                            <classifier>probelauf</classifier>
+                            <classifier>runner</classifier>
                             <includes>
-                                <include>de/ro/testat/probelauf/**</include>
-                                <!-- RiscvMaschine (strenger Modus) braucht sie; ohne sie: NoClassDefFoundError bei
-                                     jedem Assemblerprogramm. ProbelaufJarTest prueft, dass hier nichts fehlt. -->
+                                <include>de/ro/testat/runner/**</include>
+                                <!-- RiscvMachine (strenger Modus) braucht sie; ohne sie: NoClassDefFoundError bei
+                                     jedem Assemblerprogramm. CodeRunnerJarTest prueft, dass hier nichts fehlt. -->
                                 <include>de/ro/testat/util/JdkRandom*.class</include>
                             </includes>
                             <archive>
                                 <manifest>
-                                    <mainClass>de.ro.testat.probelauf.Probelauf</mainClass>
+                                    <mainClass>de.ro.testat.runner.CodeRunner</mainClass>
                                 </manifest>
                             </archive>
                         </configuration>
@@ -98,12 +98,12 @@
             <build>
                 <plugins>
                     <plugin>
-                        <!-- WebReferenzTest schreibt JVM-Ausgaben, web/test/smoke.mjs vergleicht sie mit generator.js -->
+                        <!-- WebReferenceTest schreibt JVM-Ausgaben, web/test/smoke.mjs vergleicht sie mit generator.js -->
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-surefire-plugin</artifactId>
                         <configuration>
                             <systemPropertyVariables>
-                                <web.referenz>${project.build.directory}/web-referenz.jsonl</web.referenz>
+                                <web.reference>${project.build.directory}/web-reference.jsonl</web.reference>
                             </systemPropertyVariables>
                         </configuration>
                     </plugin>

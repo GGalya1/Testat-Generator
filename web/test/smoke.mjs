@@ -1,12 +1,12 @@
-// Checks the TeaVM generator.js in Node against the JVM reference (WebReferenzTest), character by
+// Checks the TeaVM generator.js in Node against the JVM reference (WebReferenceTest), character by
 // character; also measures time per template and builds a ZIP.
-// Usage (after mvn -Pweb package):  node web/test/smoke.mjs target/site target/web-referenz.jsonl
-// Sources: [McKeeman98]. See QUELLEN.md.
+// Usage (after mvn -Pweb package):  node web/test/smoke.mjs target/site target/web-reference.jsonl
+// Sources: [McKeeman98]. See SOURCES.md.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [site = "target/site", referenz = "target/web-referenz.jsonl"] = process.argv.slice(2);
+const [site = "target/site", referenz = "target/web-reference.jsonl"] = process.argv.slice(2);
 const gen = await import(pathToFileURL(resolve(site, "generator.js")).href);
 const { zipErstellen } = await import(pathToFileURL(resolve(site, "zip.js")).href);
 

@@ -80,7 +80,7 @@ public final class Testat {
     /**
      * SplitMix64: independent seed per position; equals the (index+1)-th SplitMix64 output.
      *
-     * <p>Sources: [Vigna], [SLF14]. See QUELLEN.md.
+     * <p>Sources: [Vigna], [SLF14]. See SOURCES.md.
      */
     static long subSeed(long seed, int index) {
         long z = seed + (index + 1) * 0x9E3779B97F4A7C15L;

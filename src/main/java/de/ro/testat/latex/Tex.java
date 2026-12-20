@@ -20,7 +20,7 @@ public final class Tex {
     /**
      * String.format with Locale.ROOT: a German locale would write "1,50" and break TikZ coordinates.
      *
-     * <p>Sources: [JavaLocale]. See QUELLEN.md.
+     * <p>Sources: [JavaLocale]. See SOURCES.md.
      */
     public static String f(String fmt, Object... args) {
         return String.format(Locale.ROOT, fmt, args);

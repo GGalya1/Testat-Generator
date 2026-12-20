@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.functions;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.runner.RiscvParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -43,15 +43,15 @@ class FunctionsTest {
     /** Every caller shape, and each leaf function at least once. */
     @Test
     void callChainAllForms() {
-        Set<CallChain.Blatt> blaetter = new HashSet<>();
-        for (CallChain.Rufer r : CallChain.Rufer.values()) {
+        Set<CallChain.Leaf> blaetter = new HashSet<>();
+        for (CallChain.Caller r : CallChain.Caller.values()) {
             CallToAssembler ex = new CallToAssembler(r.name().toLowerCase());
             for (long seed = 0; seed < 40; seed++) {
                 ex.generate(new Random(seed));
-                blaetter.add(CallChain.zufall(new Random(seed), List.of(r), List.of(CallChain.Blatt.values())).blatt());
+                blaetter.add(CallChain.zufall(new Random(seed), List.of(r), List.of(CallChain.Leaf.values())).blatt());
             }
         }
-        assertEquals(CallChain.Blatt.values().length, blaetter.size());
+        assertEquals(CallChain.Leaf.values().length, blaetter.size());
     }
 
     /** Strict mode: relying on a t register after a call is detected. */
@@ -59,11 +59,11 @@ class FunctionsTest {
     void strictModeCatchesCallerSavedMisuse() {
         String prog = "main:\n addi t1, zero, 5\n jal ra, g\n add a0, a0, t1\n addi a7, zero, 10\n ecall\n"
                 + "g:\n addi a0, zero, 1\n jalr zero, 0(ra)\n";
-        RiscvParser.Programm p = RiscvParser.parse(prog);
-        assertEquals(6L, (long) de.ro.testat.probelauf.RiscvMaschine.run(p, 1000, Map.of()).ende()[10]);
+        RiscvParser.Program p = RiscvParser.parse(prog);
+        assertEquals(6L, (long) de.ro.testat.runner.RiscvMachine.run(p, 1000, Map.of()).ende()[10]);
         int falsch = 0;
         for (long seed = 0; seed < 10; seed++) {
-            if (de.ro.testat.probelauf.RiscvMaschine.runStreng(p, 1000, Map.of(), seed).ende()[10] != 6) {
+            if (de.ro.testat.runner.RiscvMachine.runStreng(p, 1000, Map.of(), seed).ende()[10] != 6) {
                 falsch++;
             }
         }
@@ -76,12 +76,12 @@ class FunctionsTest {
         for (long seed = 0; seed < 200; seed++) {
             RecursiveFunction f = RecursiveFunction.zufall(new Random(seed), true);
             AsmText t = f.asm(3, true);
-            RiscvParser.Programm p = t.programm();
+            RiscvParser.Program p = t.programm();
             long befehle = t.zeilen().stream().filter(z -> z.befehl() != null).count();
             assertEquals(befehle, (long) p.befehle().size(), "keine Pseudobefehle, die RARS aufteilt");
             assertTrue(t.listing(true, false).contains("00400000"));
             // expected stack can be built and ends at the base case
-            List<StackTrace.Eintrag> st = StackTrace.erwartet(f, 3, 0x7FFF_F000, 42, t);
+            List<StackTrace.Entry> st = StackTrace.erwartet(f, 3, 0x7FFF_F000, 42, t);
             assertEquals(0, st.size() % 2);
             assertEquals(0x7FFF_F000 - 4, st.get(0).adresse());
         }

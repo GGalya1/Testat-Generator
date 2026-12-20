@@ -1,11 +1,11 @@
 package de.ro.testat.exercise.functions;
 
-import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.probelauf.CInterpreter;
-import de.ro.testat.probelauf.CParser;
-import de.ro.testat.probelauf.RiscvMaschine;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.exercise.Selection;
+import de.ro.testat.runner.CInterpreter;
+import de.ro.testat.runner.CParser;
+import de.ro.testat.runner.RiscvMachine;
+import de.ro.testat.runner.RiscvParser;
 
 import java.util.Arrays;
 import java.util.List;
@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 /**
  * "Arrays im Speicher": a C loop over arrays in the data segment, translated to RISC-V.
  *
- * <p>Sources: [HH21, ch. 6]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 6]. See SOURCES.md.
  */
 public final class ArrayToAssembler implements Exercise {
 
@@ -45,8 +45,8 @@ public final class ArrayToAssembler implements Exercise {
 
     /** @param auswahl "zufall" or shapes, e.g. "skalarprodukt,maximum" */
     public ArrayToAssembler(String auswahl) {
-        this.auswahl = Auswahl.normal(auswahl);
-        this.pool = Auswahl.formen(auswahl, Form.class, true, "array");
+        this.auswahl = Selection.normal(auswahl);
+        this.pool = Selection.formen(auswahl, Form.class, true, "array");
     }
 
     @Override
@@ -73,9 +73,9 @@ public final class ArrayToAssembler implements Exercise {
 
         // check: simulator vs. C interpreter
         String cVoll = "int a[" + n + "] = " + liste(a) + ";\n" + (f.zweiArrays ? "int b[" + n + "] = " + liste(b) + ";\n" : "") + c;
-        CInterpreter.Ergebnis ce = CInterpreter.run(CParser.parse(cVoll), 1_000_000);
-        RiscvParser.Programm prog = asm.programm();
-        RiscvMaschine.Ergebnis re = asm.run(Map.of());
+        CInterpreter.Result ce = CInterpreter.run(CParser.parse(cVoll), 1_000_000);
+        RiscvParser.Program prog = asm.programm();
+        RiscvMachine.Result re = asm.run(Map.of());
         String erwartet;
         String kurz;
         if (f.result) {

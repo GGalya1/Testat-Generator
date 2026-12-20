@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * JdkRandom must give exactly the same numbers as java.util.Random on the JVM.
  *
- * <p>Sources: [JavaRandom]. See QUELLEN.md.
+ * <p>Sources: [JavaRandom]. See SOURCES.md.
  */
 class JdkRandomTest {
 

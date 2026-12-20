@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.functions;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.probelauf.RiscvMaschine;
+import de.ro.testat.runner.RiscvMachine;
 
 import java.util.Map;
 import java.util.Random;
@@ -9,7 +9,7 @@ import java.util.Random;
 /**
  * "Multiplikation und Division durch Shift": n * c with shift + add/sub, signed n / 2^k rounding towards 0.
  *
- * <p>Sources: [Warren13, sec. 8-4, 10-1], [Bernstein86], [ISO-C, sec. 6.5.5]. See QUELLEN.md.
+ * <p>Sources: [Warren13, sec. 8-4, 10-1], [Bernstein86], [ISO-C, sec. 6.5.5]. See SOURCES.md.
  */
 public final class ShiftArithmetic implements Exercise {
 
@@ -117,7 +117,7 @@ public final class ShiftArithmetic implements Exercise {
     }
 
     private static void pruefe(AsmText t, int n, int erwartet) {
-        RiscvMaschine.Ergebnis e = t.run(Map.of(AsmText.reg("a0"), n));
+        RiscvMachine.Result e = t.run(Map.of(AsmText.reg("a0"), n));
         if (e.ende()[AsmText.reg("a1")] != erwartet) {
             throw new IllegalStateException("Interner Fehler: Shift-Loesung falsch fuer n = " + n + "\n" + t.text());
         }

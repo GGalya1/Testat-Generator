@@ -10,7 +10,7 @@ import java.util.Random;
  * Catalogue of typical recursive functions for {@link RecursionToAssembler} (C code, model solution, check
  * arguments, hints). Values come from the C interpreter ({@link ConventionCheck#cWert}).
  *
- * <p>Sources: [Knuth97, sec. 4.5.2] (Euclid), [CLRS22]. See QUELLEN.md.
+ * <p>Sources: [Knuth97, sec. 4.5.2] (Euclid), [CLRS22]. See SOURCES.md.
  */
 final class RecursionForms {
 
@@ -48,11 +48,11 @@ final class RecursionForms {
      * One concrete function. kontrolle: arguments for check values; aufgabe: arguments for the main program;
      * hinweise: LaTeX items for "Worauf achten".
      */
-    record Instanz(Form form, String name, List<String> params, String cCode, AsmText funktion,
+    record Instance(Form form, String name, List<String> params, String cCode, AsmText funktion,
                    List<int[]> kontrolle, int[] aufgabe, List<String> hinweise) {
     }
 
-    static Instanz erzeuge(Form form, Random rng) {
+    static Instance erzeuge(Form form, Random rng) {
         return switch (form) {
             case PROD, SUMME, LINEAR, FIB, FIB_MUL -> klassisch(form, rng);
             case POTENZ -> potenz(rng);
@@ -74,7 +74,7 @@ final class RecursionForms {
     }
 
 
-    private static Instanz klassisch(Form form, Random rng) {
+    private static Instance klassisch(Form form, Random rng) {
         RecursiveFunction r = RecursiveFunction.mit(RecursiveFunction.Form.valueOf(form.name()), rng);
         int k = r.form.eineRekursion ? 3 + rng.nextInt(3) : 4 + rng.nextInt(3);
         List<int[]> kontrolle = new ArrayList<>();
@@ -86,10 +86,10 @@ final class RecursionForms {
         if (!r.form.eineRekursion) {
             h.add("Das Ergebnis des ersten Aufrufs muss den zweiten Aufruf \\\"uberleben (hier " + tt("s1") + ").");
         }
-        return new Instanz(form, r.name, List.of("n"), r.cCode(), r.funktion(false), kontrolle, new int[]{k}, h);
+        return new Instance(form, r.name, List.of("n"), r.cCode(), r.funktion(false), kontrolle, new int[]{k}, h);
     }
 
-    private static Instanz potenz(Random rng) {
+    private static Instance potenz(Random rng) {
         String n = name(rng);
         int b = 1 + rng.nextInt(2);
         int a = rng.nextInt(4);
@@ -117,12 +117,12 @@ final class RecursionForms {
         List<String> h = List.of(
                 "Zwei Argumente: " + tt("x") + " in " + tt("a0") + ", " + tt("n") + " in " + tt("a1") + ".",
                 "Nach dem Aufruf wird nur noch " + tt("x") + " gebraucht (" + tt("s0") + "), " + tt("n") + " nicht.");
-        return new Instanz(Form.POTENZ, n, List.of("x", "n"), c, t,
+        return new Instance(Form.POTENZ, n, List.of("x", "n"), c, t,
                 args(new int[]{2, 0}, new int[]{2, 3}, new int[]{3, 2}, new int[]{-2, 3}, new int[]{3, 4}, new int[]{2, 5}),
                 new int[]{2 + rng.nextInt(2), 3 + rng.nextInt(3)}, h);
     }
 
-    private static Instanz ggt(Random rng) {
+    private static Instance ggt(Random rng) {
         String n = name(rng);
         boolean schritte = rng.nextBoolean();
         String c = "int " + n + "(int a, int b) {\n"
@@ -160,12 +160,12 @@ final class RecursionForms {
         }
         int a = 20 + rng.nextInt(80);
         int b = 10 + rng.nextInt(60);
-        return new Instanz(Form.GGT, n, List.of("a", "b"), c, t,
+        return new Instance(Form.GGT, n, List.of("a", "b"), c, t,
                 args(new int[]{48, 18}, new int[]{35, 14}, new int[]{17, 5}, new int[]{100, 75}, new int[]{9, 0}, new int[]{21, 34}),
                 new int[]{a, b}, h);
     }
 
-    private static Instanz ziffern(Random rng) {
+    private static Instance ziffern(Random rng) {
         String n = name(rng);
         int basis = List.of(10, 10, 8, 5).get(rng.nextInt(4));
         boolean anzahl = rng.nextBoolean();
@@ -203,12 +203,12 @@ final class RecursionForms {
             h.add(tt("n % " + basis) + " muss den Aufruf \\\"uberleben (" + tt("s0") + "), " + tt("t0") + " nicht.");
         }
         h.add(tt("div") + " und " + tt("rem") + " aus der M-Erweiterung; die Konstante " + basis + " zuerst in ein Register laden.");
-        return new Instanz(Form.ZIFFERN, n, List.of("n"), c, t,
+        return new Instance(Form.ZIFFERN, n, List.of("n"), c, t,
                 args(new int[]{0}, new int[]{7}, new int[]{12}, new int[]{99}, new int[]{345}, new int[]{2026}),
                 new int[]{100 + rng.nextInt(1900)}, h);
     }
 
-    private static Instanz bits(Random rng) {
+    private static Instance bits(Random rng) {
         String n = name(rng);
         int s = 1 + rng.nextInt(2);
         int maske = (1 << s) - 1;
@@ -243,12 +243,12 @@ final class RecursionForms {
         }
         h.add(tt("\\&") + " wird zu " + tt("andi") + ", " + tt(">>") + " zu " + tt("srai") + " (" + tt("srli") + " ist f\\\"ur positive "
                 + tt("n") + " ebenso richtig).");
-        return new Instanz(Form.BITS, n, List.of("n"), c, t,
+        return new Instance(Form.BITS, n, List.of("n"), c, t,
                 args(new int[]{0}, new int[]{1}, new int[]{5}, new int[]{12}, new int[]{37}, new int[]{100}, new int[]{255}),
                 new int[]{20 + rng.nextInt(200)}, h);
     }
 
-    private static Instanz collatz(Random rng) {
+    private static Instance collatz(Random rng) {
         String n = name(rng);
         int p = 1 + rng.nextInt(3);
         int q = 1 + rng.nextInt(3);
@@ -286,12 +286,12 @@ final class RecursionForms {
                 tt("n % 2") + " als " + tt("andi") + " (oder " + tt("rem") + "), " + tt("n / 2") + " als " + tt("srai")
                         + " (oder " + tt("div") + ") -- f\\\"ur positive " + tt("n") + " gleichwertig.");
         List<Integer> start = List.of(3, 5, 6, 7, 9, 10, 12);
-        return new Instanz(Form.COLLATZ, n, List.of("n"), c, t,
+        return new Instance(Form.COLLATZ, n, List.of("n"), c, t,
                 args(new int[]{1}, new int[]{2}, new int[]{3}, new int[]{4}, new int[]{5}, new int[]{6}, new int[]{7}),
                 new int[]{start.get(rng.nextInt(start.size()))}, h);
     }
 
-    private static Instanz binom(Random rng) {
+    private static Instance binom(Random rng) {
         String n = name(rng);
         int b = 1 + rng.nextInt(2);
         int a = 1 + rng.nextInt(2);
@@ -329,12 +329,12 @@ final class RecursionForms {
                         + tt("s") + "-Register plus " + tt("ra") + " (16 Byte Rahmen).",
                 tt("||") + ": zwei Vergleiche, die beide zum Basisfall springen.");
         int nn = 4 + rng.nextInt(3);
-        return new Instanz(Form.BINOM, n, List.of("n", "k"), c, t,
+        return new Instance(Form.BINOM, n, List.of("n", "k"), c, t,
                 args(new int[]{0, 0}, new int[]{3, 1}, new int[]{4, 2}, new int[]{5, 2}, new int[]{5, 3}, new int[]{6, 3}),
                 new int[]{nn, 1 + rng.nextInt(nn - 1)}, h);
     }
 
-    private static Instanz bereich(Random rng) {
+    private static Instance bereich(Random rng) {
         String n = name(rng);
         int d = 1 + rng.nextInt(2);
         int art = rng.nextInt(3);
@@ -378,7 +378,7 @@ final class RecursionForms {
                 "Nur " + tt("a") + " wird nach dem Aufruf gebraucht (" + tt("s0") + "); " + tt("b") + " kann in " + tt("a1")
                         + " bleiben, weil es vor dem Aufruf nicht ver\\\"andert wird.");
         int a = 1 + rng.nextInt(3);
-        return new Instanz(Form.BEREICH, n, List.of("a", "b"), c, t,
+        return new Instance(Form.BEREICH, n, List.of("a", "b"), c, t,
                 args(new int[]{1, 4}, new int[]{2, 5}, new int[]{3, 3}, new int[]{5, 2}, new int[]{0, 6}, new int[]{-2, 3}),
                 new int[]{a, a + 3 + rng.nextInt(4)}, h);
     }

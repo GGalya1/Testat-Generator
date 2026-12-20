@@ -6,8 +6,8 @@ import de.ro.testat.exercise.Exercise;
 import de.ro.testat.exercise.control.Ast.Program;
 import de.ro.testat.exercise.control.Ast.Var;
 
-import de.ro.testat.probelauf.RiscvMaschine;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.runner.RiscvMachine;
+import de.ro.testat.runner.RiscvParser;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -85,21 +85,21 @@ abstract class ControlExercise implements Exercise {
     }
 
     /**
-     * Runs the generated assembly in the Probelauf simulator (as students do). A model solution that it
+     * Runs the generated assembly in the code runner simulator (as students do). A model solution that it
      * rejects is an internal error.
      *
      * @param start initial values of single registers (ABI names like "t0", "sp")
      * @return all 32 registers at the end (index = register number)
      */
     static int[] simuliere(String asm, Map<String, Integer> start) {
-        RiscvParser.Programm prog = RiscvParser.parse(asm);
+        RiscvParser.Program prog = RiscvParser.parse(asm);
         if (!prog.fehlerfrei()) {
             throw new IllegalStateException("Interner Fehler: der Probelauf nimmt die Musterloesung nicht an: "
                     + prog.meldungen() + "\n" + asm);
         }
         Map<Integer, Integer> startwerte = new HashMap<>();
         start.forEach((name, wert) -> startwerte.put(RiscvParser.register(name), wert));
-        RiscvMaschine.Ergebnis e = RiscvMaschine.run(prog, 100_000, startwerte);
+        RiscvMachine.Result e = RiscvMachine.run(prog, 100_000, startwerte);
         if (e.abgebrochen()) {
             throw new IllegalStateException("Interner Fehler: Simulation abgebrochen (" + e.endeGrund() + "): "
                     + e.meldungen() + "\n" + asm);

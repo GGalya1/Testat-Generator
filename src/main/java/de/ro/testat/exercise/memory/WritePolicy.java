@@ -13,7 +13,7 @@ import java.util.Random;
  * "Schreibstrategien": lw/sw on a small direct-mapped cache with write-through/no-allocate (A) and
  * write-back/allocate (B).
  *
- * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 8], [PH20, ch. 5]. See SOURCES.md.
  */
 public final class WritePolicy implements Exercise {
 
@@ -73,18 +73,18 @@ public final class WritePolicy implements Exercise {
     }
 
     private Part versuche(List<Op> ops, int blockWorte, int bloecke) {
-        CacheModel a = new CacheModel(4 * blockWorte * bloecke, 4 * blockWorte, 1, CacheModel.Strategie.WRITE_THROUGH);
-        CacheModel b = new CacheModel(4 * blockWorte * bloecke, 4 * blockWorte, 1, CacheModel.Strategie.WRITE_BACK);
-        List<CacheModel.Zugriff> za = new ArrayList<>();
-        List<CacheModel.Zugriff> zb = new ArrayList<>();
+        CacheModel a = new CacheModel(4 * blockWorte * bloecke, 4 * blockWorte, 1, CacheModel.Policy.WRITE_THROUGH);
+        CacheModel b = new CacheModel(4 * blockWorte * bloecke, 4 * blockWorte, 1, CacheModel.Policy.WRITE_BACK);
+        List<CacheModel.Access> za = new ArrayList<>();
+        List<CacheModel.Access> zb = new ArrayList<>();
         for (Op o : ops) {
             za.add(a.zugriff(o.adresse(), o.schreiben()));
             zb.add(b.zugriff(o.adresse(), o.schreiben()));
         }
-        int lesenA = za.stream().mapToInt(CacheModel.Zugriff::bloeckeGelesen).sum();
-        int schreibenA = za.stream().mapToInt(CacheModel.Zugriff::worteGeschrieben).sum();
-        int lesenB = zb.stream().mapToInt(CacheModel.Zugriff::bloeckeGelesen).sum();
-        int schreibenB = zb.stream().mapToInt(CacheModel.Zugriff::bloeckeGeschrieben).sum();
+        int lesenA = za.stream().mapToInt(CacheModel.Access::bloeckeGelesen).sum();
+        int schreibenA = za.stream().mapToInt(CacheModel.Access::worteGeschrieben).sum();
+        int lesenB = zb.stream().mapToInt(CacheModel.Access::bloeckeGelesen).sum();
+        int schreibenB = zb.stream().mapToInt(CacheModel.Access::bloeckeGeschrieben).sum();
         long stores = ops.stream().filter(Op::schreiben).count();
         long loads = ops.size() - stores;
         boolean unterschied = false;
@@ -150,13 +150,13 @@ public final class WritePolicy implements Exercise {
         return new Part("Schreibstrategien", t.toString(), l.toString(), frage, antwort);
     }
 
-    private static String tabelle(List<Op> ops, List<CacheModel.Zugriff> za, List<CacheModel.Zugriff> zb) {
+    private static String tabelle(List<Op> ops, List<CacheModel.Access> za, List<CacheModel.Access> zb) {
         List<List<String>> zeilen = new ArrayList<>();
         for (int i = 0; i < ops.size(); i++) {
             if (za == null) {
                 zeilen.add(List.of(Integer.toString(i + 1), ops.get(i).text(), "", "", ""));
             } else {
-                CacheModel.Zugriff b = zb.get(i);
+                CacheModel.Access b = zb.get(i);
                 String rueck = b.verdraengtDirty() ? "ja, Tag \\texttt{" + Tex.hex(b.verdraengt()) + "} aus Satz " + b.satz() : "--";
                 zeilen.add(List.of(Integer.toString(i + 1), ops.get(i).text(), za.get(i).hit() ? "Hit" : "Miss",
                         b.hit() ? "Hit" : "Miss", rueck));

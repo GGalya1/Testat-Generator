@@ -1,5 +1,8 @@
 package de.ro.testat.exercise.encoding;
 
+import de.ro.testat.latex.MappingDiagram;
+import de.ro.testat.latex.NibbleDiagram;
+import de.ro.testat.latex.Tex;
 import de.ro.testat.latex.Tex.ImmGroup;
 import de.ro.testat.rv.Encoder;
 import de.ro.testat.rv.Encoder.Encoded;
@@ -8,9 +11,6 @@ import de.ro.testat.rv.Format;
 import de.ro.testat.rv.Instance;
 import de.ro.testat.rv.Mnemonic;
 import de.ro.testat.rv.Registers;
-import de.ro.testat.latex.MappingDiagram;
-import de.ro.testat.latex.NibbleDiagram;
-import de.ro.testat.latex.Tex;
 
 import java.util.ArrayList;
 import java.util.Comparator;

@@ -11,7 +11,7 @@ import java.util.Random;
  * "Mittlere Zugriffszeit (AMAT)" after Harris &amp; Harris, eq. 8.2. Values are drawn so that results are
  * terminating decimals; computed with BigDecimal and checked with integers.
  *
- * <p>Sources: [HH21, eq. 8.2], [HP17, appendix B]. See QUELLEN.md.
+ * <p>Sources: [HH21, eq. 8.2], [HP17, appendix B]. See SOURCES.md.
  */
 public final class AccessTime implements Exercise {
 

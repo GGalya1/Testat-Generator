@@ -7,7 +7,7 @@ import java.util.stream.IntStream;
 /**
  * Register names (ABI names and x0-x31).
  *
- * <p>Sources: [RV-psABI], [RV-ASM]. See QUELLEN.md.
+ * <p>Sources: [RV-psABI], [RV-ASM]. See SOURCES.md.
  */
 public final class Registers {
 

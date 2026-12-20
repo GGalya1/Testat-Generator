@@ -25,7 +25,7 @@ import java.util.Random;
  * Random programs of one shape: two constants and a multiplication, then the shape. Drawn again until
  * it terminates, loops run 2-6 times and values stay small (generate-and-test).
  *
- * <p>Sources: related to [YCER11]. See QUELLEN.md.
+ * <p>Sources: related to [YCER11]. See SOURCES.md.
  */
 public final class ProgramGenerator {
 

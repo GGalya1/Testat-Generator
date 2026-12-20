@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  * Symbolic model of the multicycle datapath (Harris &amp; Harris). Per cycle: one ALU operation, one memory
  * access, one register write; the ALU result may only go to the PC in the same cycle (else via ALUOut).
  *
- * <p>Sources: [HH21, ch. 7]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 7]. See SOURCES.md.
  */
 public final class Datapath {
 
@@ -136,7 +136,7 @@ public final class Datapath {
      * All shortest control sequences after Decode (empty if none up to maxSteps). Iterative deepening;
      * only steps that compute parts of the goal are tried.
      *
-     * <p>Sources: [Korf85]. See QUELLEN.md.
+     * <p>Sources: [Korf85]. See SOURCES.md.
      */
     static List<List<Step>> shortest(Goal g, int maxSteps) {
         Set<String> sums = new LinkedHashSet<>();

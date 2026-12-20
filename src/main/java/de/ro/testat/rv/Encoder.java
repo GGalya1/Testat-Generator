@@ -7,7 +7,7 @@ import java.util.Locale;
 /**
  * Encodes an instruction into its 32-bit word and returns the fields for the solution.
  *
- * <p>Sources: [RV-Unpriv, ch. RV32I], [HH21, ch. 6]. See QUELLEN.md.
+ * <p>Sources: [RV-Unpriv, ch. RV32I], [HH21, ch. 6]. See SOURCES.md.
  */
 public final class Encoder {
 

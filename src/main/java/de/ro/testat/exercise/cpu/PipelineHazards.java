@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
  * first half, reads in the second; forwarding into EX; one stall for lw followed by a consumer).
  * Only programs that can be reordered without a stall are used.
  *
- * <p>Sources: [HH21, ch. 7], [PH20, ch. 4], [HP17, ch. 3]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 7], [PH20, ch. 4], [HP17, ch. 3]. See SOURCES.md.
  */
 public final class PipelineHazards implements Exercise {
 

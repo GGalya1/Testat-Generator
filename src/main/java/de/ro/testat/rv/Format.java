@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * RV32I instruction formats with field layout.
  *
- * <p>Sources: [RV-Unpriv, ch. RV32I], [HH21, ch. 6]. See QUELLEN.md.
+ * <p>Sources: [RV-Unpriv, ch. RV32I], [HH21, ch. 6]. See SOURCES.md.
  */
 public enum Format {
     R("R-Typ", "R-Typ (Register-Register-Arithmetik)", Layouts.R, null),

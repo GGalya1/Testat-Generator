@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.cpu;
 
-import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.exercise.Selection;
 import de.ro.testat.exercise.cpu.Datapath.Goal;
 import de.ro.testat.exercise.cpu.Datapath.Step;
 import de.ro.testat.exercise.cpu.MulticycleFsm.State;
@@ -107,8 +107,8 @@ public final class NewInstructionFsm implements Exercise {
 
     /** @param auswahl "zufall" or instructions, e.g. "jalm,lwi,swpc" */
     public NewInstructionFsm(String auswahl) {
-        this.auswahl = Auswahl.normal(auswahl);
-        this.pool = Auswahl.liste(auswahl, CATALOG, Instr::mnemonic, false, "mehrtakt-neu");
+        this.auswahl = Selection.normal(auswahl);
+        this.pool = Selection.liste(auswahl, CATALOG, Instr::mnemonic, false, "mehrtakt-neu");
     }
 
     @Override

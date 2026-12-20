@@ -14,11 +14,11 @@ import java.util.Random;
 /**
  * "Virtueller Speicher" (H&amp;H, ch. 8.4): bit widths, page table size and address translation with TLB.
  *
- * <p>Sources: [HH21, sec. 8.4], [PH20, ch. 5]. See QUELLEN.md.
+ * <p>Sources: [HH21, sec. 8.4], [PH20, ch. 5]. See SOURCES.md.
  */
 public final class VirtualMemory implements Exercise {
 
-    record Eintrag(int vpn, boolean gueltig, int ppn) {
+    record Entry(int vpn, boolean gueltig, int ppn) {
     }
 
     @Override
@@ -41,26 +41,26 @@ public final class VirtualMemory implements Exercise {
         long seite = 1L << off;
 
         // page table excerpt: 6 entries, 4 valid
-        Map<Integer, Eintrag> tabelle = new LinkedHashMap<>();
+        Map<Integer, Entry> tabelle = new LinkedHashMap<>();
         while (tabelle.size() < 6) {
             int vpn = rng.nextInt(1 << vpnBits);
             if (!tabelle.containsKey(vpn)) {
                 boolean v = tabelle.size() < 4;
-                tabelle.put(vpn, new Eintrag(vpn, v, v ? rng.nextInt(1 << ppnBits) : 0));
+                tabelle.put(vpn, new Entry(vpn, v, v ? rng.nextInt(1 << ppnBits) : 0));
             }
         }
-        List<Eintrag> gueltig = tabelle.values().stream().filter(Eintrag::gueltig).toList();
-        List<Eintrag> ungueltig = tabelle.values().stream().filter(e -> !e.gueltig()).toList();
-        List<Eintrag> tlb = List.of(gueltig.get(0), gueltig.get(1));
+        List<Entry> gueltig = tabelle.values().stream().filter(Entry::gueltig).toList();
+        List<Entry> ungueltig = tabelle.values().stream().filter(e -> !e.gueltig()).toList();
+        List<Entry> tlb = List.of(gueltig.get(0), gueltig.get(1));
         // translations: 1 TLB hit, 2 page table only, 1 page fault
-        List<Eintrag> ziele = new ArrayList<>(List.of(gueltig.get(rng.nextInt(2)), gueltig.get(2), gueltig.get(3),
+        List<Entry> ziele = new ArrayList<>(List.of(gueltig.get(rng.nextInt(2)), gueltig.get(2), gueltig.get(3),
                 ungueltig.get(rng.nextInt(2))));
         JdkRandom.mischen(ziele, rng);
         List<Integer> va = new ArrayList<>();
-        for (Eintrag e : ziele) {
+        for (Entry e : ziele) {
             va.add((int) (((long) e.vpn() << off) | rng.nextInt((int) seite)));
         }
-        List<Eintrag> zeigen = new ArrayList<>(tabelle.values());
+        List<Entry> zeigen = new ArrayList<>(tabelle.values());
         zeigen.sort((x, y) -> Integer.compareUnsigned(x.vpn(), y.vpn()));
 
         int vpnHex = (vpnBits + 3) / 4;
@@ -97,7 +97,7 @@ public final class VirtualMemory implements Exercise {
 
         StringBuilder kurz = new StringBuilder();
         for (int i = 0; i < va.size(); i++) {
-            Eintrag e = ziele.get(i);
+            Entry e = ziele.get(i);
             kurz.append(Tex.hex8(va.get(i))).append("->")
                     .append(e.gueltig() ? Tex.hex8((int) pa(va.get(i), e.ppn(), off)) : "PF").append(' ');
         }
@@ -119,26 +119,26 @@ public final class VirtualMemory implements Exercise {
         return "0x" + String.format("%0" + stellen + "X", v);
     }
 
-    private static String seitentabelle(List<Eintrag> zeigen, int vpnHex, int ppnHex) {
+    private static String seitentabelle(List<Entry> zeigen, int vpnHex, int ppnHex) {
         StringBuilder sb = new StringBuilder("\\begin{tabular}[t]{|c|c|c|}\n\\hline\n\\textbf{VPN} & \\textbf{V} & \\textbf{PPN} \\\\\n\\hline\n");
-        for (Eintrag e : zeigen) {
+        for (Entry e : zeigen) {
             sb.append("\\texttt{").append(hexN(Integer.toUnsignedLong(e.vpn()), vpnHex)).append("} & ").append(e.gueltig() ? 1 : 0)
                     .append(" & ").append(e.gueltig() ? "\\texttt{" + hexN(e.ppn(), ppnHex) + "}" : "--").append(" \\\\\n");
         }
         return sb.append("\\hline\n\\end{tabular}\n").toString();
     }
 
-    private static String tlbTabelle(List<Eintrag> tlb, int vpnHex, int ppnHex) {
+    private static String tlbTabelle(List<Entry> tlb, int vpnHex, int ppnHex) {
         StringBuilder sb = new StringBuilder("\\begin{tabular}[t]{|c|c|c|}\n\\hline\n\\textbf{V} & \\textbf{VPN} & \\textbf{PPN} \\\\\n\\hline\n");
-        for (Eintrag e : tlb) {
+        for (Entry e : tlb) {
             sb.append("1 & \\texttt{").append(hexN(Integer.toUnsignedLong(e.vpn()), vpnHex)).append("} & \\texttt{")
                     .append(hexN(e.ppn(), ppnHex)).append("} \\\\\n");
         }
         return sb.append("\\hline\n\\end{tabular}\n").toString();
     }
 
-    private static String uebersetzung(List<Integer> va, List<Eintrag> ziele, int off, int vpnHex, Map<Integer, Eintrag> tabelle,
-                                       List<Eintrag> tlb, int paBits) {
+    private static String uebersetzung(List<Integer> va, List<Entry> ziele, int off, int vpnHex, Map<Integer, Entry> tabelle,
+                                       List<Entry> tlb, int paBits) {
         List<List<String>> zeilen = new ArrayList<>();
         int offHex = (off + 3) / 4;
         int paHex = (paBits + 3) / 4;
@@ -152,7 +152,7 @@ public final class VirtualMemory implements Exercise {
             if (vpn != (int) (Integer.toUnsignedLong(v) / (1L << off)) || vpn != ziele.get(i).vpn()) {
                 throw new IllegalStateException("Interner Fehler: VPN");
             }
-            Eintrag e = tabelle.get(vpn);
+            Entry e = tabelle.get(vpn);
             boolean imTlb = tlb.stream().anyMatch(t -> t.vpn() == vpn);
             if (imTlb && (!e.gueltig() || tlb.stream().filter(t -> t.vpn() == vpn).findFirst().orElseThrow().ppn() != e.ppn())) {
                 throw new IllegalStateException("Interner Fehler: TLB passt nicht zur Seitentabelle");

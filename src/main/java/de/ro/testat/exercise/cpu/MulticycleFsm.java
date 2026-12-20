@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
  * "Erweiterung des Steuerwerks fuer den Mehrtakt-Prozessor": add a random instruction to the given FSM
  * (states S0-S10 and signals as in Harris &amp; Harris).
  *
- * <p>Sources: [HH21, ch. 7]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 7]. See SOURCES.md.
  */
 public final class MulticycleFsm implements Exercise {
 

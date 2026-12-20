@@ -7,7 +7,7 @@ import java.util.Random;
  * Same algorithms and sequence as {@code java.util.Random}, implemented here because TeaVM's Random gives
  * a different sequence. Only the methods used by the generator are implemented (checked in JdkRandomTest).
  *
- * <p>Sources: [JavaRandom], [Knuth97, sec. 3.2.1]. See QUELLEN.md.
+ * <p>Sources: [JavaRandom], [Knuth97, sec. 3.2.1]. See SOURCES.md.
  */
 public final class JdkRandom extends Random {
 
@@ -69,7 +69,7 @@ public final class JdkRandom extends Random {
     /**
      * Like {@code Collections.shuffle(liste, rnd)} (same swaps): Fisher-Yates, Durstenfeld's version.
      *
-     * <p>Sources: [Durstenfeld64], [Knuth97, sec. 3.4.2]. See QUELLEN.md.
+     * <p>Sources: [Durstenfeld64], [Knuth97, sec. 3.4.2]. See SOURCES.md.
      */
     public static <T> void mischen(List<T> liste, Random rnd) {
         for (int i = liste.size(); i > 1; i--) {

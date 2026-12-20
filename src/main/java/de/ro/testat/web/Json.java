@@ -10,7 +10,7 @@ import java.util.List;
  *   -&gt; {"ok":true,"liste":["a","b"]}
  * </pre>
  *
- * <p>Sources: [RFC8259]. See QUELLEN.md.
+ * <p>Sources: [RFC8259]. See SOURCES.md.
  */
 final class Json {
 

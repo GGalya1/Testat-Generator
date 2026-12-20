@@ -5,8 +5,8 @@
 Practice for the Testate in Rechnerorganisation (TU Darmstadt): generate Testat-style exercises yourself,
 try out your own code and practice the control unit – right in your browser, no login needed.
 
-> This README is for **students**. Tutors: **[docs/TUTOREN.md](docs/TUTOREN.md)**. Everything about the code
-> (structure, tests, building the site): **[ENTWICKLUNG.md](ENTWICKLUNG.md)** (both in German).
+> This README is for **students**. Tutors: **[docs/TUTORS.md](docs/TUTORS.md)**. Everything about the code
+> (structure, tests, building the site): **[DEVELOPMENT.md](DEVELOPMENT.md)** (both in German).
 
 ## Contents
 
@@ -32,8 +32,8 @@ The site itself is in German.
 | Page | What it is for |
 |---|---|
 | [Testate](https://ggalya1.github.io/Testat-Generator/) | Generate a whole Testat (1–4) or your own selection of exercises, with solutions, as a ZIP for ShareLaTeX. Share the seed and others get the same Testat. |
-| [Code ausprobieren](https://ggalya1.github.io/Testat-Generator/probelauf.html) | Run your own RISC-V assembly or C code: you see errors and the values at the end. It does not grade whether your solution is correct. |
-| [Automat üben](https://ggalya1.github.io/Testat-Generator/automat.html) | Practice the control unit (FSM) of the multicycle processor (Testat 3). Checking shows the first mistake, not the solution. |
+| [Code ausprobieren](https://ggalya1.github.io/Testat-Generator/code-runner.html) | Run your own RISC-V assembly or C code: you see errors and the values at the end. It does not grade whether your solution is correct. |
+| [Automat üben](https://ggalya1.github.io/Testat-Generator/fsm-trainer.html) | Practice the control unit (FSM) of the multicycle processor (Testat 3). Checking shows the first mistake, not the solution. |
 
 ## Tested browsers
 
@@ -60,7 +60,7 @@ The site itself is in German.
 
 ## More about the project
 
-How the project is built and how to contribute: **[ENTWICKLUNG.md](ENTWICKLUNG.md)** (in German).
+How the project is built and how to contribute: **[DEVELOPMENT.md](DEVELOPMENT.md)** (in German).
 
 Which algorithms, textbooks and specifications the generator is based on, with links for further
-reading: **[QUELLEN.md](QUELLEN.md)** (in German; the `Sources:` lines in the code use the same keys).
+reading: **[SOURCES.md](SOURCES.md)** (in German; the `Sources:` lines in the code use the same keys).

@@ -2,11 +2,11 @@ package de.ro.testat.exercise.memory;
 
 import de.ro.testat.util.JdkRandom;
 
-import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.exercise.Selection;
 import de.ro.testat.latex.Tex;
-import de.ro.testat.probelauf.RiscvMaschine;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.runner.RiscvMachine;
+import de.ro.testat.runner.RiscvParser;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -18,7 +18,7 @@ import java.util.Set;
  * "Miss-Rate eines Programms" (like H&amp;H, ch. 8.3): miss rates of a short program on two caches. The
  * model's address sequence must equal the accesses recorded by the RISC-V simulator.
  *
- * <p>Sources: [HH21, sec. 8.3], [Hill87], [HS89]. See QUELLEN.md.
+ * <p>Sources: [HH21, sec. 8.3], [Hill87], [HS89]. See SOURCES.md.
  */
 public final class CacheProgram implements Exercise {
 
@@ -30,7 +30,7 @@ public final class CacheProgram implements Exercise {
 
     /** @param auswahl "schleife", "array" or "zufall" */
     public CacheProgram(String auswahl) {
-        this.auswahl = Auswahl.variante(auswahl, "cache-prog", "schleife", "array");
+        this.auswahl = Selection.variante(auswahl, "cache-prog", "schleife", "array");
     }
 
     @Override
@@ -81,8 +81,8 @@ public final class CacheProgram implements Exercise {
             }
             int ma = a.misses(folge);
             int mb = b.misses(folge);
-            List<CacheModel.MissArt> arten = CacheModel.klassifiziere(a, folge);
-            long konflikt = arten.stream().filter(x -> x == CacheModel.MissArt.CONFLICT).count();
+            List<CacheModel.MissKind> arten = CacheModel.klassifiziere(a, folge);
+            long konflikt = arten.stream().filter(x -> x == CacheModel.MissKind.CONFLICT).count();
             if (konflikt == 0 || mb >= ma) {
                 continue;
             }
@@ -103,7 +103,7 @@ public final class CacheProgram implements Exercise {
     }
 
     private Part schleifeText(String prog, int n, List<Integer> lade, List<Integer> folge, CacheModel a, CacheModel b,
-                              int ma, int mb, List<CacheModel.MissArt> arten) {
+                              int ma, int mb, List<CacheModel.MissKind> arten) {
         StringBuilder t = new StringBuilder();
         t.append("Das folgende Programm l\\\"auft auf einem Prozessor mit Daten-Cache. Betrachten Sie nur die Datenzugriffe "
                 + "(\\texttt{lw}); der Cache ist anfangs leer, Ersetzung LRU.\n");
@@ -189,13 +189,13 @@ public final class CacheProgram implements Exercise {
                 .append("    addi s0, zero, 0\nL1: bge  t2, t3, L2\n    slli t4, t2, 2\n    add  t5, t0, t4\n    lw   t6, 0(t5)\n")
                 .append("    add  s0, s0, t6\n    add  t5, t1, t4\n    lw   t6, 0(t5)\n    add  s0, s0, t6\n    addi t2, t2, 1\n")
                 .append("    jal  zero, L1\nL2:\n");
-        RiscvParser.Programm prog = vergleiche(p.toString(), folge);
+        RiscvParser.Program prog = vergleiche(p.toString(), folge);
         if (prog.marken().get("b") != basisB || prog.marken().get("a") != basisA) {
             throw new IllegalStateException("Interner Fehler: Array-Adressen");
         }
         int ma = a.misses(folge);
         int mb = b.misses(folge);
-        List<CacheModel.MissArt> arten = CacheModel.klassifiziere(a, folge);
+        List<CacheModel.MissKind> arten = CacheModel.klassifiziere(a, folge);
 
         StringBuilder t = new StringBuilder();
         t.append("Gegeben ist folgender C-Code:\n");
@@ -248,12 +248,12 @@ public final class CacheProgram implements Exercise {
     // --- shared
 
     /** Assemble and run the program and compare its memory accesses with the model sequence. */
-    private static RiscvParser.Programm vergleiche(String quelle, List<Integer> folge) {
-        RiscvParser.Programm p = RiscvParser.parse(quelle);
+    private static RiscvParser.Program vergleiche(String quelle, List<Integer> folge) {
+        RiscvParser.Program p = RiscvParser.parse(quelle);
         if (!p.fehlerfrei()) {
             throw new IllegalStateException("Interner Fehler: Programm nicht uebersetzbar: " + p.meldungen() + "\n" + quelle);
         }
-        List<int[]> z = RiscvMaschine.speicherzugriffe(p, 100_000);
+        List<int[]> z = RiscvMachine.speicherzugriffe(p, 100_000);
         if (z.size() != folge.size()) {
             throw new IllegalStateException("Interner Fehler: " + z.size() + " Zugriffe statt " + folge.size());
         }
@@ -265,17 +265,17 @@ public final class CacheProgram implements Exercise {
         return p;
     }
 
-    private static String einteilung(List<CacheModel.MissArt> arten) {
-        long c = arten.stream().filter(x -> x == CacheModel.MissArt.COMPULSORY).count();
-        long k = arten.stream().filter(x -> x == CacheModel.MissArt.CAPACITY).count();
-        long f = arten.stream().filter(x -> x == CacheModel.MissArt.CONFLICT).count();
+    private static String einteilung(List<CacheModel.MissKind> arten) {
+        long c = arten.stream().filter(x -> x == CacheModel.MissKind.COMPULSORY).count();
+        long k = arten.stream().filter(x -> x == CacheModel.MissKind.CAPACITY).count();
+        long f = arten.stream().filter(x -> x == CacheModel.MissKind.CONFLICT).count();
         return c + " Compulsory (erster Zugriff auf einen Block), " + k + " Capacity, " + f + " Conflict. "
                 + (f > 0 ? "Die Conflict-Misses verschwinden in einem gleich gro\\ss{}en voll assoziativen Cache." : "");
     }
 
-    private static String einteilungKurz(List<CacheModel.MissArt> arten) {
-        return "comp/cap/conf=" + arten.stream().filter(x -> x == CacheModel.MissArt.COMPULSORY).count() + "/"
-                + arten.stream().filter(x -> x == CacheModel.MissArt.CAPACITY).count() + "/"
-                + arten.stream().filter(x -> x == CacheModel.MissArt.CONFLICT).count();
+    private static String einteilungKurz(List<CacheModel.MissKind> arten) {
+        return "comp/cap/conf=" + arten.stream().filter(x -> x == CacheModel.MissKind.COMPULSORY).count() + "/"
+                + arten.stream().filter(x -> x == CacheModel.MissKind.CAPACITY).count() + "/"
+                + arten.stream().filter(x -> x == CacheModel.MissKind.CONFLICT).count();
     }
 }

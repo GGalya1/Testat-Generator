@@ -20,18 +20,18 @@ final class CallChain {
     }
 
     /** Leaf function g; stellen = number of arguments. */
-    enum Blatt {
+    enum Leaf {
         BEDINGUNG(1), MAXMIN(2), SUMME_SCHLEIFE(1), ABZIEHEN(1), BEGRENZEN(1), POTENZ(2);
 
         final int stellen;
 
-        Blatt(int stellen) {
+        Leaf(int stellen) {
             this.stellen = stellen;
         }
     }
 
     /** Calling function f. */
-    enum Rufer {
+    enum Caller {
         /** s = s + g(..) in a for loop */
         SUMME,
         /** counts how often g(..) exceeds a threshold */
@@ -47,11 +47,11 @@ final class CallChain {
     static final List<String> G_NAMEN = List.of("g", "hilf", "teil", "stufe", "schritt");
     static final List<String> F_NAMEN = List.of("f", "rechne", "auswerten", "verarbeite", "haupt");
 
-    record Funktion(String name, List<String> params, String cCode, AsmText asm, List<int[]> kontrolle) {
+    record Function(String name, List<String> params, String cCode, AsmText asm, List<int[]> kontrolle) {
     }
 
     /** zaehlCode: for ITERATION only, f with "return k;" (number of iterations), otherwise null. */
-    record Programm(Blatt blatt, Rufer rufer, Funktion g, Funktion f, int[] aufgabe, List<String> hinweise, String zaehlCode) {
+    record Program(Leaf blatt, Caller rufer, Function g, Function f, int[] aufgabe, List<String> hinweise, String zaehlCode) {
         /** C code of both functions (g first, so f can call it). */
         String cCode() {
             return g.cCode() + "\n" + f.cCode();
@@ -63,16 +63,16 @@ final class CallChain {
         }
     }
 
-    static Programm zufall(Random rng, List<Rufer> rufer, List<Blatt> blaetter) {
+    static Program zufall(Random rng, List<Caller> rufer, List<Leaf> blaetter) {
         for (int versuch = 0; versuch < 200; versuch++) {
-            Rufer r = rufer.get(rng.nextInt(rufer.size()));
-            List<Blatt> passend = blaetter.stream()
-                    .filter(b -> r != Rufer.ITERATION || (b == Blatt.BEDINGUNG || b == Blatt.ABZIEHEN)).toList();
+            Caller r = rufer.get(rng.nextInt(rufer.size()));
+            List<Leaf> passend = blaetter.stream()
+                    .filter(b -> r != Caller.ITERATION || (b == Leaf.BEDINGUNG || b == Leaf.ABZIEHEN)).toList();
             if (passend.isEmpty()) {
                 continue;
             }
-            Blatt b = passend.get(rng.nextInt(passend.size()));
-            Programm p = erzeuge(r, b, rng);
+            Leaf b = passend.get(rng.nextInt(passend.size()));
+            Program p = erzeuge(r, b, rng);
             if (brauchbar(p)) {
                 return p;
             }
@@ -81,7 +81,7 @@ final class CallChain {
     }
 
     /** Ends quickly, values not too large, result not trivial. */
-    private static boolean brauchbar(Programm p) {
+    private static boolean brauchbar(Program p) {
         List<int[]> alle = new ArrayList<>(p.f().kontrolle());
         alle.add(p.aufgabe());
         for (int[] a : alle) {
@@ -90,7 +90,7 @@ final class CallChain {
                 return false;
             }
         }
-        if (p.rufer() == Rufer.ITERATION) {
+        if (p.rufer() == Caller.ITERATION) {
             // at least two iterations in the exercise
             String probe = p.g().cCode() + "\n" + p.zaehlCode();
             Integer k = ConventionCheck.cWert(probe, ConventionCheck.aufruf(p.f().name(), p.aufgabe()), 50_000);
@@ -105,7 +105,7 @@ final class CallChain {
 
     // --- leaf function
 
-    private static Funktion blatt(Blatt b, String n, Random rng) {
+    private static Function blatt(Leaf b, String n, Random rng) {
         AsmText t = new AsmText();
         t.marke(n);
         String c;
@@ -278,7 +278,7 @@ final class CallChain {
                 kontrolle = List.of(new int[]{2, 3}, new int[]{3, 2}, new int[]{5, 0}, new int[]{-2, 3});
             }
         }
-        return new Funktion(n, params, c, t, kontrolle);
+        return new Function(n, params, c, t, kontrolle);
     }
 
     /** Check arguments without repetitions. */
@@ -312,10 +312,10 @@ final class CallChain {
 
     // --- caller
 
-    private static Programm erzeuge(Rufer r, Blatt b, Random rng) {
+    private static Program erzeuge(Caller r, Leaf b, Random rng) {
         String gn = G_NAMEN.get(rng.nextInt(G_NAMEN.size()));
         String fn = F_NAMEN.get(rng.nextInt(F_NAMEN.size()));
-        Funktion g = blatt(b, gn, rng);
+        Function g = blatt(b, gn, rng);
         return switch (r) {
             case SUMME, ZAEHLEN -> schleife(r, b, g, fn, rng);
             case ITERATION -> iteration(b, g, fn, rng);
@@ -325,7 +325,7 @@ final class CallChain {
     }
 
     /** Argument expressions for g with loop variable v and possibly parameter a. */
-    private static List<String> argumente(Blatt b, String v, Random rng) {
+    private static List<String> argumente(Leaf b, String v, Random rng) {
         if (b.stellen == 1) {
             return List.of(wahl(rng, v, "a + " + v, "a * " + v));
         }
@@ -369,7 +369,7 @@ final class CallChain {
         return g + "(" + String.join(", ", args) + ")";
     }
 
-    private static Programm schleife(Rufer r, Blatt b, Funktion g, String fn, Random rng) {
+    private static Program schleife(Caller r, Leaf b, Function g, String fn, Random rng) {
         List<String> args = argumente(b, "i", rng);
         boolean mitA = nutztA(args);
         int start = rng.nextInt(2);
@@ -381,7 +381,7 @@ final class CallChain {
         String gAufruf = aufrufC(g.name(), args);
         String cmp = wahl(rng, ">", "<");
         int schwelle = 0;
-        if (r == Rufer.ZAEHLEN) {
+        if (r == Caller.ZAEHLEN) {
             // threshold = value of g in the middle of the loop -> result not trivial
             Map<String, Integer> env = new HashMap<>();
             env.put("a", a);
@@ -390,11 +390,11 @@ final class CallChain {
             Integer w = ConventionCheck.cWert(g.cCode(), ConventionCheck.aufruf(g.name(), ga), 50_000);
             schwelle = w == null ? 0 : w;
         }
-        String var = r == Rufer.SUMME ? "s" : "z";
+        String var = r == Caller.SUMME ? "s" : "z";
         String c = "int " + fn + "(" + (mitA ? "int a, " : "") + "int n) {\n"
                 + "    int " + var + " = 0;\n"
                 + "    for (int i = " + start + "; i " + (kleinerGleich ? "<=" : "<") + " n; i++)\n"
-                + (r == Rufer.SUMME
+                + (r == Caller.SUMME
                 ? "        s = s + " + gAufruf + ";\n"
                 : "        if (" + gAufruf + " " + cmp + " " + schwelle + ")\n            z = z + 1;\n")
                 + "    return " + var + ";\n"
@@ -417,7 +417,7 @@ final class CallChain {
         Map<String, String> reg = Map.of("i", "s1", "a", "s3", "n", "s2");
         argumenteLaden(t, args, reg);
         t.b("jal  ra, " + g.name(), gAufruf);
-        if (r == Rufer.SUMME) {
+        if (r == Caller.SUMME) {
             t.b("add  s0, s0, a0", "s = s + " + gAufruf);
             t.b("addi s1, s1, 1", "i++");
             t.b("jal  zero, F1");
@@ -437,15 +437,15 @@ final class CallChain {
         h.add(tt(var) + ", " + tt("i") + ", " + tt("n") + (mitA ? " und " + tt("a") : "") + " werden nach dem Aufruf von "
                 + tt(g.name()) + " noch gebraucht: in " + tt("s") + "-Registern (hier " + (mitA ? "s0--s3" : "s0--s2")
                 + ", selbst gesichert) oder auf dem Stack aufbewahren, nicht in " + tt("t") + "- oder " + tt("a") + "-Registern.");
-        if (r == Rufer.ZAEHLEN) {
+        if (r == Caller.ZAEHLEN) {
             h.add("Der Vergleich mit " + schwelle + " kommt erst nach dem Aufruf: Ergebnis von " + tt(g.name()) + " in "
                     + tt("a0") + "; die Konstante in ein " + tt("t") + "-Register zu laden ist jetzt erlaubt.");
         }
-        Funktion f = new Funktion(fn, params, c, t, schleifenKontrolle(mitA));
-        return new Programm(b, r, g, f, aufgabe, h, null);
+        Function f = new Function(fn, params, c, t, schleifenKontrolle(mitA));
+        return new Program(b, r, g, f, aufgabe, h, null);
     }
 
-    private static Programm iteration(Blatt b, Funktion g, String fn, Random rng) {
+    private static Program iteration(Leaf b, Function g, String fn, Random rng) {
         int schwelle = rng.nextInt(6);
         boolean mitX = rng.nextBoolean();
         String c = iterationC(fn, g.name(), schwelle, mitX ? "k + x" : "k");
@@ -468,9 +468,9 @@ final class CallChain {
                 "Die Schwelle " + schwelle + " in " + tt("t0") + " ist nach dem Aufruf zerst\\\"ort: in der Schleife neu laden "
                         + "(oder in einem " + tt("s") + "-Register halten).");
         int x = 20 + rng.nextInt(41);
-        Funktion f = new Funktion(fn, List.of("x"), c, t,
+        Function f = new Function(fn, List.of("x"), c, t,
                 List.of(new int[]{0}, new int[]{7}, new int[]{15}, new int[]{30}, new int[]{50}));
-        return new Programm(b, Rufer.ITERATION, g, f, new int[]{x}, h, iterationC(fn, g.name(), schwelle, "k"));
+        return new Program(b, Caller.ITERATION, g, f, new int[]{x}, h, iterationC(fn, g.name(), schwelle, "k"));
     }
 
     private static String iterationC(String fn, String g, int schwelle, String ergebnis) {
@@ -484,7 +484,7 @@ final class CallChain {
                 + "}\n";
     }
 
-    private static Programm zweiAufrufe(Blatt b, Funktion g, String fn, Random rng) {
+    private static Program zweiAufrufe(Leaf b, Function g, String fn, Random rng) {
         List<String> args1;
         List<String> args2;
         if (b.stellen == 1) {
@@ -554,12 +554,12 @@ final class CallChain {
                         + (args2.size() > 1 ? "/" + tt("a1") : "") + " geladen.");
         int x = 1 + rng.nextInt(6);
         int y = 1 + rng.nextInt(6);
-        Funktion f = new Funktion(fn, List.of("x", "y"), c, t,
+        Function f = new Function(fn, List.of("x", "y"), c, t,
                 List.of(new int[]{3, 2}, new int[]{1, 4}, new int[]{5, 5}, new int[]{-2, 3}, new int[]{0, 2}));
-        return new Programm(b, Rufer.ZWEI_AUFRUFE, g, f, new int[]{x, y}, h, null);
+        return new Program(b, Caller.ZWEI_AUFRUFE, g, f, new int[]{x, y}, h, null);
     }
 
-    private static Programm bedingt(Blatt b, Funktion g, String fn, Random rng) {
+    private static Program bedingt(Leaf b, Function g, String fn, Random rng) {
         List<String> args = argumente(b, "n", rng);
         boolean mitA = nutztA(args);
         int rest = rng.nextInt(2);
@@ -610,7 +610,7 @@ final class CallChain {
                         + " nicht aufgerufen.");
         int a = 1 + rng.nextInt(4);
         int n = 3 + rng.nextInt(4);
-        Funktion f = new Funktion(fn, mitA ? List.of("a", "n") : List.of("n"), c, t, schleifenKontrolle(mitA));
-        return new Programm(b, Rufer.BEDINGT, g, f, mitA ? new int[]{a, n} : new int[]{n}, h, null);
+        Function f = new Function(fn, mitA ? List.of("a", "n") : List.of("n"), c, t, schleifenKontrolle(mitA));
+        return new Program(b, Caller.BEDINGT, g, f, mitA ? new int[]{a, n} : new int[]{n}, h, null);
     }
 }

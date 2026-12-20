@@ -17,7 +17,7 @@ import static de.ro.testat.latex.Tex.f;
  * Builds the ShareLaTeX project on the TU class {@code tudaexercise}. main.tex (sheets) and loesungen.tex
  * (with solutions) include the same sheets; only the class option {@code solution} differs.
  *
- * <p>Sources: [TUDa-CI], [PGF], [Listings]. See QUELLEN.md.
+ * <p>Sources: [TUDa-CI], [PGF], [Listings]. See SOURCES.md.
  */
 public final class DocumentBuilder {
 
@@ -42,7 +42,7 @@ public final class DocumentBuilder {
     }
 
     /** Static files copied unchanged into the project. */
-    private static final List<String> RESOURCES = List.of("praeambel.tex", "kopf.tex", "riscv.tex");
+    private static final List<String> RESOURCES = List.of("preamble.tex", "header.tex", "riscv.tex");
 
     /**
      * Class options as in the TU template; LOESUNG = true/false.
@@ -71,7 +71,7 @@ public final class DocumentBuilder {
         return build(testat, werkName, entries, DocumentBuilder::resource);
     }
 
-    /** Names of the static files (praeambel.tex, ...) that {@code ressourcen} must provide. */
+    /** Names of the static files (preamble.tex, ...) that {@code ressourcen} must provide. */
     public static List<String> resourceNames() {
         return RESOURCES;
     }
@@ -105,7 +105,7 @@ public final class DocumentBuilder {
     }
 
     private static String document(boolean solution, CharSequence body) {
-        return DOCUMENTCLASS.replace("LOESUNG", Boolean.toString(solution)) + "\\input{praeambel}\n\n\\begin{document}\n" + body + "\\end{document}\n";
+        return DOCUMENTCLASS.replace("LOESUNG", Boolean.toString(solution)) + "\\input{preamble}\n\n\\begin{document}\n" + body + "\\end{document}\n";
     }
 
     /** One sheet: title box, then the exercises. */

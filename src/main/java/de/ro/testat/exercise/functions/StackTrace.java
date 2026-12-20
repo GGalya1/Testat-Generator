@@ -2,8 +2,8 @@ package de.ro.testat.exercise.functions;
 
 import de.ro.testat.exercise.Exercise;
 import de.ro.testat.latex.Tex;
-import de.ro.testat.probelauf.RiscvMaschine;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.runner.RiscvMachine;
+import de.ro.testat.runner.RiscvParser;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,14 +14,14 @@ import java.util.Random;
  * "Stack nachvollziehen": sp and stack contents when the base case is reached for the first time.
  * Values come from the simulator (breakpoint) and are checked against the expected frames.
  *
- * <p>Sources: [HH21, ch. 6], [RARS]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 6], [RARS]. See SOURCES.md.
  */
 public final class StackTrace implements Exercise {
 
     static final List<Integer> SP_START = List.of(0x7FFF_EFFC, 0x7FFF_F000, 0x0001_0000, 0x0000_2000);
 
     /** One word on the stack. */
-    record Eintrag(int adresse, int wert, String bedeutung) {
+    record Entry(int adresse, int wert, String bedeutung) {
     }
 
     @Override
@@ -36,22 +36,22 @@ public final class StackTrace implements Exercise {
         int sp0 = SP_START.get(rng.nextInt(SP_START.size()));
         int s0 = 10 + rng.nextInt(90);
         AsmText prog = f.asm(k, true);
-        RiscvParser.Programm p = prog.programm();
+        RiscvParser.Program p = prog.programm();
         Map<Integer, Integer> start = Map.of(2, sp0, AsmText.reg("s0"), s0);
 
         int halt = p.befehlInZeile(prog.markierteZeile());
-        RiscvMaschine.Ergebnis bei = RiscvMaschine.runBis(p, 100_000, start, halt, 1);
-        RiscvMaschine.Ergebnis ende = RiscvMaschine.run(p, 100_000, start);
+        RiscvMachine.Result bei = RiscvMachine.runBis(p, 100_000, start, halt, 1);
+        RiscvMachine.Result ende = RiscvMachine.run(p, 100_000, start);
         if (!"Haltepunkt".equals(bei.endeGrund()) || ende.abgebrochen()) {
             throw new IllegalStateException("Interner Fehler: Haltepunkt nicht erreicht");
         }
         int sp = bei.ende()[2];
-        List<Eintrag> stack = erwartet(f, k, sp0, s0, prog);
+        List<Entry> stack = erwartet(f, k, sp0, s0, prog);
         // self-check: simulator == expected layout of the stack frames
         if (sp != stack.get(stack.size() - 1).adresse()) {
             throw new IllegalStateException("Interner Fehler: sp passt nicht zum Rahmenmodell");
         }
-        for (Eintrag e : stack) {
+        for (Entry e : stack) {
             Integer w = bei.geschrieben().get(e.adresse());
             if (w == null || w != e.wert()) {
                 throw new IllegalStateException(String.format("Interner Fehler: Stackwort 0x%08X", e.adresse()));
@@ -81,7 +81,7 @@ public final class StackTrace implements Exercise {
                 .append(f.rahmen()).append(" Byte Stackrahmen.\n");
         l.append("\\item \\begin{tabular}[t]{lrl}\n\\hline\n\\textbf{Adresse} & \\textbf{Wert} & \\textbf{Bedeutung} \\\\\n\\hline\n");
         for (int i = stack.size() - 1; i >= 0; i--) {
-            Eintrag e = stack.get(i);
+            Entry e = stack.get(i);
             l.append("\\texttt{").append(Tex.hex8(e.adresse())).append("} & ")
                     .append(e.bedeutung().startsWith("ra") ? "\\texttt{" + Tex.hex8(e.wert()) + "}" : Integer.toString(e.wert()))
                     .append(" & ").append(e.bedeutung()).append(" \\\\\n");
@@ -98,18 +98,18 @@ public final class StackTrace implements Exercise {
     }
 
     /** Expected stack: one frame per call with ra (top) and s0 (below), outermost call first. */
-    static List<Eintrag> erwartet(RecursiveFunction f, int k, int sp0, int s0, AsmText prog) {
+    static List<Entry> erwartet(RecursiveFunction f, int k, int sp0, int s0, AsmText prog) {
         int raMain = RiscvParser.TEXT_BASE + 8;           // after "jal ra, f" in main (third instruction)
         int raRek = RiscvParser.TEXT_BASE + 4 * jalIndex(prog);
-        List<Eintrag> out = new ArrayList<>();
+        List<Entry> out = new ArrayList<>();
         int n = k;
         int adr = sp0;
         int j = 0;
         while (true) {
             adr -= f.rahmen();
-            out.add(new Eintrag(adr + 4, j == 0 ? raMain : raRek, j == 0 ? "ra: zur\\\"uck nach \\texttt{main}"
+            out.add(new Entry(adr + 4, j == 0 ? raMain : raRek, j == 0 ? "ra: zur\\\"uck nach \\texttt{main}"
                     : "ra: zur\\\"uck in \\texttt{" + f.name + "} (nach dem Aufruf)"));
-            out.add(new Eintrag(adr, j == 0 ? s0 : n + 1, j == 0 ? "s0 von \\texttt{main} (Startwert)"
+            out.add(new Entry(adr, j == 0 ? s0 : n + 1, j == 0 ? "s0 von \\texttt{main} (Startwert)"
                     : "s0 des Aufrufers (dessen n = " + (n + 1) + ")"));
             if (f.basis(n)) {
                 return out;
@@ -123,7 +123,7 @@ public final class StackTrace implements Exercise {
     private static int jalIndex(AsmText prog) {
         int idx = 0;
         int treffer = 0;
-        for (AsmText.Zeile z : prog.zeilen()) {
+        for (AsmText.Line z : prog.zeilen()) {
             if (z.befehl() == null) {
                 continue;
             }

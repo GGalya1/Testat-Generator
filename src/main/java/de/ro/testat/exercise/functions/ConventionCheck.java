@@ -1,9 +1,9 @@
 package de.ro.testat.exercise.functions;
 
-import de.ro.testat.probelauf.CInterpreter;
-import de.ro.testat.probelauf.CParser;
-import de.ro.testat.probelauf.RiscvMaschine;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.runner.CInterpreter;
+import de.ro.testat.runner.CParser;
+import de.ro.testat.runner.RiscvMachine;
+import de.ro.testat.runner.RiscvParser;
 
 import java.util.HashMap;
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.Map;
  * Shared parts of the function exercises: stack frames, main program, values from the C interpreter and
  * the calling-convention check (normal and strict mode). A model solution that fails is never output.
  *
- * <p>Sources: [RV-psABI], [HH21, ch. 6], [Lindig05]. See QUELLEN.md.
+ * <p>Sources: [RV-psABI], [HH21, ch. 6], [Lindig05]. See SOURCES.md.
  */
 final class ConventionCheck {
 
@@ -92,7 +92,7 @@ final class ConventionCheck {
      */
     static Integer cWert(String cFunktionen, String aufruf, int maxSchritte) {
         String prog = cFunktionen + "\nint main() {\n    return " + aufruf + ";\n}\n";
-        CInterpreter.Ergebnis e = CInterpreter.run(CParser.parse(prog), maxSchritte);
+        CInterpreter.Result e = CInterpreter.run(CParser.parse(prog), maxSchritte);
         if (e.abgebrochen() || e.rueckgabe() == null) {
             return null;
         }
@@ -113,14 +113,14 @@ final class ConventionCheck {
      */
     static void pruefe(AsmText funktionen, String name, List<String> params, int[] args, int erwartet) {
         AsmText prog = main(name, params, args).anhaengen(funktionen);
-        RiscvParser.Programm p = prog.programm();
+        RiscvParser.Program p = prog.programm();
         Map<Integer, Integer> start = new HashMap<>();
         for (int i = 0; i < S_REG.length; i++) {
             start.put(S_REG[i], 0x5000 + 17 * i);
         }
         for (int modus = 0; modus < 3; modus++) {
-            RiscvMaschine.Ergebnis e = modus == 0 ? RiscvMaschine.run(p, 2_000_000, start)
-                    : RiscvMaschine.runStreng(p, 2_000_000, start, 31L * modus + erwartet);
+            RiscvMachine.Result e = modus == 0 ? RiscvMachine.run(p, 2_000_000, start)
+                    : RiscvMachine.runStreng(p, 2_000_000, start, 31L * modus + erwartet);
             String wo = aufruf(name, args) + (modus == 0 ? "" : " (strenger Modus)");
             if (e.abgebrochen()) {
                 throw new IllegalStateException("Interner Fehler: Musterloesung bricht ab bei " + wo + ": " + e.meldungen()

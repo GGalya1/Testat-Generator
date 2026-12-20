@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.memory;
 
-import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.exercise.Selection;
 import de.ro.testat.latex.Tex;
 
 import java.util.ArrayList;
@@ -18,12 +18,12 @@ import java.util.TreeSet;
  * "Cache-Zugriffe nachvollziehen": a read sequence on a small cache with hits, evictions and at least one
  * conflict (or capacity) miss. Checked by a second, independent LRU simulation.
  *
- * <p>Sources: [HH21, ch. 8], [Hill87], [HS89]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 8], [Hill87], [HS89]. See SOURCES.md.
  */
 public final class CacheSimulation implements Exercise {
 
     /** Capacity and block size in words, ways. */
-    record Konfig(int kapWorte, int blockWorte, int wege) {
+    record Config(int kapWorte, int blockWorte, int wege) {
         CacheModel cache() {
             return new CacheModel(4 * kapWorte, 4 * blockWorte, wege);
         }
@@ -32,7 +32,7 @@ public final class CacheSimulation implements Exercise {
          * Explicit because arrow labels depend on it: Java does not specify the record hashCode and TeaVM differs.
          * Same formula as the JDK (MemoryTest.konfigHashWieJdkRecord).
          *
-         * <p>Sources: [JavaRecord]. See QUELLEN.md.
+         * <p>Sources: [JavaRecord]. See SOURCES.md.
          */
         @Override
         public int hashCode() {
@@ -40,10 +40,10 @@ public final class CacheSimulation implements Exercise {
         }
     }
 
-    static final List<Konfig> DIREKT = List.of(new Konfig(8, 1, 1), new Konfig(8, 2, 1), new Konfig(16, 2, 1), new Konfig(16, 4, 1));
-    static final List<Konfig> ASSOZIATIV = List.of(new Konfig(8, 1, 2), new Konfig(16, 1, 2), new Konfig(16, 2, 2),
-            new Konfig(16, 1, 4), new Konfig(16, 2, 4));
-    static final List<Konfig> VOLL = List.of(new Konfig(4, 1, 4), new Konfig(8, 2, 4), new Konfig(16, 4, 4), new Konfig(8, 1, 8));
+    static final List<Config> DIREKT = List.of(new Config(8, 1, 1), new Config(8, 2, 1), new Config(16, 2, 1), new Config(16, 4, 1));
+    static final List<Config> ASSOZIATIV = List.of(new Config(8, 1, 2), new Config(16, 1, 2), new Config(16, 2, 2),
+            new Config(16, 1, 4), new Config(16, 2, 4));
+    static final List<Config> VOLL = List.of(new Config(4, 1, 4), new Config(8, 2, 4), new Config(16, 4, 4), new Config(8, 1, 8));
 
     private final String auswahl;
 
@@ -53,7 +53,7 @@ public final class CacheSimulation implements Exercise {
 
     /** @param auswahl "direkt", "assoziativ", "voll" or "zufall" */
     public CacheSimulation(String auswahl) {
-        this.auswahl = Auswahl.variante(auswahl, "cache-sim", "direkt", "assoziativ", "voll");
+        this.auswahl = Selection.variante(auswahl, "cache-sim", "direkt", "assoziativ", "voll");
     }
 
     @Override
@@ -75,15 +75,15 @@ public final class CacheSimulation implements Exercise {
     @Override
     public Part generate(Random rng) {
         String art = auswahl.equals("zufall") ? List.of("direkt", "direkt", "assoziativ", "assoziativ", "voll").get(rng.nextInt(5)) : auswahl;
-        List<Konfig> pool = art.equals("direkt") ? DIREKT : art.equals("assoziativ") ? ASSOZIATIV : VOLL;
-        Konfig k = pool.get(rng.nextInt(pool.size()));
+        List<Config> pool = art.equals("direkt") ? DIREKT : art.equals("assoziativ") ? ASSOZIATIV : VOLL;
+        Config k = pool.get(rng.nextInt(pool.size()));
         List<Integer> folge = folge(k, rng);
         CacheModel c = k.cache();
-        List<CacheModel.Zugriff> z = new ArrayList<>();
+        List<CacheModel.Access> z = new ArrayList<>();
         for (int a : folge) {
             z.add(c.lesen(a));
         }
-        List<CacheModel.MissArt> arten = CacheModel.klassifiziere(k.cache(), folge);
+        List<CacheModel.MissKind> arten = CacheModel.klassifiziere(k.cache(), folge);
         boolean[] kontrolle = lruUnabhaengig(k, folge);
         for (int i = 0; i < folge.size(); i++) {
             if (kontrolle[i] != z.get(i).hit()) {
@@ -115,7 +115,7 @@ public final class CacheSimulation implements Exercise {
         l.append("Um die Tabelle auszuf\\\"ullen, kann man diesen Ablauf auf jeden Zugriff anwenden:\n");
         l.append(ABLAUF);
         String praefix = "cs" + Integer.toHexString((folge.hashCode() * 31 + k.hashCode()) & 0x7FFFFFFF);
-        List<Pfeil> pfeile = abhaengigkeiten(k.cache(), folge, arten);
+        List<Arrow> pfeile = abhaengigkeiten(k.cache(), folge, arten);
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item Ausgef\\\"ullte Tabelle; die Pfeile rechts zeigen, woher ein Treffer kommt bzw.\\ warum ein Block "
                 + "nicht mehr im Cache war:\n").append(loesungsTabelle(folge, z, arten, pfeile, praefix)
@@ -145,7 +145,7 @@ public final class CacheSimulation implements Exercise {
     }
 
     /** Access sequence: some blocks in the same set (conflicts), some locality. */
-    static List<Integer> folge(Konfig k, Random rng) {
+    static List<Integer> folge(Config k, Random rng) {
         CacheModel muster = k.cache();
         for (int versuch = 0; versuch < 2000; versuch++) {
             int s0 = rng.nextInt(muster.saetze);
@@ -189,18 +189,18 @@ public final class CacheSimulation implements Exercise {
         throw new IllegalStateException("Keine geeignete Zugriffsfolge gefunden fuer " + k);
     }
 
-    private static boolean geeignet(Konfig k, List<Integer> f) {
+    private static boolean geeignet(Config k, List<Integer> f) {
         CacheModel c = k.cache();
         int hits = 0;
         int verdraengt = 0;
         for (int a : f) {
-            CacheModel.Zugriff z = c.lesen(a);
+            CacheModel.Access z = c.lesen(a);
             hits += z.hit() ? 1 : 0;
             verdraengt += z.verdraengt() != null ? 1 : 0;
         }
-        List<CacheModel.MissArt> arten = CacheModel.klassifiziere(k.cache(), f);
-        long konflikt = arten.stream().filter(x -> x == CacheModel.MissArt.CONFLICT).count();
-        long kapazitaet = arten.stream().filter(x -> x == CacheModel.MissArt.CAPACITY).count();
+        List<CacheModel.MissKind> arten = CacheModel.klassifiziere(k.cache(), f);
+        long konflikt = arten.stream().filter(x -> x == CacheModel.MissKind.CONFLICT).count();
+        long kapazitaet = arten.stream().filter(x -> x == CacheModel.MissKind.CAPACITY).count();
         boolean voll = c.saetze == 1;
         return hits >= 2 && f.size() - hits >= 4 && verdraengt >= 1 && (voll ? kapazitaet >= 1 : konflikt >= 1);
     }
@@ -208,9 +208,9 @@ public final class CacheSimulation implements Exercise {
     /**
      * Second LRU simulation, deliberately different: one list per set, most recent block last.
      *
-     * <p>Sources: [Avizienis85]. See QUELLEN.md.
+     * <p>Sources: [Avizienis85]. See SOURCES.md.
      */
-    static boolean[] lruUnabhaengig(Konfig k, List<Integer> folge) {
+    static boolean[] lruUnabhaengig(Config k, List<Integer> folge) {
         int saetze = k.kapWorte() / k.blockWorte() / k.wege();
         List<LinkedList<Integer>> satz = new ArrayList<>();
         for (int s = 0; s < saetze; s++) {
@@ -230,7 +230,7 @@ public final class CacheSimulation implements Exercise {
     }
 
     /** Arrow from access von to access nach (0-based). */
-    record Pfeil(int von, int nach, boolean gestrichelt, String farbe) {
+    record Arrow(int von, int nach, boolean gestrichelt, String farbe) {
     }
 
     private static final String[] FARBEN = {"red", "orange", "violet", "brown", "teal", "magenta", "olive", "cyan!60!black"};
@@ -239,21 +239,21 @@ public final class CacheSimulation implements Exercise {
      * Hit: arrow from the last access to the same block. Miss on a block loaded before: solid from the
      * evicting access, dashed from the last access to the block.
      */
-    static List<Pfeil> abhaengigkeiten(CacheModel c, List<Integer> folge, List<CacheModel.MissArt> arten) {
+    static List<Arrow> abhaengigkeiten(CacheModel c, List<Integer> folge, List<CacheModel.MissKind> arten) {
         Map<Integer, Integer> zuletzt = new HashMap<>();
         Map<Integer, Integer> verdraengtDurch = new HashMap<>();
-        List<Pfeil> out = new ArrayList<>();
+        List<Arrow> out = new ArrayList<>();
         int farbe = 0;
         for (int i = 0; i < folge.size(); i++) {
             int a = folge.get(i);
-            CacheModel.Zugriff z = c.lesen(a);
+            CacheModel.Access z = c.lesen(a);
             int block = c.blocknummer(a);
             if (z.hit()) {
-                out.add(new Pfeil(zuletzt.get(block), i, false, "blue"));
-            } else if (arten.get(i) != CacheModel.MissArt.COMPULSORY) {
+                out.add(new Arrow(zuletzt.get(block), i, false, "blue"));
+            } else if (arten.get(i) != CacheModel.MissKind.COMPULSORY) {
                 String f = FARBEN[farbe++ % FARBEN.length];
-                out.add(new Pfeil(verdraengtDurch.get(block), i, false, f));
-                out.add(new Pfeil(zuletzt.get(block), i, true, f));
+                out.add(new Arrow(verdraengtDurch.get(block), i, false, f));
+                out.add(new Arrow(zuletzt.get(block), i, true, f));
             }
             if (z.verdraengt() != null) {
                 verdraengtDurch.put(z.verdraengt() * c.saetze + z.satz(), i);
@@ -263,14 +263,14 @@ public final class CacheSimulation implements Exercise {
         return out;
     }
 
-    private static String loesungsTabelle(List<Integer> folge, List<CacheModel.Zugriff> z, List<CacheModel.MissArt> arten,
-                                          List<Pfeil> pfeile, String praefix) {
+    private static String loesungsTabelle(List<Integer> folge, List<CacheModel.Access> z, List<CacheModel.MissKind> arten,
+                                          List<Arrow> pfeile, String praefix) {
         List<List<String>> zeilen = new ArrayList<>();
         for (int i = 0; i < folge.size(); i++) {
-            CacheModel.Zugriff x = z.get(i);
+            CacheModel.Access x = z.get(i);
             final int nr = i;
             String art = arten.get(i).text();
-            Pfeil grund = pfeile.stream().filter(p -> p.nach() == nr && !p.gestrichelt() && !x.hit()).findFirst().orElse(null);
+            Arrow grund = pfeile.stream().filter(p -> p.nach() == nr && !p.gestrichelt() && !x.hit()).findFirst().orElse(null);
             if (grund != null) {
                 art += ": verdr\\\"angt durch \\#" + (grund.von() + 1);
             }
@@ -284,15 +284,15 @@ public final class CacheSimulation implements Exercise {
     }
 
     /** Arrows to the right of the table, in lanes so that they do not overlap. */
-    private static String pfeilBild(List<Pfeil> pfeile, String praefix) {
+    private static String pfeilBild(List<Arrow> pfeile, String praefix) {
         if (pfeile.isEmpty()) {
             return "";
         }
-        List<Pfeil> sortiert = new ArrayList<>(pfeile);
+        List<Arrow> sortiert = new ArrayList<>(pfeile);
         sortiert.sort((p, q) -> Integer.compare(p.nach() - p.von(), q.nach() - q.von()));
-        List<List<Pfeil>> spuren = new ArrayList<>();
-        Map<Pfeil, Integer> spur = new HashMap<>();
-        for (Pfeil p : sortiert) {
+        List<List<Arrow>> spuren = new ArrayList<>();
+        Map<Arrow, Integer> spur = new HashMap<>();
+        for (Arrow p : sortiert) {
             int s = 0;
             while (s < spuren.size() && spuren.get(s).stream().anyMatch(q -> !(q.nach() < p.von() || p.nach() < q.von()))) {
                 s++;
@@ -306,7 +306,7 @@ public final class CacheSimulation implements Exercise {
         double abstand = Math.min(0.32, 2.0 / spuren.size());
         StringBuilder sb = new StringBuilder("\\begin{tikzpicture}[remember picture, overlay, "
                 + "pf/.style={-{Stealth[length=1.8mm]}, thick, rounded corners=3pt}]\n");
-        for (Pfeil p : pfeile) {
+        for (Arrow p : pfeile) {
             double x = 0.3 + abstand * spur.get(p);
             String ende = p.gestrichelt() ? "0.9ex" : "1.6ex";
             sb.append(String.format(java.util.Locale.ROOT,
@@ -352,13 +352,13 @@ public final class CacheSimulation implements Exercise {
                     + "Conflict-Misses; bei einem voll assoziativen Cache selbst gibt es keine Conflict-Misses.\\par",
             "");
 
-    private static String zugriffsTabelle(List<Integer> folge, List<CacheModel.Zugriff> z, List<CacheModel.MissArt> arten, CacheModel c) {
+    private static String zugriffsTabelle(List<Integer> folge, List<CacheModel.Access> z, List<CacheModel.MissKind> arten, CacheModel c) {
         List<List<String>> zeilen = new ArrayList<>();
         for (int i = 0; i < folge.size(); i++) {
             if (z == null) {
                 zeilen.add(List.of(Integer.toString(i + 1), "\\texttt{" + Tex.hex(folge.get(i)) + "}", "", "", "", ""));
             } else {
-                CacheModel.Zugriff x = z.get(i);
+                CacheModel.Access x = z.get(i);
                 zeilen.add(List.of(Integer.toString(i + 1), "\\texttt{" + Tex.hex(folge.get(i)) + "}",
                         Integer.toString(x.satz()), "\\texttt{" + Tex.hex(x.tag()) + "}", x.hit() ? "Hit" : "Miss",
                         arten.get(i).text() + (x.verdraengt() != null ? " (verdr\\\"angt Tag \\texttt{" + Tex.hex(x.verdraengt()) + "})" : "")));

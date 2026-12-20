@@ -11,7 +11,7 @@ import java.security.SecureRandom;
  * Seeds. With key: first 8 bytes of HMAC-SHA256(key, topic + "|" + matriculation number), top bit cleared;
  * unpredictable without the key. Without key: random (reproducible only via the assignment file).
  *
- * <p>Sources: [RFC2104], [FIPS180-4], [RFC4231]. See QUELLEN.md.
+ * <p>Sources: [RFC2104], [FIPS180-4], [RFC4231]. See SOURCES.md.
  */
 public final class SeedDeriver {
 

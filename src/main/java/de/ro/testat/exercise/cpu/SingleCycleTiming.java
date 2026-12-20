@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
  * classes of the processor, not only those in the program. Paths follow the simplified model of the
  * previous test (no result mux, no extend unit).
  *
- * <p>Sources: [HH21, ch. 7], [PH20, ch. 4]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 7], [PH20, ch. 4]. See SOURCES.md.
  */
 public final class SingleCycleTiming implements Exercise {
 

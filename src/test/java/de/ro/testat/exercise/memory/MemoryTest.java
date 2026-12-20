@@ -42,8 +42,8 @@ class MemoryTest {
         List<Integer> f = schleife(5, 0x4, 0x24);
         assertEquals(10L, (long) new CacheModel(32, 4, 1).misses(f));
         assertEquals(2L, (long) new CacheModel(32, 4, 2).misses(f));
-        List<CacheModel.MissArt> arten = CacheModel.klassifiziere(new CacheModel(32, 4, 1), f);
-        assertEquals(8L, arten.stream().filter(x -> x == CacheModel.MissArt.CONFLICT).count());
+        List<CacheModel.MissKind> arten = CacheModel.klassifiziere(new CacheModel(32, 4, 1), f);
+        assertEquals(8L, arten.stream().filter(x -> x == CacheModel.MissKind.CONFLICT).count());
     }
 
     /** Harris &amp; Harris: 8-word cache, direct mapped, b = 1: set 3 bits, tag 27 bits. */
@@ -67,7 +67,7 @@ class MemoryTest {
             int kapWorte = blockWorte << (2 + r.nextInt(3));
             int bloecke = kapWorte / blockWorte;
             int wege = 1 << r.nextInt(Integer.numberOfTrailingZeros(bloecke) + 1);
-            CacheSimulation.Konfig k = new CacheSimulation.Konfig(kapWorte, blockWorte, wege);
+            CacheSimulation.Config k = new CacheSimulation.Config(kapWorte, blockWorte, wege);
             List<Integer> f = new ArrayList<>();
             for (int j = 0; j < 40; j++) {
                 f.add(4 * r.nextInt(64));
@@ -78,7 +78,7 @@ class MemoryTest {
                 assertEquals(ref[j], c.lesen(f.get(j)).hit(), k + " Zugriff " + j);
             }
             // fully associative has no conflict misses
-            assertTrue(CacheModel.klassifiziere(c.vollAssoziativ(), f).stream().noneMatch(x -> x == CacheModel.MissArt.CONFLICT));
+            assertTrue(CacheModel.klassifiziere(c.vollAssoziativ(), f).stream().noneMatch(x -> x == CacheModel.MissKind.CONFLICT));
         }
     }
 
@@ -105,20 +105,20 @@ class MemoryTest {
     }
 
     /** Reference: a record without its own hashCode, i.e. the JDK's automatic one. */
-    private record OhneEigenenHash(int kapWorte, int blockWorte, int wege) {
+    private record WithoutOwnHash(int kapWorte, int blockWorte, int wege) {
     }
 
     @Test
     void konfigHashWieJdkRecord() {
-        List<CacheSimulation.Konfig> alle = new ArrayList<>(CacheSimulation.DIREKT);
+        List<CacheSimulation.Config> alle = new ArrayList<>(CacheSimulation.DIREKT);
         alle.addAll(CacheSimulation.ASSOZIATIV);
         alle.addAll(CacheSimulation.VOLL);
         Random r = new Random(7);
         for (int i = 0; i < 1000; i++) {
-            alle.add(new CacheSimulation.Konfig(r.nextInt(), r.nextInt(), r.nextInt()));
+            alle.add(new CacheSimulation.Config(r.nextInt(), r.nextInt(), r.nextInt()));
         }
-        for (CacheSimulation.Konfig k : alle) {
-            assertEquals(new OhneEigenenHash(k.kapWorte(), k.blockWorte(), k.wege()).hashCode(), k.hashCode(), k.toString());
+        for (CacheSimulation.Config k : alle) {
+            assertEquals(new WithoutOwnHash(k.kapWorte(), k.blockWorte(), k.wege()).hashCode(), k.hashCode(), k.toString());
         }
     }
 }

@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.functions;
 
-import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.exercise.Selection;
 
 import java.util.List;
 import java.util.Random;
@@ -11,7 +11,7 @@ import java.util.Random;
  * following the calling convention, plus a main program. Checked against the C interpreter, also in
  * strict mode.
  *
- * <p>Sources: [HH21, ch. 6], [RV-psABI]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 6], [RV-psABI]. See SOURCES.md.
  */
 public final class RecursionToAssembler implements Exercise {
 
@@ -24,8 +24,8 @@ public final class RecursionToAssembler implements Exercise {
 
     /** @param auswahl "zufall" or shapes, e.g. "potenz,binom" */
     public RecursionToAssembler(String auswahl) {
-        this.auswahl = Auswahl.normal(auswahl);
-        this.pool = Auswahl.formen(auswahl, RecursionForms.Form.class, false, "rekursion");
+        this.auswahl = Selection.normal(auswahl);
+        this.pool = Selection.formen(auswahl, RecursionForms.Form.class, false, "rekursion");
     }
 
     @Override
@@ -46,7 +46,7 @@ public final class RecursionToAssembler implements Exercise {
     @Override
     public Part generate(Random rng) {
         RecursionForms.Form form = pool.get(rng.nextInt(pool.size()));
-        RecursionForms.Instanz f = RecursionForms.erzeuge(form, rng);
+        RecursionForms.Instance f = RecursionForms.erzeuge(form, rng);
 
         // values from the C interpreter, check the model solution against them
         List<String> kontrolle = ConventionCheck.kontrollwerte(f.cCode(), f.funktion(), f.name(), f.params(), f.kontrolle());

@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.control;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.probelauf.RiscvParser;
+import de.ro.testat.runner.RiscvParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;

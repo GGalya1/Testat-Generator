@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * Compares our encoding with llvm-mc (skipped if llvm-mc is missing).
  *
- * <p>Sources: [McKeeman98], [LLVM-MC]. See QUELLEN.md.
+ * <p>Sources: [McKeeman98], [LLVM-MC]. See SOURCES.md.
  */
 class EncoderLlvmTest {
 

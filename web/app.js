@@ -1,8 +1,8 @@
-// Page "Testate" (Testate for practice). The work is done by generator-kern.js (in a web worker).
-import { generatorStarten } from "./verbindung.js";
-import { gemerkt, meldung, merken } from "./seite.js";
+// Page "Testate" (Testate for practice). The work is done by generator-core.js (in a web worker).
+import { generatorStarten } from "./connection.js";
+import { gemerkt, meldung, merken } from "./page.js";
 
-// The four Testate (cards and groups) come from the catalogue (TestatKarten.java), each
+// The four Testate (cards and groups) come from the catalogue (TestatCards.java), each
 // { nr, titel, vorlage, aufgaben, typen }. Unknown types go to "Weitere".
 let testate = [];
 

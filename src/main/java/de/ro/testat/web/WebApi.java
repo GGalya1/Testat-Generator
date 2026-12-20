@@ -1,8 +1,8 @@
 package de.ro.testat.web;
 
 import de.ro.testat.exercise.Exercise;
-import de.ro.testat.probelauf.Bericht;
-import de.ro.testat.probelauf.Probelauf;
+import de.ro.testat.runner.CodeRunner;
+import de.ro.testat.runner.Report;
 import de.ro.testat.sheet.DocumentBuilder;
 import de.ro.testat.sheet.Exercises;
 import de.ro.testat.sheet.Templates;
@@ -18,7 +18,7 @@ import java.util.Map;
  * Interface for the website, compiled to JavaScript with TeaVM; runs fully in the browser. Testate for
  * practice only (no keys or .werk files). Only JSON strings cross the Java/JS boundary.
  *
- * <p>Sources: [TeaVM], [TeaVM-Modules]. See QUELLEN.md.
+ * <p>Sources: [TeaVM], [TeaVM-Modules]. See SOURCES.md.
  */
 public final class WebApi {
 
@@ -28,10 +28,10 @@ public final class WebApi {
     /** C recursion limit on the website: no large-stack thread in the browser (CLI: 2000). */
     public static final int MAX_TIEFE_WEB = 500;
 
-    /** Maximum source length for the Probelauf (characters). */
+    /** Maximum source length for the code runner (characters). */
     public static final int MAX_QUELLE = 50_000;
 
-    /** Static LaTeX files (praeambel.tex, ...), passed in by the website. */
+    /** Static LaTeX files (preamble.tex, ...), passed in by the website. */
     private static final Map<String, String> RESSOURCEN = new HashMap<>();
 
     private WebApi() {
@@ -59,14 +59,14 @@ public final class WebApi {
                     .feld("parameter", i.parameter()).ende();
         }
         j.ende().name("testate").liste();
-        for (TestatKarten.Karte k : TestatKarten.ALLE) {
+        for (TestatCards.Card k : TestatCards.ALLE) {
             j.objekt().feld("nr", k.nr()).feld("titel", k.titel()).feld("vorlage", k.vorlage())
                     .feld("aufgaben", k.aufgaben()).feld("typen", k.typen()).ende();
         }
         return j.ende().feld("ressourcen", DocumentBuilder.resourceNames()).ende().toString();
     }
 
-    /** The website loads praeambel.tex etc. and passes them in once. */
+    /** The website loads preamble.tex etc. and passes them in once. */
     @JSExport
     public static void setzeRessource(String name, String inhalt) {
         RESSOURCEN.put(name, inhalt);
@@ -162,16 +162,16 @@ public final class WebApi {
         return j.ende().ende().toString();
     }
 
-    // --- Probelauf
+    // --- code runner
 
     /**
-     * Probelauf: runs own code without grading.
+     * Runs own code without grading.
      *
      * @param quelle   RISC-V assembly or C
      * @param sprache  "asm", "c" or empty (detect from content)
      * @param schritte "1" = show each executed instruction (like --schritte)
      * @param streng   "1" = check the calling convention (like --streng)
-     * @return report (see {@link ProbelaufJson#bericht}) or {@code {"ok":false,"fehler":"..."}}
+     * @return report (see {@link CodeRunnerJson#bericht}) or {@code {"ok":false,"fehler":"..."}}
      */
     @JSExport
     public static String ausfuehren(String quelle, String sprache, String schritte, String streng) {
@@ -198,33 +198,33 @@ public final class WebApi {
         if (q.length() > MAX_QUELLE) {
             throw new IllegalArgumentException("Der Code ist zu lang (höchstens " + MAX_QUELLE + " Zeichen).");
         }
-        Probelauf.Sprache sp;
+        CodeRunner.Language sp;
         boolean erkannt = false;
         if (sprache.equals("asm")) {
-            sp = Probelauf.Sprache.ASM;
+            sp = CodeRunner.Language.ASM;
         } else if (sprache.equals("c")) {
-            sp = Probelauf.Sprache.C;
+            sp = CodeRunner.Language.C;
         } else if (sprache.isEmpty()) {
-            sp = Probelauf.erkenneAmInhalt(q);
+            sp = CodeRunner.erkenneAmInhalt(q);
             erkannt = true;
         } else {
             throw new IllegalArgumentException("Unbekannte Sprache: " + sprache);
         }
-        Bericht b = sp == Probelauf.Sprache.ASM
-                ? Probelauf.assembler(q, Probelauf.MAX_SCHRITTE_ASM, schritte.equals("1") ? Probelauf.SCHRITTE_ANZEIGEN : 0,
+        Report b = sp == CodeRunner.Language.ASM
+                ? CodeRunner.assembler(q, CodeRunner.MAX_SCHRITTE_ASM, schritte.equals("1") ? CodeRunner.SCHRITTE_ANZEIGEN : 0,
                         streng.equals("1"))
-                : Probelauf.c(q, Probelauf.MAX_SCHRITTE_C, MAX_TIEFE_WEB);
-        return ProbelaufJson.bericht(b, sp == Probelauf.Sprache.ASM ? "asm" : "c", erkannt);
+                : CodeRunner.c(q, CodeRunner.MAX_SCHRITTE_C, MAX_TIEFE_WEB);
+        return CodeRunnerJson.bericht(b, sp == CodeRunner.Language.ASM ? "asm" : "c", erkannt);
     }
 
     // --- helpers
 
-    // --- Automat ueben (AutomatJson, exercise.cpu.FsmTrainer)
+    // --- Automat ueben (FsmJson, exercise.cpu.FsmTrainer)
 
-    /** Instructions, building blocks and signals for "Automat üben" (see {@link AutomatJson#katalog()}). */
+    /** Instructions, building blocks and signals for "Automat üben" (see {@link FsmJson#katalog()}). */
     @JSExport
     public static String fsmKatalog() {
-        return mitFehlern(AutomatJson::katalog);
+        return mitFehlern(FsmJson::katalog);
     }
 
     /**
@@ -233,18 +233,18 @@ public final class WebApi {
      */
     @JSExport
     public static String fsmBefehl(String id) {
-        return mitFehlern(() -> AutomatJson.befehl(leer(id)));
+        return mitFehlern(() -> FsmJson.befehl(leer(id)));
     }
 
     /**
-     * Checks the states for an instruction (see {@link AutomatJson#pruefen}).
+     * Checks the states for an instruction (see {@link FsmJson#pruefen}).
      *
      * @param befehl  id from {@link #fsmKatalog()}, e.g. "lw" or "jalm", or custom ("eigen:rd,pc,mem")
      * @param eingabe states separated by line breaks, fields by tabs
      */
     @JSExport
     public static String fsmPruefen(String befehl, String eingabe) {
-        return mitFehlern(() -> AutomatJson.pruefen(leer(befehl), eingabe));
+        return mitFehlern(() -> FsmJson.pruefen(leer(befehl), eingabe));
     }
 
     /** IllegalArgumentException = message for students, anything else = internal error; both as {ok:false}. */

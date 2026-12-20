@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  * Translates a program to RISC-V with randomly chosen schemes for if-else and loops.
  * Labels are L1, L2, ... in order of appearance.
  *
- * <p>Sources: [HH21, ch. 6], [PH20, ch. 2], [ASU06, ch. 6]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 6], [PH20, ch. 2], [ASU06, ch. 6]. See SOURCES.md.
  */
 public final class RiscvRenderer {
 

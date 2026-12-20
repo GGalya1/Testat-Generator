@@ -1,0 +1,12 @@
+x = 3;
+y = 0;
+while (x > 0) {
+    y = y + x * x;
+    x--;
+}
+if (y > 10) { z = 1; } else { z = 2; }
+
+// Erwartetes Ergebnis (CodeRunnerExamplesTest):
+// ERWARTET: x = 0
+// ERWARTET: y = 14
+// ERWARTET: z = 1

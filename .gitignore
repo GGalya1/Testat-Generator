@@ -2,7 +2,7 @@ target/
 
 # Enthalten Schluessel, Matrikelnummern oder Loesungen - nie committen
 *.werk
-!beispiel/*.werk
+!example/*.werk
 *_zuordnung.csv
 *.zip
 

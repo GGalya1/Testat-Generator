@@ -1,5 +1,5 @@
 // Runs as a web worker so the page does not freeze while generating or running code.
-import { bearbeiten } from "./generator-kern.js";
+import { bearbeiten } from "./generator-core.js";
 
 self.onmessage = async (e) => {
   const { id, typ, auftrag } = e.data;

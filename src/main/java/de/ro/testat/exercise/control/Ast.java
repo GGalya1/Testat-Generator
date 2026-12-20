@@ -6,7 +6,7 @@ import java.util.List;
  * Program model for the control-structure exercises (no nesting). C code, RISC-V code and expected values
  * are generated from it.
  *
- * <p>Sources: [Nystrom21, ch. 5]. See QUELLEN.md.
+ * <p>Sources: [Nystrom21, ch. 5]. See SOURCES.md.
  */
 public final class Ast {
 

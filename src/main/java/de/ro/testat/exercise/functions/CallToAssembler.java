@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.functions;
 
-import de.ro.testat.exercise.Auswahl;
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.exercise.Selection;
 
 import java.util.List;
 import java.util.Random;
@@ -10,12 +10,12 @@ import java.util.Random;
  * "Funktionsaufrufe in RISC-V": translate f and g (see {@link CallChain}) following the calling convention;
  * values that must survive a call belong in s registers or on the stack.
  *
- * <p>Sources: [HH21, ch. 6], [RV-psABI]. See QUELLEN.md.
+ * <p>Sources: [HH21, ch. 6], [RV-psABI]. See SOURCES.md.
  */
 public final class CallToAssembler implements Exercise {
 
     private final String auswahl;
-    private final List<CallChain.Rufer> pool;
+    private final List<CallChain.Caller> pool;
 
     public CallToAssembler() {
         this("zufall");
@@ -23,8 +23,8 @@ public final class CallToAssembler implements Exercise {
 
     /** @param auswahl "zufall" or shapes of the calling function, e.g. "summe,zwei_aufrufe" */
     public CallToAssembler(String auswahl) {
-        this.auswahl = Auswahl.normal(auswahl);
-        this.pool = Auswahl.formen(auswahl, CallChain.Rufer.class, false, "aufruf");
+        this.auswahl = Selection.normal(auswahl);
+        this.pool = Selection.formen(auswahl, CallChain.Caller.class, false, "aufruf");
     }
 
     @Override
@@ -44,9 +44,9 @@ public final class CallToAssembler implements Exercise {
 
     @Override
     public Part generate(Random rng) {
-        CallChain.Programm p = CallChain.zufall(rng, pool, List.of(CallChain.Blatt.values()));
-        CallChain.Funktion g = p.g();
-        CallChain.Funktion f = p.f();
+        CallChain.Program p = CallChain.zufall(rng, pool, List.of(CallChain.Leaf.values()));
+        CallChain.Function g = p.g();
+        CallChain.Function f = p.f();
         String c = p.cCode();
 
         // check: g alone, then f (with g), each against the C interpreter

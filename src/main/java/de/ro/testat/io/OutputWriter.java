@@ -48,7 +48,7 @@ public final class OutputWriter {
     /**
      * One CSV field: line breaks become spaces; fields with ; or " are quoted and " is doubled.
      *
-     * <p>Sources: [RFC4180]. See QUELLEN.md.
+     * <p>Sources: [RFC4180]. See SOURCES.md.
      */
     static String feld(String s) {
         String t = s.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ');
