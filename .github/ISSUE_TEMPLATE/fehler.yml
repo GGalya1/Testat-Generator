@@ -1,0 +1,51 @@
+name: Fehler melden
+description: Etwas auf der Seite funktioniert nicht oder ist falsch
+title: "Fehler: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: seite
+    attributes:
+      label: Seite
+      options:
+        - Testate
+        - Code ausprobieren
+        - Automat üben
+        - Andere
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Was ist passiert, und was hast du erwartet? Screenshots kannst du hier hineinziehen.
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte
+      description: Was muss man nacheinander tun, damit der Fehler wieder auftritt?
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: eingaben
+    attributes:
+      label: Eingaben
+      description: Bei Testaten die Auswahl und der Seed, bei Code der ganze Code, beim Automaten der Befehl und die Signale.
+      render: text
+  - type: input
+    id: browser
+    attributes:
+      label: Browser und Gerät
+      placeholder: Firefox 140 auf Windows 11
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der Seite
+      description: Steht auf der Seite ganz unten links.
+      placeholder: "1.0"

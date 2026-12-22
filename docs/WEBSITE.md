@@ -29,6 +29,7 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   denselben Stand als Git-Tag markieren (z. B. `v1.0`).
 - Feedback: `feedback.html` sendet nichts. Die Links zum Moodle-Forum und zu den GitHub-Issues stehen direkt in der Datei;
   das Forum zu Semesterbeginn anpassen. „Fehler melden“ in der Fußzeile führt zu `feedback.html#fehler`.
+  Das GitHub-Formular für Fehler ist `.github/ISSUE_TEMPLATE/fehler.yml` (gleiche Angaben wie auf der Seite, zusammen ändern).
 - Aussehen: Bootstrap-Klassen direkt im HTML bzw. in den `.js`-Dateien. Klassen mit `js-` am Anfang haben kein Aussehen,
   darüber findet das JavaScript die Elemente. Bootstrap aktualisieren: `dist/css/bootstrap.min.css` und `LICENSE` aus dem
   npm-Paket `bootstrap` nach `web/bootstrap/` kopieren und die Version hier und in `SOURCES.md` anpassen.
