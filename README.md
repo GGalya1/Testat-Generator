@@ -11,7 +11,7 @@ try out your own code and practice the control unit – right in your browser, n
 ## Contents
 
 - [What the site is for](#what-the-site-is-for)
-- [The three pages](#the-three-pages)
+- [The pages](#the-pages)
 - [Tested browsers](#tested-browsers)
 - [Tested platforms](#tested-platforms)
 - [More about the project](#more-about-the-project)
@@ -25,7 +25,7 @@ try out your own code and practice the control unit – right in your browser, n
 These Testate are for practice: the exercises in the real Testat are different. Everything runs in your browser;
 nothing is sent or stored.
 
-## The three pages
+## The pages
 
 The site itself is in German.
 
@@ -34,6 +34,7 @@ The site itself is in German.
 | [Testate](https://ggalya1.github.io/Testat-Generator/) | Generate a whole Testat (1–4) or your own selection of exercises, with solutions, as a ZIP for ShareLaTeX. Share the seed and others get the same Testat. |
 | [Code ausprobieren](https://ggalya1.github.io/Testat-Generator/code-runner.html) | Run your own RISC-V assembly or C code: you see errors and the values at the end. It does not grade whether your solution is correct. |
 | [Automat üben](https://ggalya1.github.io/Testat-Generator/fsm-trainer.html) | Practice the control unit (FSM) of the multicycle processor (Testat 3). Checking shows the first mistake, not the solution. |
+| [Feedback geben](https://ggalya1.github.io/Testat-Generator/feedback.html) | Where to give feedback or report a mistake, and what to include. |
 
 ## Tested browsers
 

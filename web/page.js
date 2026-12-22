@@ -1,10 +1,18 @@
-// Shared helpers for all pages (app.js, code-runner.js, fsm-trainer.js).
+// Shared helpers for all pages (app.js, code-runner.js, fsm-trainer.js); feedback.html loads only this file.
 
 // Footer of all pages. Update at the start of each semester, together with the git tag.
 const KURS = "Rechnerorganisation (TU Darmstadt), SoSe27";
 const VERSION = "1.0";
 
-document.querySelector("#fusszeile").textContent = `${KURS}, Version\u00a0${VERSION}`;
+const fusszeile = document.querySelector("#fusszeile");
+fusszeile.classList.add("d-flex", "flex-wrap", "justify-content-between", "column-gap-3");
+const stand = document.createElement("span");
+stand.textContent = `${KURS}, Version\u00a0${VERSION}`;
+const fehlerLink = document.createElement("a");
+fehlerLink.href = "feedback.html#fehler";
+fehlerLink.className = "text-reset ms-auto";
+fehlerLink.textContent = "Fehler melden";
+fusszeile.replaceChildren(stand, fehlerLink);
 
 /** Status line (#status) below the button; fehler = red. */
 export function meldung(text, fehler = false) {

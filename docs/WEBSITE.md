@@ -21,12 +21,14 @@ jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8
   weil der JavaScript-Stack nicht mehr hergibt. Bei verschachtelten Blöcken (und auf Handys) ist er schon früher voll;
   die Meldung ist dann dieselbe, nur mit kleinerer Zahl (`CInterpreter.stackVoll`).
 - `web/` – die Seite: `index.html` + `app.js` (Testate), `code-runner.html` + `code-runner.js`
-  (Code ausprobieren), `fsm-trainer.html` + `fsm-trainer.js` (Automat üben), `bootstrap/` (Bootstrap 5.3.9, unverändert, lokal), `style.css` (nur was Bootstrap nicht kann), `connection.js` (Verbindung zum
+  (Code ausprobieren), `fsm-trainer.html` + `fsm-trainer.js` (Automat üben), `feedback.html` (Feedback geben, nur Text und Links), `bootstrap/` (Bootstrap 5.3.9, unverändert, lokal), `style.css` (nur was Bootstrap nicht kann), `connection.js` (Verbindung zum
   Worker) und `page.js` (Statuszeile, localStorage) für alle Seiten, `generator-worker.js` + `generator-core.js` (Generator im Web Worker),
   `zip.js` (ZIP ohne Bibliothek). Die LaTeX-Dateien aus `src/main/resources/latex` werden nach `target/site/latex` kopiert und von der Seite geladen.
 - Fußzeile (Kurs, Semester, Version): `KURS` und `VERSION` oben in `web/page.js`, Semester im PDF:
   `src/main/resources/latex/header.tex` (zwei Stellen). Zu Semesterbeginn beides anpassen und
   denselben Stand als Git-Tag markieren (z. B. `v1.0`).
+- Feedback: `feedback.html` sendet nichts. Die Links zum Moodle-Forum und zu den GitHub-Issues stehen direkt in der Datei;
+  das Forum zu Semesterbeginn anpassen. „Fehler melden“ in der Fußzeile führt zu `feedback.html#fehler`.
 - Aussehen: Bootstrap-Klassen direkt im HTML bzw. in den `.js`-Dateien. Klassen mit `js-` am Anfang haben kein Aussehen,
   darüber findet das JavaScript die Elemente. Bootstrap aktualisieren: `dist/css/bootstrap.min.css` und `LICENSE` aus dem
   npm-Paket `bootstrap` nach `web/bootstrap/` kopieren und die Version hier und in `SOURCES.md` anpassen.

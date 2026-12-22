@@ -4,6 +4,9 @@
 /* The whole row of a Testat is clickable */
 label.stretched-link { cursor: pointer; }
 
+/* Light/dark button: same width and height, so it is a circle */
+#thema { width: 2rem; height: 2rem; }
+
 /* Code field: a tab is as wide as 4 spaces */
 textarea { tab-size: 4; }
 

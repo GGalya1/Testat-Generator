@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RO Helpy</title>
+  <meta name="description" content="Feedback zur Seite geben oder einen Fehler melden.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- Set light/dark before the first paint (otherwise the light page flashes); button: page.js -->
+  <script>try{document.documentElement.dataset.bsTheme=localStorage.getItem("ro-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
+  <script type="module" src="page.js"></script>
+</head>
+<body>
+  <main class="container py-4">
+    <div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+      <nav class="nav nav-underline border-bottom mb-4" aria-label="Bereiche">
+        <a class="nav-link text-body-secondary" href="./">Testate</a>
+        <a class="nav-link text-body-secondary" href="code-runner.html">Code ausprobieren</a>
+        <a class="nav-link text-body-secondary" href="fsm-trainer.html">Automat üben</a>
+        <a class="nav-link active" href="feedback.html" aria-current="page">Feedback geben</a>
+        <button type="button" id="thema" class="btn btn-outline-secondary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 p-0 align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
+      </nav>
+      <h1 class="h2 fw-bold">Feedback geben</h1>
+      <p>Fehler gefunden, etwas unklar oder eine Idee? Schreib uns an einer der beiden Stellen:</p>
+
+      <!--  TODO: Link von moodle durch RO Forum ersetzen (wenn das Modul freigeschaltet wird) -->
+      <ul class="mb-4">
+        <li><a href="https://moodle.informatik.tu-darmstadt.de/" target="_blank" rel="noopener">Forum im Moodle-Kurs</a></li>
+        <li><a href="https://github.com/GGalya1/Testat-Generator/issues/new" target="_blank" rel="noopener">Issue auf GitHub</a> (öffentlich, Konto nötig)</li>
+      </ul>
+
+      <h2 id="fehler" class="h4 fw-bold">Fehler melden</h2>
+      <p>Mit diesen Angaben können wir den Fehler nachstellen:</p>
+      <ul>
+        <li><strong>Seite:</strong> Testate, Code ausprobieren oder Automat üben</li>
+        <li><strong>Problem:</strong> Was ist passiert, und was hast du erwartet? Fehlermeldung kopieren oder Screenshot anhängen.</li>
+        <li><strong>Schritte:</strong> Was muss man nacheinander tun, damit der Fehler wieder auftritt?</li>
+        <li><strong>Eingaben:</strong> bei Testaten die Auswahl und der Seed, bei Code der ganze Code, beim Automaten der Befehl und die Signale</li>
+        <li><strong>Browser und Gerät:</strong> zum Beispiel Firefox 140 auf Windows 11</li>
+        <li><strong>Version der Seite:</strong> steht ganz unten links</li>
+      </ul>
+      <footer id="fusszeile" class="border-top mt-5 pt-3 small text-body-secondary"></footer>
+    </div>
+    </div>
+  </main>
+</body>
+</html>
