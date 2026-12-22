@@ -35,8 +35,8 @@ final class ConventionCheck {
         for (int i = 0; i < anzahlS; i++) {
             was.append(", s").append(i);
         }
-        t.b("addi sp, sp, -" + r, "Platz fuer " + was);
-        t.b("sw   ra, " + (r - 4) + "(sp)", "Ruecksprungadresse sichern");
+        t.b("addi sp, sp, -" + r, "Platz für " + was);
+        t.b("sw   ra, " + (r - 4) + "(sp)", "Rücksprungadresse sichern");
         for (int i = 0; i < anzahlS; i++) {
             t.b("sw   s" + i + ", " + (r - 8 - 4 * i) + "(sp)", "s" + i + " des Aufrufers sichern");
         }
@@ -45,9 +45,9 @@ final class ConventionCheck {
     static void epilog(AsmText t, int anzahlS) {
         int r = rahmen(anzahlS);
         for (int i = anzahlS - 1; i >= 0; i--) {
-            t.b("lw   s" + i + ", " + (r - 8 - 4 * i) + "(sp)", i == anzahlS - 1 ? "gesicherte Register zurueck" : null);
+            t.b("lw   s" + i + ", " + (r - 8 - 4 * i) + "(sp)", i == anzahlS - 1 ? "gesicherte Register zurück" : null);
         }
-        t.b("lw   ra, " + (r - 4) + "(sp)", anzahlS == 0 ? "Ruecksprungadresse zurueck" : null);
+        t.b("lw   ra, " + (r - 4) + "(sp)", anzahlS == 0 ? "Rücksprungadresse zurück" : null);
         t.b("addi sp, sp, " + r, "Stack freigeben");
         t.b("jalr zero, 0(ra)", "ret");
     }
@@ -123,7 +123,7 @@ final class ConventionCheck {
                     : RiscvMachine.runStreng(p, 2_000_000, start, 31L * modus + erwartet);
             String wo = aufruf(name, args) + (modus == 0 ? "" : " (strenger Modus)");
             if (e.abgebrochen()) {
-                throw new IllegalStateException("Interner Fehler: Musterloesung bricht ab bei " + wo + ": " + e.meldungen()
+                throw new IllegalStateException("Interner Fehler: Musterlösung bricht ab bei " + wo + ": " + e.meldungen()
                         + "\n" + prog.text());
             }
             int[] x = e.ende();
@@ -132,11 +132,11 @@ final class ConventionCheck {
                         + erwartet + "\n" + prog.text());
             }
             if (x[2] != e.start()[2]) {
-                throw new IllegalStateException("Interner Fehler: sp nach " + wo + " veraendert");
+                throw new IllegalStateException("Interner Fehler: sp nach " + wo + " verändert");
             }
             for (int r : S_REG) {
                 if (x[r] != start.get(r)) {
-                    throw new IllegalStateException("Interner Fehler: s-Register x" + r + " nach " + wo + " veraendert");
+                    throw new IllegalStateException("Interner Fehler: s-Register x" + r + " nach " + wo + " verändert");
                 }
             }
         }
@@ -168,7 +168,7 @@ final class ConventionCheck {
     }
 
     /** Introduction of the model solution (same for all function exercises). */
-    static final String LOESUNG_EINLEITUNG = "M\\\"ogliche L\\\"osung (Pseudobefehle wie \\texttt{li}, \\texttt{mv}, "
+    static final String LOESUNG_EINLEITUNG = "Mögliche Lösung (Pseudobefehle wie \\texttt{li}, \\texttt{mv}, "
             + "\\texttt{call}, \\texttt{ret} sind ebenso richtig";
 
     /** Computes an argument expression ("v", "v + w", "v - w", "v * w") into ziel. */

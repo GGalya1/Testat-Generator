@@ -63,28 +63,28 @@ public final class CallToAssembler implements Exercise {
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
         a.append("\\item Implementieren Sie ").append(gT).append(" und ").append(fT).append(" in RISC-V-Assembler. Halten Sie sich "
                 + "an die Aufrufkonventionen: Argumente stehen der Reihe nach in \\texttt{a0}, \\texttt{a1}, das Ergebnis in "
-                + "\\texttt{a0}. Eine aufgerufene Funktion darf alle \\texttt{t}- und \\texttt{a}-Register ver\\\"andern, muss "
-                + "aber \\texttt{sp} und alle \\texttt{s}-Register wiederherstellen. F\\\"ur die Multiplikation d\\\"urfen Sie "
+                + "\\texttt{a0}. Eine aufgerufene Funktion darf alle \\texttt{t}- und \\texttt{a}-Register verändern, muss "
+                + "aber \\texttt{sp} und alle \\texttt{s}-Register wiederherstellen. Für die Multiplikation dürfen Sie "
                 + "die M-Erweiterung verwenden.\n");
         a.append(ConventionCheck.hauptprogrammItem(aufruf));
         a.append("\\end{enumerate}\n");
 
         AsmText loesung = ConventionCheck.main(f.name(), f.params(), p.aufgabe()).anhaengen(p.asm());
         StringBuilder l = new StringBuilder();
-        l.append(ConventionCheck.LOESUNG_EINLEITUNG).append("; die Funktionen d\\\"urfen in beliebiger Reihenfolge stehen):\n");
+        l.append(ConventionCheck.LOESUNG_EINLEITUNG).append("; die Funktionen dürfen in beliebiger Reihenfolge stehen):\n");
         l.append(loesung.listing(false, true));
         l.append("{\\sloppy Kontrollwerte: ").append(String.join(", ", kg)).append("; ").append(String.join(", ", kf))
                 .append(". Mit \\texttt{").append(aufruf).append("} muss am Ende \\texttt{a0} = ").append(ergebnis)
                 .append(" sein.\\par}\n");
         l.append("\\textbf{Worauf achten:}\n\\begin{itemize}\n");
         l.append("\\item ").append(gT).append(" ruft nichts auf (Blattfunktion): \\texttt{ra} bleibt erhalten, ein Stackrahmen "
-                + "ist nicht n\\\"otig, solange nur \\texttt{t}- und \\texttt{a}-Register benutzt werden. Benutzt ").append(gT)
+                + "ist nicht nötig, solange nur \\texttt{t}- und \\texttt{a}-Register benutzt werden. Benutzt ").append(gT)
                 .append(" \\texttt{s}-Register, muss es diese sichern.\n");
         l.append("\\item ").append(fT).append(" muss \\texttt{ra} sichern, weil \\texttt{jal ra, ").append(g.name())
-                .append("} es \\\"uberschreibt; Stackrahmen am Ende wieder freigeben.\n");
+                .append("} es überschreibt; Stackrahmen am Ende wieder freigeben.\n");
         l.append("\\item Nach \\texttt{jal ra, ").append(g.name()).append("} sind alle \\texttt{t}- und \\texttt{a}-Register "
-                + "au\\ss{}er \\texttt{a0} als zerst\\\"ort anzusehen -- auch wenn die eigene Fassung von ").append(gT)
-                .append(" sie zuf\\\"allig nicht ver\\\"andert. Verl\\\"asst sich ").append(fT).append(" darauf, ist das ein Fehler.\n");
+                + "außer \\texttt{a0} als zerstört anzusehen -- auch wenn die eigene Fassung von ").append(gT)
+                .append(" sie zufällig nicht verändert. Verlässt sich ").append(fT).append(" darauf, ist das ein Fehler.\n");
         for (String h : p.hinweise()) {
             l.append("\\item ").append(h).append('\n');
         }

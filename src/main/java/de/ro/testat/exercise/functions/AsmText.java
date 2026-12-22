@@ -116,7 +116,7 @@ final class AsmText {
     RiscvParser.Program programm() {
         RiscvParser.Program p = RiscvParser.parse(text());
         if (!p.fehlerfrei()) {
-            throw new IllegalStateException("Interner Fehler: Musterloesung nicht uebersetzbar: " + p.meldungen() + "\n" + text());
+            throw new IllegalStateException("Interner Fehler: Musterlösung nicht übersetzbar: " + p.meldungen() + "\n" + text());
         }
         return p;
     }
@@ -124,7 +124,7 @@ final class AsmText {
     RiscvMachine.Result run(Map<Integer, Integer> start) {
         RiscvMachine.Result e = RiscvMachine.run(programm(), 1_000_000, start);
         if (e.abgebrochen()) {
-            throw new IllegalStateException("Interner Fehler: Musterloesung bricht ab: " + e.meldungen() + "\n" + text());
+            throw new IllegalStateException("Interner Fehler: Musterlösung bricht ab: " + e.meldungen() + "\n" + text());
         }
         return e;
     }

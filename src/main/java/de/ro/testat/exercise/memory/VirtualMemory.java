@@ -66,17 +66,17 @@ public final class VirtualMemory implements Exercise {
         int vpnHex = (vpnBits + 3) / 4;
         int ppnHex = Math.max(1, (ppnBits + 3) / 4);
         StringBuilder a = new StringBuilder();
-        a.append("Ein System hat 32-Bit-virtuelle Adressen, ").append(paBits).append("-Bit-physische Adressen und Seiten der Gr\\\"o\\ss{}e ")
+        a.append("Ein System hat 32-Bit-virtuelle Adressen, ").append(paBits).append("-Bit-physische Adressen und Seiten der Größe ")
                 .append(CacheModel.groesse(seite)).append(". Ein Seitentabelleneintrag besteht aus einem Valid-Bit und der "
                 + "physischen Seitennummer (PPN).\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
         a.append("\\item Wie viele Bit haben Seitenoffset, virtuelle Seitennummer (VPN) und PPN? Wie viele virtuelle und wie viele "
                 + "physische Seiten gibt es?\n");
-        a.append("\\item Wie viele Eintr\\\"age hat die Seitentabelle, und wie viele Bit belegt sie insgesamt?\n");
+        a.append("\\item Wie viele Einträge hat die Seitentabelle, und wie viele Bit belegt sie insgesamt?\n");
         a.append("\\item Ausschnitt der Seitentabelle (links) und Inhalt des TLB (rechts, voll assoziativ):\n");
         a.append("\\begin{center}\n").append(seitentabelle(zeigen, vpnHex, ppnHex)).append("\\hspace{1.5cm}\n")
                 .append(tlbTabelle(tlb, vpnHex, ppnHex)).append("\\end{center}\n");
-        a.append("\\\"Ubersetzen Sie die virtuellen Adressen. Geben Sie VPN, Offset, ob der TLB trifft und die physische Adresse "
+        a.append("Übersetzen Sie die virtuellen Adressen. Geben Sie VPN, Offset, ob der TLB trifft und die physische Adresse "
                 + "an (oder \\enquote{Seitenfehler}).\n");
         a.append(uebersetzung(va, null, off, vpnHex, tabelle, tlb, paBits));
         a.append("\\end{enumerate}\n");
@@ -88,7 +88,7 @@ public final class VirtualMemory implements Exercise {
                 .append(" = ").append(vpnBits).append("$~Bit, PPN $").append(paBits).append(" - ").append(off).append(" = ").append(ppnBits)
                 .append("$~Bit. $2^{").append(vpnBits).append("}$ virtuelle Seiten, $2^{").append(ppnBits).append("} = ")
                 .append(MemTex.zahl(1L << ppnBits)).append("$ physische Seiten.\n");
-        l.append("\\item $2^{").append(vpnBits).append("} = ").append(MemTex.zahl(eintraege)).append("$ Eintr\\\"age zu je $1 + ")
+        l.append("\\item $2^{").append(vpnBits).append("} = ").append(MemTex.zahl(eintraege)).append("$ Einträge zu je $1 + ")
                 .append(ppnBits).append(" = ").append(1 + ppnBits).append("$~Bit, zusammen $2^{").append(vpnBits).append("} \\cdot ")
                 .append(1 + ppnBits).append(" = ").append(MemTex.zahl(bits)).append("$~Bit.\n");
         l.append("\\item Die unteren ").append(off).append("~Bit bleiben, die VPN wird durch die PPN ersetzt.\n")
@@ -110,7 +110,7 @@ public final class VirtualMemory implements Exercise {
         long viaBits = ((long) ppn << off) | (va & ((1L << off) - 1));
         long viaDiv = (long) ppn * (1L << off) + Integer.toUnsignedLong(va) % (1L << off);
         if (viaBits != viaDiv) {
-            throw new IllegalStateException("Interner Fehler: Uebersetzung");
+            throw new IllegalStateException("Interner Fehler: Übersetzung");
         }
         return viaBits;
     }

@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 /**
  * Parses the parameter of an exercise ("typ:parameter" in --aufgaben): empty = "zufall", otherwise
  * a list of forms from a catalogue or exactly one variant. Error messages list the allowed values.
+ * Names may be typed with umlauts or as ASCII ("zählen" = "zaehlen"); messages show umlauts.
  */
 public final class Selection {
 
@@ -39,15 +40,15 @@ public final class Selection {
             T treffer = katalog.stream().filter(x -> schluessel(name.apply(x)).equals(n)).findFirst()
                     .or(() -> praefix ? katalog.stream().filter(x -> schluessel(name.apply(x)).startsWith(n)).findFirst()
                             : java.util.Optional.empty())
-                    .orElseThrow(() -> new IllegalArgumentException("Unbekannte Auswahl fuer " + aufgabe + ": " + teil.trim()
-                            + " (erlaubt: " + katalog.stream().map(x -> name.apply(x).toLowerCase(Locale.ROOT))
+                    .orElseThrow(() -> new IllegalArgumentException("Unbekannte Auswahl für " + aufgabe + ": " + teil.trim()
+                            + " (erlaubt: " + katalog.stream().map(x -> anzeige(name.apply(x)))
                             .collect(Collectors.joining(", ")) + " oder zufall)"));
             out.add(treffer);
         }
         if (out.isEmpty()) {
             // e.g. only ","
-            throw new IllegalArgumentException("Keine Auswahl fuer " + aufgabe + " (erlaubt: " + katalog.stream()
-                    .map(x -> name.apply(x).toLowerCase(Locale.ROOT)).collect(Collectors.joining(", ")) + " oder zufall)");
+            throw new IllegalArgumentException("Keine Auswahl für " + aufgabe + " (erlaubt: " + katalog.stream()
+                    .map(x -> anzeige(name.apply(x))).collect(Collectors.joining(", ")) + " oder zufall)");
         }
         return List.copyOf(out);
     }
@@ -57,16 +58,28 @@ public final class Selection {
         return liste(auswahl, Arrays.asList(typ.getEnumConstants()), Enum::name, praefix, aufgabe);
     }
 
-    /** Exactly one of the allowed variants or "zufall" (returned in lower case). */
+    /** Exactly one of the allowed variants or "zufall" (returned in lower case, as ASCII). */
     public static String variante(String auswahl, String aufgabe, String... erlaubt) {
-        String a = normal(auswahl).toLowerCase(Locale.ROOT);
+        String a = ascii(normal(auswahl).toLowerCase(Locale.ROOT));
         if (a.equals("zufall") || Arrays.asList(erlaubt).contains(a)) {
             return a;
         }
-        throw new IllegalArgumentException(aufgabe + ": Parameter " + String.join(", ", erlaubt) + " oder zufall");
+        throw new IllegalArgumentException(aufgabe + ": Parameter "
+                + Arrays.stream(erlaubt).map(Selection::anzeige).collect(Collectors.joining(", ")) + " oder zufall");
     }
 
     private static String schluessel(String s) {
-        return s.trim().toLowerCase(Locale.ROOT).replace('-', '_');
+        return ascii(s.trim().toLowerCase(Locale.ROOT)).replace('-', '_');
+    }
+
+    /** Lower-case text with umlauts -&gt; spelling of the names in the code ("größer" -&gt; "groesser"). */
+    private static String ascii(String s) {
+        return s.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss");
+    }
+
+    /** Name from the code as students see it: SUMME_GROESSER -&gt; "summe_größer". */
+    public static String anzeige(String name) {
+        return name.toLowerCase(Locale.ROOT).replace("groesse", "größe")
+                .replace("ae", "ä").replace("oe", "ö").replace("ue", "ü");
     }
 }

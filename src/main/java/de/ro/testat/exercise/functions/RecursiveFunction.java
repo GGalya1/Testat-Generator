@@ -126,7 +126,7 @@ final class RecursiveFunction {
         AsmText t = new AsmText();
         t.marke(name);
         ConventionCheck.prolog(t, zwei ? 2 : 1);
-        t.b("addi s0, a0, 0", "n in s0 (bleibt ueber Aufrufe erhalten)");
+        t.b("addi s0, a0, 0", "n in s0 (bleibt über Aufrufe erhalten)");
         switch (form) {
             case PROD, FIB, FIB_MUL -> {
                 int grenze = form == Form.PROD ? c : 2;

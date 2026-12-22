@@ -24,7 +24,7 @@ class EncoderLlvmTest {
 
     @Test
     void allMnemonicsMatchLlvmMc() throws Exception {
-        assumeTrue(llvmAvailable(), "llvm-mc nicht gefunden - Test uebersprungen");
+        assumeTrue(llvmAvailable(), "llvm-mc nicht gefunden - Test übersprungen");
 
         List<String> asm = new ArrayList<>();
         List<Long> expected = new ArrayList<>();
@@ -56,7 +56,7 @@ class EncoderLlvmTest {
         }
         assertEquals(asm.size(), got.size(), "llvm-mc hat nicht alle Befehle kodiert:\n" + out);
         for (int i = 0; i < asm.size(); i++) {
-            assertEquals(expected.get(i), got.get(i), "Falsche Kodierung fuer: " + asm.get(i));
+            assertEquals(expected.get(i), got.get(i), "Falsche Kodierung für: " + asm.get(i));
         }
     }
 

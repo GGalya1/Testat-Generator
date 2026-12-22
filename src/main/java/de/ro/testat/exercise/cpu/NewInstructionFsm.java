@@ -54,7 +54,7 @@ public final class NewInstructionFsm implements Exercise {
     /** What the given FSM already contains. */
     public enum Given {
         FETCH_DECODE("nur Fetch und Decode", State.S0, State.S1),
-        WITH_LW("Fetch, Decode und die Zust\\\"ande f\\\"ur \\texttt{lw}", State.S0, State.S1, State.S2, State.S3, State.S4);
+        WITH_LW("Fetch, Decode und die Zustände für \\texttt{lw}", State.S0, State.S1, State.S2, State.S3, State.S4);
 
         final String text;
         final List<State> states;
@@ -146,7 +146,7 @@ public final class NewInstructionFsm implements Exercise {
         }
         for (long seed = 0; seed < 50; seed++) {
             if (!Datapath.simulate(ins.goal(), best.steps(), seed)) {
-                throw new IllegalStateException("Interner Fehler: Steuerfolge fuer " + ins.mnemonic() + " falsch: " + best.steps());
+                throw new IllegalStateException("Interner Fehler: Steuerfolge für " + ins.mnemonic() + " falsch: " + best.steps());
             }
         }
         return Optional.of(best);
@@ -278,24 +278,24 @@ public final class NewInstructionFsm implements Exercise {
         a.append("Wirkung & ").append(rtl(ins.goal())).append(" \\\\\n\\hline\n\\end{tabular}\\end{center}\n");
         a.append("{\\small PC ist die Adresse des Befehls, imm der vom Decoder erzeugte Direktwert (ImmExt), "
                 + "Mem[$x$] das Speicherwort an Adresse $x$.}\\par\\medskip\n");
-        a.append("Der Datenpfad bleibt unver\\\"andert. Pro Takt sind h\\\"ochstens eine ALU-Operation, ein Speicherzugriff "
-                + "und ein Schreibzugriff auf das Registerfeld m\\\"oglich. Ergebnisse von ALU und Speicher stehen erst im "
-                + "n\\\"achsten Takt (in ALUOut bzw.\\ Data) f\\\"ur das Registerfeld oder als Speicheradresse zur Verf\\\"ugung. "
-                + "Vorhandene Zust\\\"ande d\\\"urfen wiederverwendet werden.\n");
+        a.append("Der Datenpfad bleibt unverändert. Pro Takt sind höchstens eine ALU-Operation, ein Speicherzugriff "
+                + "und ein Schreibzugriff auf das Registerfeld möglich. Ergebnisse von ALU und Speicher stehen erst im "
+                + "nächsten Takt (in ALUOut bzw.\\ Data) für das Registerfeld oder als Speicheradresse zur Verfügung. "
+                + "Vorhandene Zustände dürfen wiederverwendet werden.\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Erg\\\"anzen Sie den Zustandsautomaten so, dass \\texttt{").append(ins.mnemonic())
-                .append("} m\\\"oglichst wenige Takte ben\\\"otigt (Zust\\\"ande und \\\"Uberg\\\"ange mit Bedingung).\n");
-        a.append("\\item Geben Sie f\\\"ur jeden neuen Zustand die Steuersignale an.\n");
-        a.append("\\item Wie viele Takte ben\\\"otigt \\texttt{").append(ins.mnemonic()).append("}?\n");
+        a.append("\\item Ergänzen Sie den Zustandsautomaten so, dass \\texttt{").append(ins.mnemonic())
+                .append("} möglichst wenige Takte benötigt (Zustände und Übergänge mit Bedingung).\n");
+        a.append("\\item Geben Sie für jeden neuen Zustand die Steuersignale an.\n");
+        a.append("\\item Wie viele Takte benötigt \\texttt{").append(ins.mnemonic()).append("}?\n");
         a.append("\\end{enumerate}\n");
         a.append("Gegeben ist das Steuerwerk mit ").append(given.text)
-                .append(". Tragen Sie Ihre Erg\\\"anzungen direkt ein:\n");
+                .append(". Tragen Sie Ihre Ergänzungen direkt ein:\n");
         a.append("\\begin{center}\n").append(diagram(p, opcode, false)).append("\\end{center}\n");
 
         StringBuilder l = new StringBuilder();
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item M\\\"ogliche L\\\"osung mit minimaler Taktzahl, neue Teile farbig. Andere L\\\"osungen mit "
-                + "gleicher Taktzahl sind ebenfalls richtig (z.\\,B. eigene Zust\\\"ande statt wiederverwendeter).\n");
+        l.append("\\item Mögliche Lösung mit minimaler Taktzahl, neue Teile farbig. Andere Lösungen mit "
+                + "gleicher Taktzahl sind ebenfalls richtig (z.\\,B. eigene Zustände statt wiederverwendeter).\n");
         l.append("\\begin{center}\n").append(diagram(p, opcode, true)).append("\\end{center}\n");
         l.append("\\item \\begin{tabular}[t]{p{3.2cm}p{3.6cm}p{6.6cm}}\n\\hline\n"
                 + "\\textbf{Zustand} & \\textbf{Steuersignale} & \\textbf{Wirkung} \\\\\n\\hline\n");

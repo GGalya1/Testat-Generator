@@ -85,7 +85,7 @@ public final class Fingerprint {
     }
 
     static String text(Map<String, String> werte) {
-        StringBuilder sb = new StringBuilder("# Erwartete Pruefsummen, erzeugt mit: Fingerprint --write (siehe Klasse)\n");
+        StringBuilder sb = new StringBuilder("# Erwartete Prüfsummen, erzeugt mit: Fingerprint --write (siehe Klasse)\n");
         werte.forEach((k, v) -> sb.append(k).append(" = ").append(v).append('\n'));
         return sb.toString();
     }

@@ -84,7 +84,7 @@ final class RecursionForms {
         List<String> h = new ArrayList<>();
         h.add(tt("n") + " wird nach dem Aufruf noch gebraucht: in " + tt("s0") + " (selbst gesichert) oder auf dem Stack aufbewahren.");
         if (!r.form.eineRekursion) {
-            h.add("Das Ergebnis des ersten Aufrufs muss den zweiten Aufruf \\\"uberleben (hier " + tt("s1") + ").");
+            h.add("Das Ergebnis des ersten Aufrufs muss den zweiten Aufruf überleben (hier " + tt("s1") + ").");
         }
         return new Instance(form, r.name, List.of("n"), r.cCode(), r.funktion(false), kontrolle, new int[]{k}, h);
     }
@@ -154,7 +154,7 @@ final class RecursionForms {
         ConventionCheck.epilog(t, 0);
         List<String> h = new ArrayList<>();
         h.add("Nach dem Aufruf wird kein alter Wert mehr gebraucht: nur " + tt("ra") + " sichern, keine "
-                + tt("s") + "-Register n\\\"otig. " + tt("rem") + " f\\\"ur den Rest.");
+                + tt("s") + "-Register nötig. " + tt("rem") + " für den Rest.");
         if (!schritte) {
             h.add("Auch richtig: Endaufruf ohne Stackrahmen (" + tt("jal zero, " + n) + " bzw.\\ " + tt("j " + n) + ").");
         }
@@ -189,18 +189,18 @@ final class RecursionForms {
             t.b("addi a0, a0, 1", "1 + ...");
             t.marke("L2");
             ConventionCheck.epilog(t, 0);
-            h.add("Nach dem Aufruf wird nur 1 addiert: au\\ss{}er " + tt("ra") + " muss nichts gesichert werden.");
+            h.add("Nach dem Aufruf wird nur 1 addiert: außer " + tt("ra") + " muss nichts gesichert werden.");
         } else {
             ConventionCheck.prolog(t, 1);
             t.b("addi t0, zero, " + basis);
             t.b("blt  a0, t0, L1", "n < " + basis + ": Ergebnis n steht schon in a0");
-            t.b("rem  s0, a0, t0", "n % " + basis + " (muss den Aufruf ueberleben)");
+            t.b("rem  s0, a0, t0", "n % " + basis + " (muss den Aufruf überleben)");
             t.b("div  a0, a0, t0", "n / " + basis);
             t.b("jal  ra, " + n);
             t.b("add  a0, s0, a0");
             t.marke("L1");
             ConventionCheck.epilog(t, 1);
-            h.add(tt("n % " + basis) + " muss den Aufruf \\\"uberleben (" + tt("s0") + "), " + tt("t0") + " nicht.");
+            h.add(tt("n % " + basis) + " muss den Aufruf überleben (" + tt("s0") + "), " + tt("t0") + " nicht.");
         }
         h.add(tt("div") + " und " + tt("rem") + " aus der M-Erweiterung; die Konstante " + basis + " zuerst in ein Register laden.");
         return new Instance(Form.ZIFFERN, n, List.of("n"), c, t,
@@ -229,19 +229,19 @@ final class RecursionForms {
             t.b("addi a0, a0, 1", "1 + ...");
             t.marke("L1");
             ConventionCheck.epilog(t, 0);
-            h.add("Nach dem Aufruf wird nur 1 addiert: au\\ss{}er " + tt("ra") + " muss nichts gesichert werden.");
+            h.add("Nach dem Aufruf wird nur 1 addiert: außer " + tt("ra") + " muss nichts gesichert werden.");
         } else {
             ConventionCheck.prolog(t, 1);
             t.b("beq  a0, zero, L1", "n == 0: Ergebnis 0 steht schon in a0");
-            t.b("andi s0, a0, " + maske, "n & " + maske + " (muss den Aufruf ueberleben)");
+            t.b("andi s0, a0, " + maske, "n & " + maske + " (muss den Aufruf überleben)");
             t.b("srai a0, a0, " + s, "n >> " + s);
             t.b("jal  ra, " + n);
             t.b("add  a0, s0, a0");
             t.marke("L1");
             ConventionCheck.epilog(t, 1);
-            h.add(tt("n \\& " + maske) + " muss den Aufruf \\\"uberleben (" + tt("s0") + ").");
+            h.add(tt("n \\& " + maske) + " muss den Aufruf überleben (" + tt("s0") + ").");
         }
-        h.add(tt("\\&") + " wird zu " + tt("andi") + ", " + tt(">>") + " zu " + tt("srai") + " (" + tt("srli") + " ist f\\\"ur positive "
+        h.add(tt("\\&") + " wird zu " + tt("andi") + ", " + tt(">>") + " zu " + tt("srai") + " (" + tt("srli") + " ist für positive "
                 + tt("n") + " ebenso richtig).");
         return new Instance(Form.BITS, n, List.of("n"), c, t,
                 args(new int[]{0}, new int[]{1}, new int[]{5}, new int[]{12}, new int[]{37}, new int[]{100}, new int[]{255}),
@@ -284,7 +284,7 @@ final class RecursionForms {
         List<String> h = List.of(
                 "Zwei Aufrufstellen, aber nach jedem Aufruf wird nur eine Konstante addiert: nur " + tt("ra") + " sichern.",
                 tt("n % 2") + " als " + tt("andi") + " (oder " + tt("rem") + "), " + tt("n / 2") + " als " + tt("srai")
-                        + " (oder " + tt("div") + ") -- f\\\"ur positive " + tt("n") + " gleichwertig.");
+                        + " (oder " + tt("div") + ") -- für positive " + tt("n") + " gleichwertig.");
         List<Integer> start = List.of(3, 5, 6, 7, 9, 10, 12);
         return new Instance(Form.COLLATZ, n, List.of("n"), c, t,
                 args(new int[]{1}, new int[]{2}, new int[]{3}, new int[]{4}, new int[]{5}, new int[]{6}, new int[]{7}),
@@ -376,7 +376,7 @@ final class RecursionForms {
         List<String> h = List.of(
                 tt("a > b") + " ist " + tt("b < a") + ": " + tt("blt a1, a0, ...") + " bzw.\\ umgekehrt " + tt("bge a1, a0, ...") + ".",
                 "Nur " + tt("a") + " wird nach dem Aufruf gebraucht (" + tt("s0") + "); " + tt("b") + " kann in " + tt("a1")
-                        + " bleiben, weil es vor dem Aufruf nicht ver\\\"andert wird.");
+                        + " bleiben, weil es vor dem Aufruf nicht verändert wird.");
         int a = 1 + rng.nextInt(3);
         return new Instance(Form.BEREICH, n, List.of("a", "b"), c, t,
                 args(new int[]{1, 4}, new int[]{2, 5}, new int[]{3, 3}, new int[]{5, 2}, new int[]{0, 6}, new int[]{-2, 3}),

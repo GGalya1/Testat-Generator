@@ -77,7 +77,7 @@ final class CallChain {
                 return p;
             }
         }
-        throw new IllegalStateException("Keine brauchbare Kombination fuer aufruf gefunden: " + rufer + " / " + blaetter);
+        throw new IllegalStateException("Keine brauchbare Kombination für aufruf gefunden: " + rufer + " / " + blaetter);
     }
 
     /** Ends quickly, values not too large, result not trivial. */
@@ -423,7 +423,7 @@ final class CallChain {
             t.b("jal  zero, F1");
         } else {
             t.b("addi t0, zero, " + schwelle);
-            t.b(cmp.equals(">") ? "bge  t0, a0, F3" : "bge  a0, t0, F3", "nicht zaehlen");
+            t.b(cmp.equals(">") ? "bge  t0, a0, F3" : "bge  a0, t0, F3", "nicht zählen");
             t.b("addi s0, s0, 1", "z = z + 1");
             t.marke("F3");
             t.b("addi s1, s1, 1", "i++");
@@ -463,9 +463,9 @@ final class CallChain {
         t.b(mitX ? "add  a0, s0, a0" : "addi a0, s0, 0", mitX ? "k + x" : "Ergebnis k");
         ConventionCheck.epilog(t, 1);
         List<String> h = List.of(
-                "Nur " + tt("k") + " muss den Aufruf \\\"uberleben (" + tt("s0") + "). " + tt("x") + " wird als Argument \\\"ubergeben "
-                        + "und kommt als Ergebnis in " + tt("a0") + " zur\\\"uck -- es darf, muss aber nicht gesichert werden.",
-                "Die Schwelle " + schwelle + " in " + tt("t0") + " ist nach dem Aufruf zerst\\\"ort: in der Schleife neu laden "
+                "Nur " + tt("k") + " muss den Aufruf überleben (" + tt("s0") + "). " + tt("x") + " wird als Argument übergeben "
+                        + "und kommt als Ergebnis in " + tt("a0") + " zurück -- es darf, muss aber nicht gesichert werden.",
+                "Die Schwelle " + schwelle + " in " + tt("t0") + " ist nach dem Aufruf zerstört: in der Schleife neu laden "
                         + "(oder in einem " + tt("s") + "-Register halten).");
         int x = 20 + rng.nextInt(41);
         Function f = new Function(fn, List.of("x"), c, t,

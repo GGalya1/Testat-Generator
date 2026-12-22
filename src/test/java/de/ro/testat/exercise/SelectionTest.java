@@ -37,7 +37,19 @@ class SelectionTest {
     void fehlermeldungNenntErlaubteWerte() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> Selection.formen("lila", Color.class, false, "test"));
-        assertTrue(e.getMessage().contains("rot, gruen_hell, gruen, blau"), e.getMessage());
+        assertTrue(e.getMessage().contains("rot, grün_hell, grün, blau"), e.getMessage());
+    }
+
+    /** The website shows the names with umlauts, so they can be typed like that; ASCII still works. */
+    @Test
+    void umlauteUndAscii() {
+        assertEquals(List.of(Color.GRUEN), Selection.formen("Grün", Color.class, false, "test"));
+        assertEquals("rueckwaerts", Selection.variante("Rückwärts", "t", "vorwaerts", "rueckwaerts"));
+        assertEquals("summe_größer", Selection.anzeige("SUMME_GROESSER"));
+        for (String s : List.of("cache-bits:vorwärts", "cache-bits:rückwärts", "cache-bits:rueckwaerts", "aufruf:zählen",
+                "aufruf:zaehlen", "array:summe_größer,zählen,präfixsumme", "array:summe_groesser,zaehlen,praefixsumme")) {
+            assertEquals(1, Exercises.parseChain(s).size(), s);
+        }
     }
 
     @Test
@@ -52,7 +64,7 @@ class SelectionTest {
         assertEquals(List.of(Color.BLAU), Selection.formen(",blau,", Color.class, true, "test"));
         assertEquals(List.of(Color.ROT, Color.BLAU), Selection.formen("rot,,blau", Color.class, true, "test"));
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Selection.formen(",", Color.class, false, "test"));
-        assertTrue(e.getMessage().contains("rot, gruen_hell, gruen, blau"), e.getMessage());
+        assertTrue(e.getMessage().contains("rot, grün_hell, grün, blau"), e.getMessage());
         // via the catalogue
         assertThrows(IllegalArgumentException.class, () -> Exercises.create("mehrtakt-neu", ","));
     }

@@ -65,7 +65,7 @@ class TestatTest {
     void allTemplatesBuildAndGenerate() {
         Templates.all().forEach((id, supplier) -> {
             Testat t = supplier.get();
-            assertEquals(id, t.id(), "Vorlagen-ID und Builder-ID muessen gleich sein");
+            assertEquals(id, t.id(), "Vorlagen-ID und Builder-ID müssen gleich sein");
             assertTrue(!t.generate(5L).get(0).aufgabe().isBlank());
         });
     }
@@ -85,7 +85,7 @@ class TestatTest {
             Locale.setDefault(Locale.GERMANY);
             Testat t = Testat.builder("test", "Test").add(new AsmToMachineCode("B")).build();
             String tex = t.generate(7L).get(0).loesung();
-            assertTrue(tex.contains("(0.25,"), "TikZ-Koordinaten muessen einen Punkt verwenden");
+            assertTrue(tex.contains("(0.25,"), "TikZ-Koordinaten müssen einen Punkt verwenden");
             assertTrue(!tex.matches("(?s).*\\(\\d+,\\d+,.*"), "Komma als Dezimaltrenner in Koordinaten gefunden");
         } finally {
             Locale.setDefault(old);

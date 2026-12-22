@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * "Erweiterung des Steuerwerks fuer den Mehrtakt-Prozessor": add a random instruction to the given FSM
+ * "Erweiterung des Steuerwerks für den Mehrtakt-Prozessor": add a random instruction to the given FSM
  * (states S0-S10 and signals as in Harris &amp; Harris).
  *
  * <p>Sources: [HH21, ch. 7]. See SOURCES.md.
@@ -88,7 +88,7 @@ public final class MulticycleFsm implements Exercise {
     static final Map<String, String> MEANING = Map.ofEntries(
             Map.entry("AdrSrc = 0", "Speicheradresse = PC (Befehl holen)"),
             Map.entry("AdrSrc = 1", "Speicheradresse = Result (Datenadresse aus ALUOut)"),
-            Map.entry("IRWrite", "Instruktionsregister \\\"ubernimmt den gelesenen Befehl"),
+            Map.entry("IRWrite", "Instruktionsregister übernimmt den gelesenen Befehl"),
             Map.entry("ALUSrcA = 00", "ALU-Operand A = PC"),
             Map.entry("ALUSrcA = 01", "ALU-Operand A = OldPC"),
             Map.entry("ALUSrcA = 10", "ALU-Operand A = Register A (rs1)"),
@@ -101,10 +101,10 @@ public final class MulticycleFsm implements Exercise {
             Map.entry("ResultSrc = 00", "Result = ALUOut"),
             Map.entry("ResultSrc = 01", "Result = Data (aus dem Speicher gelesen)"),
             Map.entry("ResultSrc = 10", "Result = ALUResult"),
-            Map.entry("PCUpdate", "PC \\\"ubernimmt Result"),
+            Map.entry("PCUpdate", "PC übernimmt Result"),
             Map.entry("RegWrite", "Registerfeld schreibt Result nach rd"),
             Map.entry("MemWrite", "Speicher schreibt WriteData (rs2) an die Adresse"),
-            Map.entry("Branch", "PC \\\"ubernimmt Result (Sprungziel), wenn Zero = 1"));
+            Map.entry("Branch", "PC übernimmt Result (Sprungziel), wenn Zero = 1"));
 
     private final String auswahl;
     private final List<Target> pool;
@@ -132,7 +132,7 @@ public final class MulticycleFsm implements Exercise {
                             || (q.equals("i") && t.kind() == Kind.I))
                     .toList();
             if (hit.isEmpty()) {
-                throw new IllegalArgumentException("Unbekannter Befehl fuer mehrtakt: " + q
+                throw new IllegalArgumentException("Unbekannter Befehl für mehrtakt: " + q
                         + " (erlaubt: R, I oder " + TARGETS.stream().map(Target::mnemonic).collect(Collectors.joining(", ")) + ")");
             }
             out.addAll(hit);
@@ -154,7 +154,7 @@ public final class MulticycleFsm implements Exercise {
     public List<String> preamble() {
         return List.of("\\usepackage{tikz}", "\\usetikzlibrary{arrows.meta}",
                 "\\definecolor{fsmName}{RGB}{0,0,230}   % Zustandsnamen im Mehrtakt-Steuerwerk",
-                "\\definecolor{fsmNeu}{HTML}{C2410C}    % neue Zustaende/Uebergaenge in der Loesung");
+                "\\definecolor{fsmNeu}{HTML}{C2410C}    % neue Zustände/Übergänge in der Lösung");
     }
 
     @Override
@@ -175,17 +175,17 @@ public final class MulticycleFsm implements Exercise {
         // --- exercise
         String bisher = given.stream().map(k -> k == Kind.LW ? "\\texttt{lw}" : kindName(k)).collect(Collectors.joining(" und "));
         StringBuilder a = new StringBuilder();
-        a.append("Betrachtet wird der Mehrtakt-Prozessor aus der Vorlesung. Sein Steuerwerk unterst\\\"utzt bisher ")
+        a.append("Betrachtet wird der Mehrtakt-Prozessor aus der Vorlesung. Sein Steuerwerk unterstützt bisher ")
                 .append(bisher).append(":\n");
         a.append("\\begin{center}\n").append(diagram(given, Set.of())).append("\\end{center}\n");
         a.append("Nun soll der Prozessor um den Befehl \\texttt{").append(t.example()).append("} erweitert werden.");
         if (t.mnemonic().equals("mul")) {
-            a.append(" Nehmen Sie an, dass die ALU bereits Multiplikation unterst\\\"utzt.");
+            a.append(" Nehmen Sie an, dass die ALU bereits Multiplikation unterstützt.");
         }
         a.append("\n\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Erg\\\"anzen Sie den Zustandsautomaten um die n\\\"otigen Zust\\\"ande und \\\"Uberg\\\"ange.\n");
-        a.append("\\item Geben Sie f\\\"ur jeden neuen Zustand die Steuersignale an. "
-                + "Wie viele Takte ben\\\"otigt \\texttt{").append(t.mnemonic()).append("}?\n");
+        a.append("\\item Ergänzen Sie den Zustandsautomaten um die nötigen Zustände und Übergänge.\n");
+        a.append("\\item Geben Sie für jeden neuen Zustand die Steuersignale an. "
+                + "Wie viele Takte benötigt \\texttt{").append(t.mnemonic()).append("}?\n");
         a.append("\\end{enumerate}\n");
 
         // --- solution
@@ -193,7 +193,7 @@ public final class MulticycleFsm implements Exercise {
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item ");
         if (neu.isEmpty()) {
-            l.append("Keine neuen Zust\\\"ande -- ");
+            l.append("Keine neuen Zustände -- ");
         } else {
             l.append("Neu: ").append(neu.stream().map(s -> s.name() + " (" + s.title + ")").collect(Collectors.joining(", "))).append(". ");
         }
@@ -204,9 +204,9 @@ public final class MulticycleFsm implements Exercise {
         l.append("\\end{enumerate}\n");
 
         String frage = "Steuerwerk mit " + given.stream().map(Kind::name).collect(Collectors.joining("+")) + ", erweitern um " + t.mnemonic();
-        String antwort = t.kind().label + ", opcode " + t.kind().opcode + ", Zustaende "
+        String antwort = t.kind().label + ", opcode " + t.kind().opcode + ", Zustände "
                 + t.kind().path.stream().map(State::name).collect(Collectors.joining("-")) + ", " + t.kind().path.size() + " Takte";
-        return new Part("Erweiterung des Steuerwerks f\\\"ur den Mehrtakt-Prozessor", a.toString(), l.toString(), frage, antwort);
+        return new Part("Erweiterung des Steuerwerks für den Mehrtakt-Prozessor", a.toString(), l.toString(), frage, antwort);
     }
 
 
@@ -246,8 +246,8 @@ public final class MulticycleFsm implements Exercise {
     private static String transitionsAnswer(Target t, List<Kind> given) {
         boolean hasR = given.contains(Kind.R), hasI = given.contains(Kind.I), hasJ = given.contains(Kind.JAL);
         return switch (t.kind()) {
-            case SW -> "Der \\\"Ubergang S1 $\\rightarrow$ S2 gilt jetzt f\\\"ur lw \\emph{oder} sw "
-                    + "(Adresse wird gleich berechnet); von S2 geht es bei sw nach S5, danach zur\\\"uck zu S0.";
+            case SW -> "Der Übergang S1 $\\rightarrow$ S2 gilt jetzt für lw \\emph{oder} sw "
+                    + "(Adresse wird gleich berechnet); von S2 geht es bei sw nach S5, danach zurück zu S0.";
             case R -> "S1 $\\rightarrow$ S6 bei op = \\texttt{0110011}, S6 $\\rightarrow$ S7"
                     + (hasI || hasJ ? " (S7 existiert schon und wird mitbenutzt)" : "") + ", S7 $\\rightarrow$ S0.";
             case I -> "S1 $\\rightarrow$ S8 bei op = \\texttt{0010011}, S8 $\\rightarrow$ S7"
@@ -264,7 +264,7 @@ public final class MulticycleFsm implements Exercise {
     private static String signalsAnswer(Target t, List<State> neu) {
         StringBuilder sb = new StringBuilder();
         if (neu.isEmpty()) {
-            sb.append("Keine neuen Zust\\\"ande. ");
+            sb.append("Keine neuen Zustände. ");
         } else {
             sb.append("\\begin{tabular}[t]{lll}\n\\hline\n\\textbf{Zustand} & \\textbf{Signal} & \\textbf{Bedeutung} \\\\\n\\hline\n");
             for (State s : neu) {
@@ -278,7 +278,7 @@ public final class MulticycleFsm implements Exercise {
             sb.append("\\end{tabular}\\\\[4pt]\n");
             sb.append("Nicht genannte Signale sind inaktiv (Write-/Update-Signale = 0), Mux-Auswahlen beliebig.\\\\\n");
         }
-        sb.append("Takte f\\\"ur \\texttt{").append(t.mnemonic()).append("}: ").append(t.kind().path.size()).append(" (")
+        sb.append("Takte für \\texttt{").append(t.mnemonic()).append("}: ").append(t.kind().path.size()).append(" (")
                 .append(t.kind().path.stream().map(State::name).collect(Collectors.joining(", "))).append(").");
         return sb.toString();
     }

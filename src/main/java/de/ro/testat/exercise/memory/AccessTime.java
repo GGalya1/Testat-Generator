@@ -66,13 +66,13 @@ public final class AccessTime implements Exercise {
         a.append("\\item Berechnen Sie die mittlere Zugriffszeit (AMAT) in Takten.\n");
         a.append("\\item Zwischen L1 und Hauptspeicher wird ein L2-Cache mit ").append(t2).append("~Takten Zugriffszeit eingebaut. "
                 + "Von den Zugriffen, die den L2-Cache erreichen, verfehlen ").append(MemTex.prozent(M2))
-                .append(" auch ihn. Wie gro\\ss{} ist die AMAT jetzt?\n");
-        a.append("\\item Ohne L2-Cache: Welche L1-Miss-Rate w\\\"are n\\\"otig, damit die AMAT ").append(MemTex.dez(zielAmat))
-                .append("~Takte betr\\\"agt?\n");
+                .append(" auch ihn. Wie groß ist die AMAT jetzt?\n");
+        a.append("\\item Ohne L2-Cache: Welche L1-Miss-Rate wäre nötig, damit die AMAT ").append(MemTex.dez(zielAmat))
+                .append("~Takte beträgt?\n");
         a.append("\\item Mit L2-Cache wie in b): Ein Programm hat ").append(MemTex.zahl(befehle)).append(" Befehle, davon ")
-                .append(lsAnteil).append("\\,\\% Lade- und Speicherbefehle. Ohne Speicher-Stalls w\\\"are der CPI 1; jeder Datenzugriff "
-                + "verursacht zus\\\"atzlich (AMAT $-$ ").append(t1).append(")~Takte Stall (Befehlszugriffe treffen immer). "
-                + "Bestimmen Sie den CPI und die Ausf\\\"uhrungszeit bei ").append(takt).append("~GHz.\n");
+                .append(lsAnteil).append("\\,\\% Lade- und Speicherbefehle. Ohne Speicher-Stalls wäre der CPI 1; jeder Datenzugriff "
+                + "verursacht zusätzlich (AMAT $-$ ").append(t1).append(")~Takte Stall (Befehlszugriffe treffen immer). "
+                + "Bestimmen Sie den CPI und die Ausführungszeit bei ").append(takt).append("~GHz.\n");
         a.append("\\end{enumerate}\n");
 
         StringBuilder l = new StringBuilder("\\begin{enumerate}[label=\\alph*)]\n");

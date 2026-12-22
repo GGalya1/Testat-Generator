@@ -11,7 +11,7 @@ Zuordnungsdateien gibt es auf der Seite nicht; echte Testate entstehen weiter of
 
 ```
 mvn -Pweb package                       # Tests + Seite nach target/site (generator.js, index.html, ...)
-node web/test/smoke.mjs                 # generator.js gegen die JVM pruefen (target/site, target/web-reference.jsonl)
+node web/test/smoke.mjs                 # generator.js gegen die JVM prüfen (target/site, target/web-reference.jsonl)
 jwebserver -d <absoluter Pfad>/target/site   # lokal ansehen: http://127.0.0.1:8000
 ```
 

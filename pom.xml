@@ -18,8 +18,8 @@
     </properties>
 
     <dependencies>
-        <!-- nur fuer die Annotation @JSExport in de.ro.testat.web.WebApi. Das jar braucht sie zur
-             Laufzeit nicht (Abhaengigkeiten werden nicht ins jar gepackt, java -jar geht wie bisher). -->
+        <!-- nur für die Annotation @JSExport in de.ro.testat.web.WebApi. Das jar braucht sie zur
+             Laufzeit nicht (Abhängigkeiten werden nicht ins jar gepackt, java -jar geht wie bisher). -->
         <dependency>
             <groupId>org.teavm</groupId>
             <artifactId>teavm-jso</artifactId>
@@ -42,7 +42,7 @@
                 <version>3.2.5</version>
             </plugin>
             <plugin>
-                <!-- ausfuehrbares jar: java -jar target/testat-generator.jar -->
+                <!-- ausführbares jar: java -jar target/testat-generator.jar -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.4.1</version>
@@ -54,7 +54,7 @@
                     </archive>
                 </configuration>
                 <executions>
-                    <!-- zweites, kleines jar fuer Studierende: nur der Probelauf, ohne Generator
+                    <!-- zweites, kleines jar für Studierende: nur der Probelauf, ohne Generator
                          -> target/testat-generator-runner.jar -->
                     <execution>
                         <id>runner-jar</id>
@@ -67,7 +67,7 @@
                             <includes>
                                 <include>de/ro/testat/runner/**</include>
                                 <!-- RiscvMachine (strenger Modus) braucht sie; ohne sie: NoClassDefFoundError bei
-                                     jedem Assemblerprogramm. CodeRunnerJarTest prueft, dass hier nichts fehlt. -->
+                                     jedem Assemblerprogramm. CodeRunnerJarTest prüft, dass hier nichts fehlt. -->
                                 <include>de/ro/testat/util/JdkRandom*.class</include>
                             </includes>
                             <archive>
@@ -88,7 +88,7 @@
         <profile>
             <id>web</id>
             <dependencies>
-                <!-- Nachbau der Java-Klassenbibliothek fuer TeaVM -->
+                <!-- Nachbau der Java-Klassenbibliothek für TeaVM -->
                 <dependency>
                     <groupId>org.teavm</groupId>
                     <artifactId>teavm-classlib</artifactId>

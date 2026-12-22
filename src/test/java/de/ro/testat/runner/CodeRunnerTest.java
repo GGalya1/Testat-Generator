@@ -139,7 +139,7 @@ class CodeRunnerTest {
                     ecall
                     li a7, 10
                     ecall
-                    li s1, -1           # wird nicht mehr ausgefuehrt
+                    li s1, -1           # wird nicht mehr ausgeführt
                 summe:
                     addi sp, sp, -4
                     sw ra, 0(sp)
@@ -329,7 +329,7 @@ class CodeRunnerTest {
                     addi a0, zero, 5
                     addi t0, zero, 1
                     addi sp, sp, -4
-                    sw   t0, 0(sp)          # t0 ueber den Aufruf retten
+                    sw   t0, 0(sp)          # t0 über den Aufruf retten
                     jal  ra, fak
                     lw   t0, 0(sp)
                     addi sp, sp, 4

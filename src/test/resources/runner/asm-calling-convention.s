@@ -1,4 +1,4 @@
-# Verstoesse gegen die Aufrufkonvention (fuer den strengen Modus)
+# Verstöße gegen die Aufrufkonvention (für den strengen Modus)
 main:
     addi s0, zero, 7
     addi t0, zero, 100      # Zwischenwert in t0

@@ -85,7 +85,7 @@ class WebReferenceTest {
         }
     }
 
-    /** Automat ueben: catalogue, one solution per instruction and changed/wrong inputs (fixed randomness). */
+    /** Automat üben: catalogue, one solution per instruction and changed/wrong inputs (fixed randomness). */
     private static int automat(Writer w) throws IOException {
         int faelle = 0;
         w.write("{\"fsm\":\"katalog\",\"ausgabe\":" + WebApi.json(WebApi.fsmKatalog()) + "}\n");

@@ -63,14 +63,14 @@ public final class Exercises {
                 "prod, summe, linear, fib, fib_mul, potenz, ggt, ziffern, bits, collatz, binom, bereich oder zufall"),
                 RecursionToAssembler::new);
         register("aufruf", new Info("Funktionsaufruf", "Blattfunktion und Aufrufer mit Schleife oder Bedingung",
-                "summe, zaehlen, iteration, zwei_aufrufe, bedingt oder zufall"), CallToAssembler::new);
+                "summe, zählen, iteration, zwei_aufrufe, bedingt oder zufall"), CallToAssembler::new);
         register("stack", new Info("Stackinhalt", "Stack einer rekursiven Funktion nachvollziehen", ""), arg -> new StackTrace());
         register("array", new Info("Schleife über ein Array", "C -> RISC-V",
-                "skalarprodukt, summe_groesser, maximum, zaehlen, umrechnen, umdrehen, praefixsumme oder zufall"),
+                "skalarprodukt, summe_größer, maximum, zählen, umrechnen, umdrehen, präfixsumme oder zufall"),
                 ArrayToAssembler::new);
         register("shift", new Info("Multiplikation und Division durch Shift", "", ""), arg -> new ShiftArithmetic());
         register("cache-bits", new Info("Cache-Parameter", "Blöcke, Sätze, Bitbreiten, Speicherbedarf, Adresszerlegung",
-                "vorwaerts, rueckwaerts oder zufall"), CacheParameters::new);
+                "vorwärts, rückwärts oder zufall"), CacheParameters::new);
         register("cache-sim", new Info("Zugriffsfolge im Cache", "Satz, Tag, Hit/Miss, Miss-Art, Endinhalt, Miss-Rate",
                 "direkt, assoziativ, voll oder zufall"), CacheSimulation::new);
         register("cache-prog", new Info("Miss-Rate eines Programms", "RISC-V-Schleife oder C-Schleife über Arrays, zwei Caches",
@@ -106,7 +106,7 @@ public final class Exercises {
     public static Exercise create(String id, String args) {
         Function<String, Exercise> f = REGISTRY.get(id.toLowerCase(Locale.ROOT));
         if (f == null) {
-            throw new IllegalArgumentException("Unbekannter Aufgabentyp: " + id + " (verfuegbar: " + ids() + ")");
+            throw new IllegalArgumentException("Unbekannter Aufgabentyp: " + id + " (verfügbar: " + ids() + ")");
         }
         return f.apply(args == null ? "" : args);
     }

@@ -104,20 +104,20 @@ public final class WritePolicy implements Exercise {
         }
 
         StringBuilder t = new StringBuilder();
-        t.append("Ein direkt abgebildeter Cache hat ").append(bloecke).append(" Bl\\\"ocke zu je ").append(blockWorte)
-                .append(blockWorte == 1 ? "~Wort" : "~W\\\"ortern").append(" und ist anfangs leer. Ein Programm f\\\"uhrt die Zugriffe "
+        t.append("Ein direkt abgebildeter Cache hat ").append(bloecke).append(" Blöcke zu je ").append(blockWorte)
+                .append(blockWorte == 1 ? "~Wort" : "~Wörtern").append(" und ist anfangs leer. Ein Programm führt die Zugriffe "
                 + "in der Tabelle aus (32-Bit-Byteadressen, jeweils ein Wort). Vergleichen Sie zwei Schreibstrategien:\\\\[2pt]\n");
         t.append("\\textbf{A}: Write-Through ohne Write-Allocate (jedes \\texttt{sw} schreibt das Wort in den Hauptspeicher; "
                 + "bei einem Schreib-Miss wird der Block nicht geladen).\\\\\n");
         t.append("\\textbf{B}: Write-Back mit Write-Allocate (\\texttt{sw} schreibt nur in den Cache und setzt das Dirty-Bit; "
-                + "bei einem Schreib-Miss wird der Block geladen; ein verdr\\\"angter Dirty-Block wird zur\\\"uckgeschrieben).\n");
+                + "bei einem Schreib-Miss wird der Block geladen; ein verdrängter Dirty-Block wird zurückgeschrieben).\n");
         t.append("\\begin{enumerate}[label=\\alph*)]\n");
-        t.append("\\item Tragen Sie f\\\"ur jeden Zugriff Hit oder Miss bei A und bei B ein und geben Sie an, ob bei B ein Block "
-                + "zur\\\"uckgeschrieben wird (welcher?).\n");
+        t.append("\\item Tragen Sie für jeden Zugriff Hit oder Miss bei A und bei B ein und geben Sie an, ob bei B ein Block "
+                + "zurückgeschrieben wird (welcher?).\n");
         t.append(tabelle(ops, null, null));
-        t.append("\\item Wie viele Bl\\\"ocke werden bei A und bei B aus dem Hauptspeicher gelesen? Wie viele W\\\"orter schreibt A, "
-                + "wie viele Bl\\\"ocke schreibt B in den Hauptspeicher (bis zum letzten Zugriff)?\n");
-        t.append("\\item Welche Bl\\\"ocke sind bei B nach dem letzten Zugriff dirty?\n");
+        t.append("\\item Wie viele Blöcke werden bei A und bei B aus dem Hauptspeicher gelesen? Wie viele Wörter schreibt A, "
+                + "wie viele Blöcke schreibt B in den Hauptspeicher (bis zum letzten Zugriff)?\n");
+        t.append("\\item Welche Blöcke sind bei B nach dem letzten Zugriff dirty?\n");
         t.append("\\end{enumerate}\n");
 
         StringBuilder dirty = new StringBuilder();
@@ -132,21 +132,21 @@ public final class WritePolicy implements Exercise {
         StringBuilder l = new StringBuilder();
         l.append("Satz $= (\\text{Adresse} / ").append(4 * blockWorte).append(") \\bmod ").append(bloecke).append("$.\n");
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item Ausgef\\\"ullte Tabelle:\n").append(tabelle(ops, za, zb));
-        l.append("\\item A: ").append(lesenA).append(" Bl\\\"ocke gelesen (nur Lese-Misses laden), ").append(schreibenA)
-                .append(" W\\\"orter geschrieben (jedes \\texttt{sw}). B: ").append(lesenB).append(" Bl\\\"ocke gelesen (jeder Miss), ")
-                .append(schreibenB).append(schreibenB == 1 ? " Block" : " Bl\\\"ocke").append(" zur\\\"uckgeschrieben.\n");
-        l.append("\\item ").append(dirty.length() == 0 ? "keiner" : dirty).append(" -- diese m\\\"ussen sp\\\"ater noch "
-                + "zur\\\"uckgeschrieben werden.\n");
+        l.append("\\item Ausgefüllte Tabelle:\n").append(tabelle(ops, za, zb));
+        l.append("\\item A: ").append(lesenA).append(" Blöcke gelesen (nur Lese-Misses laden), ").append(schreibenA)
+                .append(" Wörter geschrieben (jedes \\texttt{sw}). B: ").append(lesenB).append(" Blöcke gelesen (jeder Miss), ")
+                .append(schreibenB).append(schreibenB == 1 ? " Block" : " Blöcke").append(" zurückgeschrieben.\n");
+        l.append("\\item ").append(dirty.length() == 0 ? "keiner" : dirty).append(" -- diese müssen später noch "
+                + "zurückgeschrieben werden.\n");
         l.append("\\end{enumerate}\n");
 
         StringBuilder kurz = new StringBuilder();
         for (Op o : ops) {
             kurz.append(o.schreiben() ? "sw " : "lw ").append(Tex.hex(o.adresse())).append("; ");
         }
-        String frage = "DM 4 Bloecke x " + blockWorte + " W: " + kurz;
+        String frage = "DM 4 Blöcke x " + blockWorte + " W: " + kurz;
         String antwort = "A: " + lesenA + " Bl gelesen, " + schreibenA + " W geschrieben; B: " + lesenB + " Bl gelesen, " + schreibenB
-                + " Bl zurueck; dirty: " + dirty.toString().replaceAll("\\\\texttt\\{|\\}", "");
+                + " Bl zurück; dirty: " + dirty.toString().replaceAll("\\\\texttt\\{|\\}", "");
         return new Part("Schreibstrategien", t.toString(), l.toString(), frage, antwort);
     }
 
@@ -162,7 +162,7 @@ public final class WritePolicy implements Exercise {
                         b.hit() ? "Hit" : "Miss", rueck));
             }
         }
-        return MemTex.tabelle("|r|l|p{1.6cm}|p{1.6cm}|p{4.6cm}|", List.of("Nr.", "Zugriff", "A", "B", "B: zur\\\"uckgeschrieben"),
+        return MemTex.tabelle("|r|l|p{1.6cm}|p{1.6cm}|p{4.6cm}|", List.of("Nr.", "Zugriff", "A", "B", "B: zurückgeschrieben"),
                 zeilen, za == null);
     }
 

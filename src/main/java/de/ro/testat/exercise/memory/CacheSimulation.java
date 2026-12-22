@@ -97,10 +97,10 @@ public final class CacheSimulation implements Exercise {
         if (c.wege > 1) {
             a.append("; ein neuer Block kommt in den freien Weg mit der kleinsten Nummer");
         }
-        a.append(". Adressen sind 32-Bit-Byteadressen. Ein Programm liest (\\texttt{lw}) nacheinander die W\\\"orter an den "
+        a.append(". Adressen sind 32-Bit-Byteadressen. Ein Programm liest (\\texttt{lw}) nacheinander die Wörter an den "
                 + "Adressen in der Tabelle.\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item F\\\"ullen Sie die Tabelle aus: Satz, Tag (hexadezimal), Hit oder Miss und bei einem Miss dessen Art "
+        a.append("\\item Füllen Sie die Tabelle aus: Satz, Tag (hexadezimal), Hit oder Miss und bei einem Miss dessen Art "
                 + "(Compulsory, Capacity oder Conflict).\n");
         a.append(zugriffsTabelle(folge, null, null, c));
         a.append("\\item Geben Sie den Inhalt des Caches nach dem letzten Zugriff an (Tag je Satz und Weg).\n");
@@ -112,18 +112,18 @@ public final class CacheSimulation implements Exercise {
         l.append("Zerlegung: Byte-Offset 2~Bit, Block-Offset ").append(c.blockOffsetBits()).append("~Bit, Satz ")
                 .append(c.satzBits()).append("~Bit, Rest Tag. Damit Satz $= (\\text{Adresse} / ").append(c.blockBytes)
                 .append(") \\bmod ").append(c.saetze).append("$, Tag $= \\text{Adresse} / ").append(c.blockBytes * c.saetze).append("$.\n");
-        l.append("Um die Tabelle auszuf\\\"ullen, kann man diesen Ablauf auf jeden Zugriff anwenden:\n");
+        l.append("Um die Tabelle auszufüllen, kann man diesen Ablauf auf jeden Zugriff anwenden:\n");
         l.append(ABLAUF);
         String praefix = "cs" + Integer.toHexString((folge.hashCode() * 31 + k.hashCode()) & 0x7FFFFFFF);
         List<Arrow> pfeile = abhaengigkeiten(k.cache(), folge, arten);
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item Ausgef\\\"ullte Tabelle; die Pfeile rechts zeigen, woher ein Treffer kommt bzw.\\ warum ein Block "
+        l.append("\\item Ausgefüllte Tabelle; die Pfeile rechts zeigen, woher ein Treffer kommt bzw.\\ warum ein Block "
                 + "nicht mehr im Cache war:\n").append(loesungsTabelle(folge, z, arten, pfeile, praefix)
                         .replace("\\end{tabular}\n", "\\end{tabular}%\n" + pfeilBild(pfeile, praefix)));
         l.append("{\\small \\textcolor{blue}{Blau}: Hit, der Block wurde zuletzt beim Zugriff am Pfeilanfang benutzt. "
                 + "Andere Farben: Miss, obwohl der Block schon einmal im Cache war -- durchgezogen vom Zugriff, der ihn "
-                + "verdr\\\"angt hat, gestrichelt vom letzten Zugriff auf ihn. Compulsory: erster Zugriff auf den Block. "
-                + "Capacity: auch ein gleich gro\\ss{}er voll assoziativer LRU-Cache h\\\"atte den Block nicht mehr. "
+                + "verdrängt hat, gestrichelt vom letzten Zugriff auf ihn. Compulsory: erster Zugriff auf den Block. "
+                + "Capacity: auch ein gleich großer voll assoziativer LRU-Cache hätte den Block nicht mehr. "
                 + "Conflict: alle anderen Misses.\\par}\n");
         l.append("\\item Inhalt nach dem letzten Zugriff (Tag und Adressbereich des Blocks):\n").append(inhaltTabelle(c, false));
         l.append("\\item Miss-Rate ").append(MemTex.rate(misses, folge.size())).append(".\n");
@@ -186,7 +186,7 @@ public final class CacheSimulation implements Exercise {
                 return f;
             }
         }
-        throw new IllegalStateException("Keine geeignete Zugriffsfolge gefunden fuer " + k);
+        throw new IllegalStateException("Keine geeignete Zugriffsfolge gefunden für " + k);
     }
 
     private static boolean geeignet(Config k, List<Integer> f) {
@@ -272,7 +272,7 @@ public final class CacheSimulation implements Exercise {
             String art = arten.get(i).text();
             Arrow grund = pfeile.stream().filter(p -> p.nach() == nr && !p.gestrichelt() && !x.hit()).findFirst().orElse(null);
             if (grund != null) {
-                art += ": verdr\\\"angt durch \\#" + (grund.von() + 1);
+                art += ": verdrängt durch \\#" + (grund.von() + 1);
             }
             zeilen.add(List.of("\\#" + (i + 1), "\\texttt{" + Tex.hex(folge.get(i)) + "}", Integer.toString(x.satz()),
                     "\\texttt{" + Tex.hex(x.tag()) + "}", x.hit() ? "Hit" : "\\textbf{Miss}",
@@ -325,7 +325,7 @@ public final class CacheSimulation implements Exercise {
             "    process/.style={draw, rectangle, minimum width=2.9cm, minimum height=0.8cm, align=center, fill=blue!5, thick},",
             "    arrow/.style={-Stealth, thick, draw=black!70}]",
             "  \\node (start)  [startstop] {Zugriff: Satz $S$, Tag $T$};",
-            "  \\node (dec1)   [decision, below=of start] {Satz $S$ enth\\\"alt $T$?};",
+            "  \\node (dec1)   [decision, below=of start] {Satz $S$ enthält $T$?};",
             "  \\node (hit)    [process, right=of dec1] {Hit\\\\\\footnotesize(LRU aktualisieren)};",
             "  \\node (dec2)   [decision, below=of dec1] {Block schon\\\\einmal geladen?};",
             "  \\node (comp)   [process, left=of dec2] {Compulsory Miss};",
@@ -333,7 +333,7 @@ public final class CacheSimulation implements Exercise {
             "  \\node (conf)   [process, left=of dec3] {Conflict Miss};",
             "  \\node (cap)    [process, right=of dec3] {Capacity Miss};",
             "  \\node (update) [process, below=of dec3] {Block in Satz $S$ laden\\\\\\footnotesize(ersetzt den LRU-Block)};",
-            "  \\node (end)    [startstop, below=of update] {n\\\"achster Zugriff};",
+            "  \\node (end)    [startstop, below=of update] {nächster Zugriff};",
             "  \\draw [arrow] (start) -- (dec1);",
             "  \\draw [arrow] (dec1) -- node[anchor=south] {Ja} (hit);",
             "  \\draw [arrow] (dec1) -- node[anchor=east] {Nein} (dec2);",
@@ -348,7 +348,7 @@ public final class CacheSimulation implements Exercise {
             "  \\draw [arrow] let \\p1 = (hit.east), \\p2 = (cap.east) in (hit.east) -- ({max(\\x1,\\x2)+0.5cm},\\y1) |- (end.east);",
             "\\end{tikzpicture}",
             "\\end{center}",
-            "Der Vergleich mit einem voll assoziativen Cache gleicher Gr\\\"o\\ss{}e (gleiche Zugriffe, LRU) trennt Capacity- von "
+            "Der Vergleich mit einem voll assoziativen Cache gleicher Größe (gleiche Zugriffe, LRU) trennt Capacity- von "
                     + "Conflict-Misses; bei einem voll assoziativen Cache selbst gibt es keine Conflict-Misses.\\par",
             "");
 
@@ -361,7 +361,7 @@ public final class CacheSimulation implements Exercise {
                 CacheModel.Access x = z.get(i);
                 zeilen.add(List.of(Integer.toString(i + 1), "\\texttt{" + Tex.hex(folge.get(i)) + "}",
                         Integer.toString(x.satz()), "\\texttt{" + Tex.hex(x.tag()) + "}", x.hit() ? "Hit" : "Miss",
-                        arten.get(i).text() + (x.verdraengt() != null ? " (verdr\\\"angt Tag \\texttt{" + Tex.hex(x.verdraengt()) + "})" : "")));
+                        arten.get(i).text() + (x.verdraengt() != null ? " (verdrängt Tag \\texttt{" + Tex.hex(x.verdraengt()) + "})" : "")));
             }
         }
         return MemTex.tabelle("|r|c|p{1.1cm}|p{1.3cm}|p{1.6cm}|p{5.2cm}|",

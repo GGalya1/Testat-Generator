@@ -46,7 +46,7 @@ public final class ShiftArithmetic implements Exercise {
         StringBuilder a = new StringBuilder();
         a.append("Implementieren Sie die folgenden Berechnungen in RISC-V-Assembler \\emph{ohne} \\texttt{mul} und \\texttt{div}; "
                 + "verwenden Sie Schiebeoperationen und Addition/Subtraktion. \\texttt{n} steht in \\texttt{a0}, das Ergebnis "
-                + "soll in \\texttt{a1} stehen. Als Hilfsregister d\\\"urfen Sie \\texttt{t0} und \\texttt{t1} verwenden.\n");
+                + "soll in \\texttt{a1} stehen. Als Hilfsregister dürfen Sie \\texttt{t0} und \\texttt{t1} verwenden.\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
         a.append("\\item \\texttt{erg = n * ").append(c1).append("}\n");
         a.append("\\item \\texttt{erg = n * ").append(c2).append("}\n");
@@ -63,7 +63,7 @@ public final class ShiftArithmetic implements Exercise {
                 + "bei negativem \\texttt{n} vorher $").append(d - 1).append("$ addiert (die ersten beiden Befehle liefern "
                 + "$").append(d - 1).append("$ oder $0$). Andere korrekte Varianten (z.\\,B.\\ mit Verzweigung) sind ebenso richtig.\n");
         l.append("\\end{enumerate}\n");
-        l.append("Kontrollwerte f\\\"ur \\texttt{n} = ").append(beispiel).append(": a) ").append(beispiel * c1)
+        l.append("Kontrollwerte für \\texttt{n} = ").append(beispiel).append(": a) ").append(beispiel * c1)
                 .append(", b) ").append(beispiel * c2).append(", c) ").append(beispiel / d)
                 .append(" (nur \\texttt{srai} ergibt ").append(beispiel >> k).append(").\n");
 
@@ -119,7 +119,7 @@ public final class ShiftArithmetic implements Exercise {
     private static void pruefe(AsmText t, int n, int erwartet) {
         RiscvMachine.Result e = t.run(Map.of(AsmText.reg("a0"), n));
         if (e.ende()[AsmText.reg("a1")] != erwartet) {
-            throw new IllegalStateException("Interner Fehler: Shift-Loesung falsch fuer n = " + n + "\n" + t.text());
+            throw new IllegalStateException("Interner Fehler: Shift-Lösung falsch für n = " + n + "\n" + t.text());
         }
     }
 }

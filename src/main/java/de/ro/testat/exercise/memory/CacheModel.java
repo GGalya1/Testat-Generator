@@ -43,7 +43,7 @@ final class CacheModel {
     CacheModel(int kapazitaetBytes, int blockBytes, int wege, Policy strategie) {
         if (Integer.bitCount(kapazitaetBytes) != 1 || Integer.bitCount(blockBytes) != 1 || Integer.bitCount(wege) != 1
                 || blockBytes < 4 || kapazitaetBytes < blockBytes * wege) {
-            throw new IllegalArgumentException("Ungueltige Cache-Parameter");
+            throw new IllegalArgumentException("Ungültige Cache-Parameter");
         }
         this.kapazitaet = kapazitaetBytes;
         this.blockBytes = blockBytes;
@@ -264,7 +264,7 @@ final class CacheModel {
 
     /** Short description for exercise texts. */
     String beschreibung() {
-        return groesse(kapazitaet) + " (" + (kapazitaet / 4) + "~W\\\"orter), " + organisation() + ", Blockgr\\\"o\\ss{}e "
-                + (blockBytes / 4) + (blockBytes == 4 ? "~Wort" : "~W\\\"orter") + " (" + blockBytes + "~Byte)";
+        return groesse(kapazitaet) + " (" + (kapazitaet / 4) + "~Wörter), " + organisation() + ", Blockgröße "
+                + (blockBytes / 4) + (blockBytes == 4 ? "~Wort" : "~Wörter") + " (" + blockBytes + "~Byte)";
     }
 }

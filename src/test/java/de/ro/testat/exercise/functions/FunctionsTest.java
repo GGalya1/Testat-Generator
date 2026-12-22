@@ -1,6 +1,7 @@
 package de.ro.testat.exercise.functions;
 
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.exercise.Selection;
 import de.ro.testat.runner.RiscvParser;
 import org.junit.jupiter.api.Test;
 
@@ -93,7 +94,7 @@ class FunctionsTest {
             ArrayToAssembler ex = new ArrayToAssembler(form.name().toLowerCase());
             for (long seed = 0; seed < 150; seed++) {
                 Exercise.Part p = ex.generate(new Random(seed)); // self-check simulator vs. C interpreter
-                assertTrue(p.frage().startsWith(form.name().toLowerCase()), p.frage());
+                assertTrue(p.frage().startsWith(Selection.anzeige(form.name())), p.frage());
             }
         }
     }

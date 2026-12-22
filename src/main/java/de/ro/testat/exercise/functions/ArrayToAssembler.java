@@ -9,7 +9,6 @@ import de.ro.testat.runner.RiscvParser;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
@@ -107,18 +106,18 @@ public final class ArrayToAssembler implements Exercise {
             t.append("b: .word ").append(wortliste(b)).append("\n");
         }
         t.append("\\end{lstlisting}\n");
-        t.append("\\\"Ubersetzen Sie den folgenden C-Code in RISC-V-Assembler. Laden Sie die Startadressen mit \\texttt{la}");
+        t.append("Übersetzen Sie den folgenden C-Code in RISC-V-Assembler. Laden Sie die Startadressen mit \\texttt{la}");
         t.append(f.result ? "; am Ende soll \\texttt{result} in \\texttt{a0} stehen" : "; das Ergebnis steht danach im Speicher");
         t.append(". Das Programm endet mit \\texttt{ecall} (\\texttt{a7} = 10).\n");
         t.append("\\begin{lstlisting}[language=C]\n").append(c).append("\\end{lstlisting}\n");
 
         StringBuilder l = new StringBuilder();
-        l.append("M\\\"ogliche L\\\"osung:\n").append(asm.listing(false, true));
+        l.append("Mögliche Lösung:\n").append(asm.listing(false, true));
         l.append("Kontrollwert: ").append(erwartet).append(".\\par\n");
         l.append("\\textbf{Worauf achten:} Adresse von Element $i$ ist Startadresse $+ 4i$ (\\texttt{slli} um 2); "
                 + "\\texttt{lw}/\\texttt{sw} mit Offset; Schleifenbedingung und Grenzen wie im C-Code.\n");
 
-        String frage = f.name().toLowerCase(Locale.ROOT) + ": a=" + liste(a) + (f.zweiArrays ? " b=" + liste(b) : "")
+        String frage = Selection.anzeige(f.name()) + ": a=" + liste(a) + (f.zweiArrays ? " b=" + liste(b) : "")
                 + " | " + c.replace("\n", " ").replaceAll(" +", " ");
         return new Part("Arrays im Speicher", t.toString(), l.toString(), frage, kurz);
     }
@@ -198,15 +197,15 @@ public final class ArrayToAssembler implements Exercise {
                 t.b("lw   t5, 0(t5)", "a[i]");
                 switch (f) {
                     case SUMME_GROESSER -> {
-                        t.b("ble  t5, t6, L2", "a[i] <= " + k + ": ueberspringen");
+                        t.b("ble  t5, t6, L2", "a[i] <= " + k + ": überspringen");
                         t.b("add  a0, a0, t5");
                     }
                     case ZAEHLEN -> {
-                        t.b("bge  t5, t6, L2", "a[i] >= " + k + ": ueberspringen");
+                        t.b("bge  t5, t6, L2", "a[i] >= " + k + ": überspringen");
                         t.b("addi a0, a0, 1");
                     }
                     default -> {
-                        t.b("ble  t5, a0, L2", "a[i] <= result: ueberspringen");
+                        t.b("ble  t5, a0, L2", "a[i] <= result: überspringen");
                         t.b("mv   a0, t5");
                     }
                 }
@@ -218,7 +217,7 @@ public final class ArrayToAssembler implements Exercise {
                 t.b("lw   t6, 0(t5)");
                 t.b("mul  t6, t6, t1");
                 t.b("addi t6, t6, " + plus);
-                t.b("sw   t6, 0(t5)", "a[i] zurueckschreiben");
+                t.b("sw   t6, 0(t5)", "a[i] zurückschreiben");
             }
             case UMDREHEN -> {
                 t.b("sub  t4, t3, t2");

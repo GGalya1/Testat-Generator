@@ -1,7 +1,7 @@
 package de.ro.testat.exercise.encoding;
 
 /**
- * "Berechnen Sie den Maschinencode fuer den Befehl ..."
+ * "Berechnen Sie den Maschinencode für den Befehl ..."
  *
  * <pre>
  *   new AsmToMachineCode()          // any RV32I instruction

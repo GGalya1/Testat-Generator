@@ -100,33 +100,33 @@ public final class SingleCycleTiming implements Exercise {
 
         // --- exercise
         StringBuilder a = new StringBuilder();
-        a.append("Gegeben sei folgendes RISC-V-Programm, das auf dem Eintakt-Prozessor aus der Vorlesung ausgef\\\"uhrt wird:\n");
+        a.append("Gegeben sei folgendes RISC-V-Programm, das auf dem Eintakt-Prozessor aus der Vorlesung ausgeführt wird:\n");
         a.append("\\begin{lstlisting}\n")
                 .append(prog.stream().map(Line::text).collect(Collectors.joining("\n")))
                 .append("\n\\end{lstlisting}\n");
-        a.append("Verwenden Sie die folgenden Verz\\\"ogerungszeiten:\n");
+        a.append("Verwenden Sie die folgenden Verzögerungszeiten:\n");
         a.append(delayTable(d));
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Wie viele Taktzyklen ben\\\"otigt die Ausf\\\"uhrung auf dem Eintakt-Prozessor?\n");
-        a.append("\\item Welche Komponenten durchl\\\"auft die Instruktion \\texttt{").append(asked.text())
+        a.append("\\item Wie viele Taktzyklen benötigt die Ausführung auf dem Eintakt-Prozessor?\n");
+        a.append("\\item Welche Komponenten durchläuft die Instruktion \\texttt{").append(asked.text())
                 .append("}? Wie lange dauert sie?\n");
         a.append("\\item Bestimmen Sie die Taktperiode $T_c$ des Eintakt-Prozessors.\n");
-        a.append("\\item Berechnen Sie die Gesamtausf\\\"uhrungszeit des Programms in Pikosekunden (ps).\n");
+        a.append("\\item Berechnen Sie die Gesamtausführungszeit des Programms in Pikosekunden (ps).\n");
         a.append("\\end{enumerate}\n");
 
         // --- solution
         StringBuilder l = new StringBuilder();
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item ").append(n).append(" Takte: Der Eintakt-Prozessor f\\\"uhrt genau eine Instruktion pro Takt aus.\n");
+        l.append("\\item ").append(n).append(" Takte: Der Eintakt-Prozessor führt genau eine Instruktion pro Takt aus.\n");
         l.append("\\item \\texttt{").append(asked.text()).append("} (").append(asked.kind().label).append("): ")
                 .append(pathText(asked.kind(), d)).append("\n");
         l.append("\\item Alle Befehlsklassen des Prozessors:\\\\[4pt]\n").append(kindTable(d, crit));
         l.append("\\\\[4pt]$T_c = ").append(tc).append("$\\,ps, festgelegt durch ").append(crit.label)
-                .append(": Der Takt muss f\\\"ur \\emph{jede} Instruktion reichen, die der Prozessor ausf\\\"uhren kann, ")
+                .append(": Der Takt muss für \\emph{jede} Instruktion reichen, die der Prozessor ausführen kann, ")
                 .append("und ").append(crit.label).append(" greift zweimal auf den Speicher zu (Befehl holen und Daten lesen).");
         if (!critInProgram) {
             l.append(" \\textbf{Achtung:} ").append(crit.label)
-                    .append(" kommt im Programm nicht vor -- $T_c$ ist trotzdem dieser Wert, nicht die l\\\"angste Instruktion des Programms.");
+                    .append(" kommt im Programm nicht vor -- $T_c$ ist trotzdem dieser Wert, nicht die längste Instruktion des Programms.");
         }
         l.append("\n");
         l.append("\\item $").append(n).append(" \\cdot ").append(tc).append("\\,\\mathrm{ps} = ").append(n * tc).append("\\,\\mathrm{ps}$\n");
@@ -167,7 +167,7 @@ public final class SingleCycleTiming implements Exercise {
 
     private static String delayTable(Map<Comp, Integer> d) {
         StringBuilder sb = new StringBuilder("\\begin{center}\\begin{tabular}{llr}\n\\hline\n");
-        sb.append("\\textbf{Element} & \\textbf{Symbol} & \\textbf{Verz\\\"ogerung (ps)} \\\\\n\\hline\n");
+        sb.append("\\textbf{Element} & \\textbf{Symbol} & \\textbf{Verzögerung (ps)} \\\\\n\\hline\n");
         for (Comp c : Comp.values()) {
             sb.append(c.name).append(" & $").append(c.sym).append("$ & ").append(d.get(c)).append(" \\\\\n");
         }

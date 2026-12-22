@@ -36,18 +36,18 @@ public final class EncodingTex {
     public static String aufgabe(Instance in, Encoded enc, Direction dir) {
         StringBuilder L = new StringBuilder();
         if (dir == Direction.ASM2BIN) {
-            L.append(f("Berechnen Sie den Maschinencode f\\\"ur den Befehl %s.\n", Tex.asm(in, false, false)));
+            L.append(f("Berechnen Sie den Maschinencode für den Befehl %s.\n", Tex.asm(in, false, false)));
             if (in.format().isPcRelative()) {
                 L.append(f("Der Befehl steht an Adresse \\texttt{%s}, die Marke \\texttt{ziel} an Adresse \\texttt{%s}.\n",
                         Tex.hex8(in.pc()), Tex.hex8(in.target())));
             }
-            L.append("\\par Geben Sie das Ergebnis sowohl bin\\\"ar als auch hexadezimal an.\n");
+            L.append("\\par Geben Sie das Ergebnis sowohl binär als auch hexadezimal an.\n");
         } else {
             L.append(f("Bestimmen Sie den Assemblerbefehl zum Maschinencode \\texttt{%s}.\n", enc.hex()));
             L.append("Verwenden Sie ABI-Registernamen (z.\\,B. \\texttt{a0}).\n");
             if (in.format().isPcRelative()) {
                 L.append(f("\\par Der Befehl steht an Adresse \\texttt{%s}. "
-                        + "Geben Sie zus\\\"atzlich die Zieladresse des Sprungs an.\n", Tex.hex8(in.pc())));
+                        + "Geben Sie zusätzlich die Zieladresse des Sprungs an.\n", Tex.hex8(in.pc())));
             }
         }
         return L.toString();
@@ -80,12 +80,12 @@ public final class EncodingTex {
                 steps.add("\\textbf{Immediate.} " + imm);
             }
             steps.add("\\textbf{Felder einsetzen} (siehe Schema unten):\\\\[4pt]\n" + Tex.fieldsTable(in, fields));
-            steps.add(f("\\textbf{Ergebnis.} Bin\\\"ar nach Feldern: %s. "
+            steps.add(f("\\textbf{Ergebnis.} Binär nach Feldern: %s. "
                             + "In 4er-Gruppen zerlegt, jede Gruppe ergibt eine Hex-Ziffer:"
                             + "\\begin{center}\n%s\\\\[10pt]\\fbox{\\Large\\texttt{%s}}\\end{center}",
                     Tex.groupedBinary(fields), NibbleDiagram.render(enc.word()), enc.hex()));
         } else {
-            steps.add("\\textbf{Hex $\\rightarrow$ bin\\\"ar.} Jede Hex-Ziffer entspricht 4 Bit:"
+            steps.add("\\textbf{Hex $\\rightarrow$ binär.} Jede Hex-Ziffer entspricht 4 Bit:"
                     + "\\begin{center}\n" + NibbleDiagram.render(enc.word()) + "\\end{center}");
             String s = f("\\textbf{Format bestimmen.} Bits 6--0 (opcode) = \\texttt{%s} $\\rightarrow$ %s",
                     Encoder.binary(mn.opcode(), 7), Tex.opcodeMeaning(in));
@@ -115,7 +115,7 @@ public final class EncodingTex {
         L.append("\\end{enumerate}\n\\end{sloppypar}\n");
 
         L.append("\\par\\medskip\\textbf{Zuordnungsschema}\\par\\smallskip\n");
-        L.append("\\fbox{\\parbox{0.97\\linewidth}{\\small\\textbf{Hinweis f\\\"ur Tutor:innen:} "
+        L.append("\\fbox{\\parbox{0.97\\linewidth}{\\small\\textbf{Hinweis für Tutor:innen:} "
                 + "Nur bei Bedarf den Studierenden zeigen -- nicht Teil der Aufgabe.}}\\par\\smallskip\n");
         L.append("{\\small Gleiche Farbe = gleiche Herkunft. Pfeile zeigen, wohin die Bits wandern")
                 .append(dir == Direction.BIN2ASM ? " (beim Dekodieren in Gegenrichtung lesen)." : ".")
@@ -148,7 +148,7 @@ public final class EncodingTex {
         }
         if (fmt == Format.IS) {
             return f("shamt = %d $\\rightarrow$ 5 Bit: \\texttt{%s}. Die oberen Bits 31--25 sind fest "
-                            + "(\\texttt{%s} f\\\"ur \\texttt{%s}).",
+                            + "(\\texttt{%s} für \\texttt{%s}).",
                     in.shamt(), Encoder.binary(in.shamt(), 5), Encoder.binary(in.mn().funct7(), 7), in.mn().text());
         }
         String bits = Encoder.immRowString(in);
@@ -161,7 +161,7 @@ public final class EncodingTex {
         }
         if (fmt == Format.U) {
             return f("imm = \\texttt{0x%05X} $\\rightarrow$ 20 Bit: \\texttt{%s}. "
-                    + "Diese Bits stehen unver\\\"andert in Bits 31--12 des Befehlsworts.", in.imm(), Tex.grp4(bits));
+                    + "Diese Bits stehen unverändert in Bits 31--12 des Befehlsworts.", in.imm(), Tex.grp4(bits));
         }
         return f("imm = %s $\\rightarrow$ %d-Bit-Zweierkomplement: \\texttt{%s}.", Tex.num(in.imm()), n, Tex.grp4(bits));
     }

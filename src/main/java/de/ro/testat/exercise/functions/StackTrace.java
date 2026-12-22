@@ -62,13 +62,13 @@ public final class StackTrace implements Exercise {
         }
 
         StringBuilder a = new StringBuilder();
-        a.append("Das folgende Programm wird ab Adresse \\texttt{0x00400000} ausgef\\\"uhrt (links die Adresse jedes Befehls). "
+        a.append("Das folgende Programm wird ab Adresse \\texttt{0x00400000} ausgeführt (links die Adresse jedes Befehls). "
                 + "Zu Beginn gilt \\texttt{sp} = \\texttt{").append(Tex.hex8(sp0)).append("} und \\texttt{s0} = ").append(s0)
                 .append(", alle anderen Register sind 0.\n");
         a.append(prog.listing(true, false));
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Welchen Wert hat \\texttt{sp}, wenn der mit (*) markierte Befehl zum ersten Mal ausgef\\\"uhrt wird?\n");
-        a.append("\\item Geben Sie zu diesem Zeitpunkt den Inhalt des Stacks an: alle Speicherw\\\"orter von \\texttt{sp} bis "
+        a.append("\\item Welchen Wert hat \\texttt{sp}, wenn der mit (*) markierte Befehl zum ersten Mal ausgeführt wird?\n");
+        a.append("\\item Geben Sie zu diesem Zeitpunkt den Inhalt des Stacks an: alle Speicherwörter von \\texttt{sp} bis "
                 + "\\texttt{").append(Tex.hex8(sp0 - 4)).append("} mit Adresse und Wert.\n");
         a.append("\\item Welchen Wert hat \\texttt{a0} am Ende des Programms?\n");
         a.append("\\end{enumerate}\n");
@@ -93,7 +93,7 @@ public final class StackTrace implements Exercise {
         l.append("\\end{enumerate}\n");
 
         String frage = f.name + "(" + k + "), sp=" + Tex.hex8(sp0) + ", s0=" + s0;
-        String antwort = "sp=" + Tex.hex8(sp) + ", " + stack.size() + " Woerter, a0=" + f.wert(k);
+        String antwort = "sp=" + Tex.hex8(sp) + ", " + stack.size() + " Wörter, a0=" + f.wert(k);
         return new Part("Stack nachvollziehen", a.toString(), l.toString(), frage, antwort);
     }
 
@@ -107,8 +107,8 @@ public final class StackTrace implements Exercise {
         int j = 0;
         while (true) {
             adr -= f.rahmen();
-            out.add(new Entry(adr + 4, j == 0 ? raMain : raRek, j == 0 ? "ra: zur\\\"uck nach \\texttt{main}"
-                    : "ra: zur\\\"uck in \\texttt{" + f.name + "} (nach dem Aufruf)"));
+            out.add(new Entry(adr + 4, j == 0 ? raMain : raRek, j == 0 ? "ra: zurück nach \\texttt{main}"
+                    : "ra: zurück in \\texttt{" + f.name + "} (nach dem Aufruf)"));
             out.add(new Entry(adr, j == 0 ? s0 : n + 1, j == 0 ? "s0 von \\texttt{main} (Startwert)"
                     : "s0 des Aufrufers (dessen n = " + (n + 1) + ")"));
             if (f.basis(n)) {

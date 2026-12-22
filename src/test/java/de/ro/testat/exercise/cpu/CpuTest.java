@@ -80,7 +80,7 @@ class CpuTest {
             seen.add(a.frage().substring(a.frage().lastIndexOf(' ') + 1));
             assertTrue(a.loesung().contains("[trNeu]"), "neue Teile markiert");
             assertTrue(!a.aufgabe().contains("[trNeu]") && !a.aufgabe().contains("[state,neu]"),
-                    "Aufgabe verraet nichts");
+                    "Aufgabe verrät nichts");
         }
         assertEquals(MulticycleFsm.TARGETS.size(), seen.size(), "alle Befehle kommen vor: " + seen);
         assertEquals(5, MulticycleFsm.resolve("R").size());
@@ -193,7 +193,7 @@ class CpuTest {
                 if (nops[j] > 0) {
                     int[] less = nops.clone();
                     less[j]--;
-                    assertTrue(!correctWithoutForwarding(insertNops(p, less)), "nop ueberfluessig: " + p);
+                    assertTrue(!correctWithoutForwarding(insertNops(p, less)), "nop überflüssig: " + p);
                 }
             }
         }
@@ -297,7 +297,7 @@ class CpuTest {
             Exercise.Part a = ex.generate(new Random(seed));
             assertEquals(a, ex.generate(new Random(seed)));
             assertTrue(!a.aufgabe().contains("[trNeu]") && !a.aufgabe().contains("[state,neu]"), a.frage());
-            assertTrue(a.loesung().contains("[state,neu]"), "neuer Zustand in der Loesung");
+            assertTrue(a.loesung().contains("[state,neu]"), "neuer Zustand in der Lösung");
             seen.add(a.frage().split(" ")[2]);
         }
         assertTrue(seen.size() >= 10, seen.toString());

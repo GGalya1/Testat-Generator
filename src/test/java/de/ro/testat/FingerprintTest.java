@@ -34,12 +34,12 @@ class FingerprintTest {
             } else if (i == null) {
                 anders.add(k + ": gibt es nicht mehr");
             } else if (!s.equals(i)) {
-                anders.add(k + ": Ausgabe hat sich geaendert");
+                anders.add(k + ": Ausgabe hat sich geändert");
             }
         }
         assertTrue(anders.isEmpty(), "Ausgabe weicht von src/test/resources/fingerprints.txt ab:\n  "
                 + String.join("\n  ", anders)
                 + "\nAbsichtlich? Dann 'Fingerprint --write' starten und die Datei mit committen."
-                + "\nSonst: Mit demselben Seed entstuende ein anderes Blatt - das darf nicht passieren.");
+                + "\nSonst: Mit demselben Seed entstünde ein anderes Blatt - das darf nicht passieren.");
     }
 }

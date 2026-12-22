@@ -25,7 +25,7 @@ class CodeRunnerJarTest {
     void alleBenutztenKlassenSindImJar() throws Exception {
         String pom = Files.readString(Path.of("pom.xml"), StandardCharsets.UTF_8);
         int start = pom.indexOf("<id>runner-jar</id>");
-        assertTrue(start > 0, "Ausfuehrung runner-jar nicht in pom.xml gefunden");
+        assertTrue(start > 0, "Ausführung runner-jar nicht in pom.xml gefunden");
         String block = pom.substring(start, pom.indexOf("</includes>", start));
         List<String> includes = new ArrayList<>();
         Matcher inc = Pattern.compile("<include>([^<]+)</include>").matcher(block);

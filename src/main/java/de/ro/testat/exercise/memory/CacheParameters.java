@@ -61,14 +61,14 @@ public final class CacheParameters implements Exercise {
     private Part vorwaerts(CacheModel c, boolean writeBack, int adr) {
         String strategie = writeBack ? "Write-Back (ein Dirty-Bit pro Block)" : "Write-Through (kein Dirty-Bit)";
         StringBuilder a = new StringBuilder();
-        a.append("Ein Cache hat folgende Parameter: Kapazit\\\"at ").append(CacheModel.groesse(c.kapazitaet)).append(" (nur Daten), ")
-                .append(c.organisation()).append(", Blockgr\\\"o\\ss{}e ").append(c.blockBytes).append("~Byte, Schreibstrategie ")
+        a.append("Ein Cache hat folgende Parameter: Kapazität ").append(CacheModel.groesse(c.kapazitaet)).append(" (nur Daten), ")
+                .append(c.organisation()).append(", Blockgröße ").append(c.blockBytes).append("~Byte, Schreibstrategie ")
                 .append(strategie).append(", Ersetzung LRU. Adressen sind 32~Bit breit und adressieren Bytes; ein Wort hat 4~Byte.\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Wie viele Bl\\\"ocke $B$ und wie viele S\\\"atze $S$ hat der Cache?\n");
+        a.append("\\item Wie viele Blöcke $B$ und wie viele Sätze $S$ hat der Cache?\n");
         a.append("\\item Wie viele Bit der Adresse entfallen auf Byte-Offset, Block-Offset, Satzindex und Tag?\n");
         a.append("\\item Wie viele Bit Speicher braucht der Cache insgesamt, wenn jeder Block neben den Daten seinen Tag, ein "
-                + "Valid-Bit").append(writeBack ? " und ein Dirty-Bit" : "").append(" speichert (LRU-Bits vernachl\\\"assigen)?\n");
+                + "Valid-Bit").append(writeBack ? " und ein Dirty-Bit" : "").append(" speichert (LRU-Bits vernachlässigen)?\n");
         a.append("\\item Zerlegen Sie die Adresse \\texttt{").append(Tex.hex8(adr))
                 .append("}: Tag (hexadezimal), Satzindex, Block-Offset und Byte-Offset (dezimal).\n");
         a.append("\\end{enumerate}\n");
@@ -80,8 +80,8 @@ public final class CacheParameters implements Exercise {
         long gesamt = (long) proBlock * c.bloecke();
         StringBuilder l = new StringBuilder("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item $B = ").append(c.kapazitaet).append(" / ").append(c.blockBytes).append(" = ").append(c.bloecke())
-                .append("$ Bl\\\"ocke, $S = B / N = ").append(c.bloecke()).append(" / ").append(c.wege).append(" = ")
-                .append(c.saetze).append("$ S\\\"atze").append(c.saetze == 1 ? " (voll assoziativ: ein einziger Satz)" : "").append(".\n");
+                .append("$ Blöcke, $S = B / N = ").append(c.bloecke()).append(" / ").append(c.wege).append(" = ")
+                .append(c.saetze).append("$ Sätze").append(c.saetze == 1 ? " (voll assoziativ: ein einziger Satz)" : "").append(".\n");
         l.append("\\item Byte-Offset 2~Bit, Block-Offset $\\log_2(").append(c.worteProBlock()).append(") = ").append(bo)
                 .append("$~Bit, Satzindex $\\log_2(").append(c.saetze).append(") = ").append(sb).append("$~Bit, Tag $32 - ")
                 .append(sb).append(" - ").append(bo).append(" - 2 = ").append(tb).append("$~Bit.\n");
@@ -111,24 +111,24 @@ public final class CacheParameters implements Exercise {
         a.append(MemTex.tabelle("|c|c|c|c|", List.of("Tag", "Satzindex", "Block-Offset", "Byte-Offset"),
                 List.of(List.of(tb + " Bit", sb + " Bit", bo + " Bit", "2 Bit")), false));
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Wie gro\\ss{} ist ein Block (in W\\\"ortern und in Byte)?\n");
-        a.append("\\item Wie viele S\\\"atze und wie viele Bl\\\"ocke hat der Cache?\n");
-        a.append("\\item Wie gro\\ss{} ist die Kapazit\\\"at (nur Daten)?\n");
-        a.append("\\item Wie sieht die Aufteilung aus, wenn bei gleicher Kapazit\\\"at und Blockgr\\\"o\\ss{}e die "
-                + "Assoziativit\\\"at verdoppelt wird ($N = ").append(2 * c.wege).append("$)?\n");
+        a.append("\\item Wie groß ist ein Block (in Wörtern und in Byte)?\n");
+        a.append("\\item Wie viele Sätze und wie viele Blöcke hat der Cache?\n");
+        a.append("\\item Wie groß ist die Kapazität (nur Daten)?\n");
+        a.append("\\item Wie sieht die Aufteilung aus, wenn bei gleicher Kapazität und Blockgröße die "
+                + "Assoziativität verdoppelt wird ($N = ").append(2 * c.wege).append("$)?\n");
         a.append("\\end{enumerate}\n");
 
         CacheModel d = new CacheModel(c.kapazitaet, c.blockBytes, 2 * c.wege);
         pruefe(d, rng.nextInt());
         StringBuilder l = new StringBuilder("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item $2^{").append(bo).append("} = ").append(c.worteProBlock()).append("$ W\\\"orter $= ").append(c.blockBytes)
+        l.append("\\item $2^{").append(bo).append("} = ").append(c.worteProBlock()).append("$ Wörter $= ").append(c.blockBytes)
                 .append("$~Byte.\n");
-        l.append("\\item $S = 2^{").append(sb).append("} = ").append(c.saetze).append("$ S\\\"atze, $B = S \\cdot N = ")
-                .append(c.saetze).append(" \\cdot ").append(c.wege).append(" = ").append(c.bloecke()).append("$ Bl\\\"ocke.\n");
+        l.append("\\item $S = 2^{").append(sb).append("} = ").append(c.saetze).append("$ Sätze, $B = S \\cdot N = ")
+                .append(c.saetze).append(" \\cdot ").append(c.wege).append(" = ").append(c.bloecke()).append("$ Blöcke.\n");
         l.append("\\item $").append(c.bloecke()).append(" \\cdot ").append(c.blockBytes).append("$~Byte $= ")
                 .append(MemTex.zahl(c.kapazitaet)).append("$~Byte $=$ ").append(CacheModel.groesse(c.kapazitaet)).append(".\n");
-        l.append("\\item Halb so viele S\\\"atze: Satzindex ").append(d.satzBits()).append("~Bit, Tag ").append(d.tagBits())
-                .append("~Bit, Block-Offset und Byte-Offset unver\\\"andert (").append(bo).append(" und 2~Bit).\n");
+        l.append("\\item Halb so viele Sätze: Satzindex ").append(d.satzBits()).append("~Bit, Tag ").append(d.tagBits())
+                .append("~Bit, Block-Offset und Byte-Offset unverändert (").append(bo).append(" und 2~Bit).\n");
         l.append("\\end{enumerate}\n");
         String frage = "Tag/Satz/BO = " + tb + "/" + sb + "/" + bo + ", N=" + c.wege;
         String antwort = "Block " + c.blockBytes + " B, S=" + c.saetze + ", B=" + c.bloecke() + ", " + c.kapazitaet + " B; 2N: Satz "

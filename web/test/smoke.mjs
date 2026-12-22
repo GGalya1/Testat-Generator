@@ -89,11 +89,11 @@ for (const [name, z] of zeiten) {
 const beispiel = JSON.parse(gen.erzeugen("kodierung", "", "", "0123456789abcdef,fedcba9876543210"));
 if (beispiel.ok) writeFileSync(join(site, "..", "smoke.zip"), zipErstellen(beispiel.dateien));
 
-console.log(`\n${ok} von ${ok + fehler.length} Faellen gleich wie auf der JVM.`);
+console.log(`\n${ok} von ${ok + fehler.length} Fällen gleich wie auf der JVM.`);
 if (ersterFehlerFall) {
   // run the same case again without catching in Java: shows where it happens
   const f = ersterFehlerFall;
-  console.log(`\nStack fuer ${f.probelauf ? "probelauf" : f.vorlage || f.kette} ${f.fall}:`);
+  console.log(`\nStack für ${f.probelauf ? "probelauf" : f.vorlage || f.kette} ${f.fall}:`);
   try {
     if (f.probelauf) gen.ausfuehrenOhneSchutz(f.quelle, f.sprache, f.schritte, f.streng ?? "");
     else gen.erzeugenOhneSchutz(f.vorlage, f.kette, "", f.seed);

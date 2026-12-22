@@ -268,25 +268,25 @@ public final class PipelineHazards implements Exercise {
         int gridCols = cycles(n, 0) + 3;
 
         StringBuilder a = new StringBuilder();
-        a.append("Das folgende Programm wird auf der 5-stufigen Pipeline aus der Vorlesung (IF, ID, EX, MEM, WB) ausgef\\\"uhrt. "
-                + "Das Registerfeld wird in der ersten Takth\\\"alfte geschrieben und in der zweiten Takth\\\"alfte gelesen.\n");
+        a.append("Das folgende Programm wird auf der 5-stufigen Pipeline aus der Vorlesung (IF, ID, EX, MEM, WB) ausgeführt. "
+                + "Das Registerfeld wird in der ersten Takthälfte geschrieben und in der zweiten Takthälfte gelesen.\n");
         a.append("\\begin{center}\n").append(listing(p, null)).append("\\end{center}\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Geben Sie alle Datenabh\\\"angigkeiten (RAW) an. Welche davon f\\\"uhren \\emph{ohne} Forwarding zu einem Datenkonflikt?\n");
-        a.append("\\item Der Prozessor hat weder Forwarding noch eine Hazard-Einheit. F\\\"ugen Sie m\\\"oglichst wenige "
-                + "\\texttt{nop}-Befehle ein, sodass das Programm korrekt ausgef\\\"uhrt wird. Wie viele Takte ben\\\"otigt es dann "
+        a.append("\\item Geben Sie alle Datenabhängigkeiten (RAW) an. Welche davon führen \\emph{ohne} Forwarding zu einem Datenkonflikt?\n");
+        a.append("\\item Der Prozessor hat weder Forwarding noch eine Hazard-Einheit. Fügen Sie möglichst wenige "
+                + "\\texttt{nop}-Befehle ein, sodass das Programm korrekt ausgeführt wird. Wie viele Takte benötigt es dann "
                 + "(vom ersten IF bis zum letzten WB)?\n");
         a.append("\\item Jetzt hat der Prozessor Forwarding und eine Hazard-Einheit. Welche Konflikte bleiben? Tragen Sie den "
                 + "Ablauf in das Pipeline-Diagramm ein und geben Sie die Anzahl der Takte an.\n");
         a.append("\\begin{center}\n").append(diagram(p, null, gridCols)).append("\\end{center}\n");
-        a.append("\\item Ordnen Sie die Befehle so um, dass mit Forwarding kein Stall mehr n\\\"otig ist. "
-                + "Das Ergebnis des Programms darf sich nicht \\\"andern.\n");
+        a.append("\\item Ordnen Sie die Befehle so um, dass mit Forwarding kein Stall mehr nötig ist. "
+                + "Das Ergebnis des Programms darf sich nicht ändern.\n");
         a.append("\\end{enumerate}\n");
 
         StringBuilder l = new StringBuilder();
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         // a)
-        l.append("\\item \\begin{tabular}[t]{lllc}\n\\hline\n\\textbf{Abh\\\"angigkeit} & \\textbf{Register} & \\textbf{Abstand} & "
+        l.append("\\item \\begin{tabular}[t]{lllc}\n\\hline\n\\textbf{Abhängigkeit} & \\textbf{Register} & \\textbf{Abstand} & "
                 + "\\textbf{Konflikt ohne Forwarding} \\\\\n\\hline\n");
         for (Dep d : deps) {
             l.append("(").append(d.from() + 1).append(") $\\rightarrow$ (").append(d.to() + 1).append(") & \\texttt{")
@@ -304,15 +304,15 @@ public final class PipelineHazards implements Exercise {
         l.append("\\item Es bleiben nur Load-Use-Konflikte (\\texttt{lw} mit direkt folgendem Verbraucher, der Wert ist erst nach MEM da): ")
                 .append(remaining.stream().map(d -> "(" + (d.from() + 1) + ") $\\rightarrow$ (" + (d.to() + 1) + ") \\texttt{" + d.reg() + "}")
                         .collect(Collectors.joining(", ")))
-                .append(". Alle anderen l\\\"ost Forwarding. ").append(stalls).append(" Stall").append(stalls == 1 ? "" : "s")
+                .append(". Alle anderen löst Forwarding. ").append(stalls).append(" Stall").append(stalls == 1 ? "" : "s")
                 .append(", also ").append(n).append(" + ").append(stalls).append(" + 4 = \\textbf{").append(cycles(n, stalls))
                 .append(" Takte}. Grau: angehaltene Stufe.\\\\[3pt]\n");
         l.append(diagram(p, exCycles(p), gridCols));
         l.append("\n");
         // d)
-        l.append("\\item Eine m\\\"ogliche Reihenfolge (urspr\\\"ungliche Nummer in Klammern):\\\\[2pt]\n")
+        l.append("\\item Eine mögliche Reihenfolge (ursprüngliche Nummer in Klammern):\\\\[2pt]\n")
                 .append(reordered(p, order));
-        l.append("\\\\[2pt]Keine Abh\\\"angigkeit wird umgedreht (auch kein WAR/WAW, \\texttt{sw} bleibt in der Reihenfolge zu "
+        l.append("\\\\[2pt]Keine Abhängigkeit wird umgedreht (auch kein WAR/WAW, \\texttt{sw} bleibt in der Reihenfolge zu "
                 + "\\texttt{lw}/\\texttt{sw}), und kein Verbraucher steht direkt hinter seinem \\texttt{lw}: 0 Stalls, "
                 + n + " + 4 = \\textbf{" + cycles(n, 0) + " Takte}. Andere Reihenfolgen mit diesen Eigenschaften sind ebenfalls richtig.\n");
         l.append("\\end{enumerate}\n");

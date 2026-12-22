@@ -1,6 +1,6 @@
 target/
 
-# Enthalten Schluessel, Matrikelnummern oder Loesungen - nie committen
+# Enthalten Schlüssel, Matrikelnummern oder Lösungen - nie committen
 *.werk
 !example/*.werk
 *_zuordnung.csv

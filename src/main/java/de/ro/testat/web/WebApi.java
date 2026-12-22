@@ -219,7 +219,7 @@ public final class WebApi {
 
     // --- helpers
 
-    // --- Automat ueben (FsmJson, exercise.cpu.FsmTrainer)
+    // --- Automat üben (FsmJson, exercise.cpu.FsmTrainer)
 
     /** Instructions, building blocks and signals for "Automat üben" (see {@link FsmJson#katalog()}). */
     @JSExport

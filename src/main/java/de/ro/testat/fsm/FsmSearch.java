@@ -48,7 +48,7 @@ public final class FsmSearch {
     public static List<List<String>> eineLoesung(FsmInstruction b) {
         List<FsmSignals> weg = new FsmSearch(b).loesung(b.zustaende());
         if (weg == null) {
-            throw new IllegalStateException("Keine Loesung mit hoechstens " + FsmSignals.FELDER + " Signalen je Zustand fuer " + b.id());
+            throw new IllegalStateException("Keine Lösung mit höchstens " + FsmSignals.FELDER + " Signalen je Zustand für " + b.id());
         }
         List<List<String>> out = new ArrayList<>();
         for (FsmSignals s : weg) {

@@ -32,10 +32,10 @@ public final class OutputWriter {
         }
     }
 
-    /** CSV with semicolon (opens in columns in German Excel/LibreOffice). */
+    /** CSV with semicolon (opens in columns in German Excel/LibreOffice); the BOM makes Excel read the umlauts as UTF-8. */
     public static void writeMapping(Path csv, List<MappingRow> rows) throws IOException {
         try (Writer w = Files.newBufferedWriter(csv, StandardCharsets.UTF_8)) {
-            w.write("matrikelnummer;thema;optionen;seed;schluessel;aufgabe;frage;antwort\n");
+            w.write("\uFEFFmatrikelnummer;thema;optionen;seed;schluessel;aufgabe;frage;antwort\n");
             for (MappingRow r : rows) {
                 w.write(String.join(";",
                         feld(r.matrikel()), feld(r.thema()), feld(r.optionen()), String.format("%016x", r.seed()),

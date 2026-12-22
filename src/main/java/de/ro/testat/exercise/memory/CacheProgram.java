@@ -105,7 +105,7 @@ public final class CacheProgram implements Exercise {
     private Part schleifeText(String prog, int n, List<Integer> lade, List<Integer> folge, CacheModel a, CacheModel b,
                               int ma, int mb, List<CacheModel.MissKind> arten) {
         StringBuilder t = new StringBuilder();
-        t.append("Das folgende Programm l\\\"auft auf einem Prozessor mit Daten-Cache. Betrachten Sie nur die Datenzugriffe "
+        t.append("Das folgende Programm läuft auf einem Prozessor mit Daten-Cache. Betrachten Sie nur die Datenzugriffe "
                 + "(\\texttt{lw}); der Cache ist anfangs leer, Ersetzung LRU.\n");
         t.append("\\begin{lstlisting}[language={[RISC-V]Assembler}]\n").append(prog).append("\\end{lstlisting}\n");
         t.append("\\begin{enumerate}[label=\\alph*)]\n");
@@ -118,9 +118,9 @@ public final class CacheProgram implements Exercise {
         l.append("Pro Durchlauf ").append(lade.size()).append(" Ladebefehle, insgesamt $").append(n).append(" \\cdot ")
                 .append(lade.size()).append(" = ").append(folge.size()).append("$ Zugriffe.\n");
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item Cache A (").append(a.saetze).append(" S\\\"atze):\n").append(matrix(a, lade, n));
+        l.append("\\item Cache A (").append(a.saetze).append(" Sätze):\n").append(matrix(a, lade, n));
         l.append("Miss-Rate ").append(MemTex.rate(ma, folge.size())).append(".\n");
-        l.append("\\item Cache B (").append(b.saetze).append(b.saetze == 1 ? " Satz" : " S\\\"atze").append(", ")
+        l.append("\\item Cache B (").append(b.saetze).append(b.saetze == 1 ? " Satz" : " Sätze").append(", ")
                 .append(b.wege).append(" Wege):\n").append(matrix(b, lade, n));
         l.append("Miss-Rate ").append(MemTex.rate(mb, folge.size())).append(".\n");
         l.append("\\item ").append(einteilung(arten)).append("\n");
@@ -206,7 +206,7 @@ public final class CacheProgram implements Exercise {
                 .append("for (int i = 0; i < ").append(n).append("; i++)\n")
                 .append("    s = s + a[i] + b[i];\n")
                 .append("\\end{lstlisting}\n");
-        t.append("Nur die Zugriffe auf die Arrays gehen \\\"uber den Daten-Cache, und zwar in der Reihenfolge \\texttt{a[i]}, "
+        t.append("Nur die Zugriffe auf die Arrays gehen über den Daten-Cache, und zwar in der Reihenfolge \\texttt{a[i]}, "
                 + "\\texttt{b[i]}; \\texttt{s} und \\texttt{i} liegen in Registern. Der Cache ist anfangs leer, Ersetzung LRU.\n");
         t.append("\\begin{enumerate}[label=\\alph*)]\n");
         t.append("\\item Wie hoch ist die Miss-Rate mit Cache A: ").append(a.beschreibung()).append("?\n");
@@ -216,9 +216,9 @@ public final class CacheProgram implements Exercise {
 
         StringBuilder l = new StringBuilder();
         l.append("Zugriffe: $2 \\cdot ").append(n).append(" = ").append(folge.size()).append("$. Abstand von \\texttt{a[i]} zu "
-                + "\\texttt{b[i]}: ").append(abstand).append("~Byte; die Cache-Gr\\\"o\\ss{}e ist ").append(kapBytes).append("~Byte, also ")
+                + "\\texttt{b[i]}: ").append(abstand).append("~Byte; die Cache-Größe ist ").append(kapBytes).append("~Byte, also ")
                 .append(abstand % kapBytes == 0 ? "landen \\texttt{a[i]} und \\texttt{b[i]} in Cache A immer im selben Satz."
-                        : "liegen \\texttt{a[i]} und \\texttt{b[i]} in Cache A in verschiedenen S\\\"atzen.").append('\n');
+                        : "liegen \\texttt{a[i]} und \\texttt{b[i]} in Cache A in verschiedenen Sätzen.").append('\n');
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item ").append(erklaerungArray(a, n, ma)).append(" Miss-Rate ").append(MemTex.rate(ma, folge.size())).append(".\n");
         l.append("\\item ").append(erklaerungArray(b, n, mb)).append(" Miss-Rate ").append(MemTex.rate(mb, folge.size())).append(".\n");
@@ -234,12 +234,12 @@ public final class CacheProgram implements Exercise {
         int ohneKonflikt = 2 * n / c.worteProBlock();
         if (misses == ohneKonflikt) {
             return "Jeder Block wird einmal geladen und danach " + (c.worteProBlock() == 1 ? "nicht mehr gebraucht"
-                    : c.worteProBlock() == 2 ? "f\\\"ur das zweite Wort wiederverwendet"
-                    : "f\\\"ur die restlichen " + (c.worteProBlock() - 1) + " W\\\"orter wiederverwendet")
+                    : c.worteProBlock() == 2 ? "für das zweite Wort wiederverwendet"
+                    : "für die restlichen " + (c.worteProBlock() - 1) + " Wörter wiederverwendet")
                     + ": $2 \\cdot " + n + " / " + c.worteProBlock() + " = " + misses + "$ Misses.";
         }
         if (misses == 2 * n) {
-            return "\\texttt{a[i]} und \\texttt{b[i]} verdr\\\"angen sich gegenseitig: jeder Zugriff ist ein Miss ("
+            return "\\texttt{a[i]} und \\texttt{b[i]} verdrängen sich gegenseitig: jeder Zugriff ist ein Miss ("
                     + misses + " Misses).";
         }
         return misses + " Misses (siehe Simulation).";
@@ -251,7 +251,7 @@ public final class CacheProgram implements Exercise {
     private static RiscvParser.Program vergleiche(String quelle, List<Integer> folge) {
         RiscvParser.Program p = RiscvParser.parse(quelle);
         if (!p.fehlerfrei()) {
-            throw new IllegalStateException("Interner Fehler: Programm nicht uebersetzbar: " + p.meldungen() + "\n" + quelle);
+            throw new IllegalStateException("Interner Fehler: Programm nicht übersetzbar: " + p.meldungen() + "\n" + quelle);
         }
         List<int[]> z = RiscvMachine.speicherzugriffe(p, 100_000);
         if (z.size() != folge.size()) {
@@ -270,7 +270,7 @@ public final class CacheProgram implements Exercise {
         long k = arten.stream().filter(x -> x == CacheModel.MissKind.CAPACITY).count();
         long f = arten.stream().filter(x -> x == CacheModel.MissKind.CONFLICT).count();
         return c + " Compulsory (erster Zugriff auf einen Block), " + k + " Capacity, " + f + " Conflict. "
-                + (f > 0 ? "Die Conflict-Misses verschwinden in einem gleich gro\\ss{}en voll assoziativen Cache." : "");
+                + (f > 0 ? "Die Conflict-Misses verschwinden in einem gleich großen voll assoziativen Cache." : "");
     }
 
     private static String einteilungKurz(List<CacheModel.MissKind> arten) {

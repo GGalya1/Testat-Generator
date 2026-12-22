@@ -80,7 +80,7 @@ public final class Interpreter {
             env.put(a.target().name(), eval(a.value()));
         } else if (s instanceof IfChain c) {
             List<String> parts = new ArrayList<>();
-            String chosen = c.orElse().isEmpty() ? "kein Zweig wird ausgef\\\"uhrt" : "der else-Zweig wird ausgef\\\"uhrt";
+            String chosen = c.orElse().isEmpty() ? "kein Zweig wird ausgeführt" : "der else-Zweig wird ausgeführt";
             boolean done = false;
             int idx = c.orElse().isEmpty() ? -2 : -1;
             for (int i = 0; i < c.branches().size() && !done; i++) {
@@ -91,7 +91,7 @@ public final class Interpreter {
                 parts.add("\\texttt{" + CRenderer.cond(b.cond()) + "}: $" + l + " " + b.cond().op().math() + " " + r
                         + "$ ist " + (res ? "wahr" : "falsch"));
                 if (res) {
-                    chosen = (i == 0 ? "der if-Zweig" : "der else-if-Zweig") + " wird ausgef\\\"uhrt";
+                    chosen = (i == 0 ? "der if-Zweig" : "der else-if-Zweig") + " wird ausgeführt";
                     execAll(b.body());
                     done = true;
                     idx = i;

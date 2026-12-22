@@ -27,7 +27,7 @@ public final class SeedDeriver {
             byte[] h = mac.doFinal((testatId + "|" + matrikel).getBytes(StandardCharsets.UTF_8));
             return ByteBuffer.wrap(h, 0, 8).getLong() & Long.MAX_VALUE;
         } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("HmacSHA256 nicht verfuegbar", e);
+            throw new IllegalStateException("HmacSHA256 nicht verfügbar", e);
         }
     }
 

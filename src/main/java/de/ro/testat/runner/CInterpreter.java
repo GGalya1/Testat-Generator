@@ -303,7 +303,7 @@ public final class CInterpreter {
                     ? "Schrittlimit (" + maxSchritte + ") erreicht - sehr viele Funktionsaufrufe (" + aufrufe + "): "
                     + "endet die Rekursion? Wenn ja, ist die Eingabe für den Probelauf zu groß (z. B. fib(30) "
                     + "braucht Millionen Aufrufe) - kleinere Werte probieren. Zuletzt hier"
-                    : "Schrittlimit (" + maxSchritte + ") erreicht - Endlosschleife? (Aendert sich die Bedingung "
+                    : "Schrittlimit (" + maxSchritte + ") erreicht - Endlosschleife? (Ändert sich die Bedingung "
                     + "in der Schleife? Sonst sind es für den Probelauf zu viele Durchläufe.) Zuletzt hier");
         }
     }

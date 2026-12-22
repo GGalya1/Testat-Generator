@@ -94,7 +94,7 @@ abstract class ControlExercise implements Exercise {
     static int[] simuliere(String asm, Map<String, Integer> start) {
         RiscvParser.Program prog = RiscvParser.parse(asm);
         if (!prog.fehlerfrei()) {
-            throw new IllegalStateException("Interner Fehler: der Probelauf nimmt die Musterloesung nicht an: "
+            throw new IllegalStateException("Interner Fehler: der Probelauf nimmt die Musterlösung nicht an: "
                     + prog.meldungen() + "\n" + asm);
         }
         Map<Integer, Integer> startwerte = new HashMap<>();

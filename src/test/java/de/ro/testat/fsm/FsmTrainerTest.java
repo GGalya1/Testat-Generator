@@ -367,8 +367,8 @@ class FsmTrainerTest {
                 richtig += bew.richtig() ? 1 : 0;
             }
         }
-        assertTrue(richtig > FsmCatalog.befehle().size(), "auch veraenderte Loesungen koennen richtig sein: " + richtig);
-        assertTrue(geprueft > 15_000, "geprueft: " + geprueft);
+        assertTrue(richtig > FsmCatalog.befehle().size(), "auch veränderte Lösungen können richtig sein: " + richtig);
+        assertTrue(geprueft > 15_000, "geprüft: " + geprueft);
     }
 
     private static void veraendern(List<String> z, Random r) {

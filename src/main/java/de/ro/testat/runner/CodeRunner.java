@@ -42,7 +42,7 @@ public final class CodeRunner {
               <datei>      .s/.asm = RISC-V-Assembler, .c = C; sonst (z. B. .txt) wird die Sprache erkannt
               --asm, --c   Sprache erzwingen
               --schritte   (nur Assembler) jeden ausgeführten Befehl mit geänderten Registern zeigen
-              --streng     (nur Assembler) strenger Modus: zusätzlich die Aufrufkonvention pruefen
+              --streng     (nur Assembler) strenger Modus: zusätzlich die Aufrufkonvention prüfen
                            (sp, ra und s0-s11 erhalten; t0-t6 und a1-a7 nach einem Aufruf nicht weiterverwenden)
               --max <n>    Schrittlimit (Standard 100000 für Assembler, 1000000 für C)
             """;

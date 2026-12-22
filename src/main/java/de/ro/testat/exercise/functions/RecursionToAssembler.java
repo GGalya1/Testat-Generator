@@ -59,8 +59,8 @@ public final class RecursionToAssembler implements Exercise {
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
         a.append("\\item Implementieren Sie \\texttt{").append(f.name()).append("} in RISC-V-Assembler. Halten Sie sich an die "
                 + "Aufrufkonventionen: ").append(argumentText(f.params())).append(" und das Ergebnis in \\texttt{a0}; "
-                + "\\texttt{ra} und alle Werte, die \\\"uber einen Aufruf hinweg ben\\\"otigt werden, sichern Sie auf dem Stack. "
-                + "F\\\"ur Multiplikation, Division und Rest d\\\"urfen Sie die M-Erweiterung verwenden.\n");
+                + "\\texttt{ra} und alle Werte, die über einen Aufruf hinweg benötigt werden, sichern Sie auf dem Stack. "
+                + "Für Multiplikation, Division und Rest dürfen Sie die M-Erweiterung verwenden.\n");
         a.append(ConventionCheck.hauptprogrammItem(aufruf));
         a.append("\\end{enumerate}\n");
 
@@ -74,7 +74,7 @@ public final class RecursionToAssembler implements Exercise {
         l.append("\\textbf{Worauf achten:}\n\\begin{itemize}\n"
                 + "\\item Stackrahmen am Anfang anlegen und vor \\texttt{ret} wieder freigeben (\\texttt{sp} am Ende wie am Anfang).\n"
                 + "\\item \\texttt{ra} vor dem rekursiven Aufruf sichern und danach wiederherstellen.\n"
-                + "\\item Nach einem Aufruf sind alle \\texttt{t}- und \\texttt{a}-Register (au\\ss{}er dem Ergebnis in \\texttt{a0}) "
+                + "\\item Nach einem Aufruf sind alle \\texttt{t}- und \\texttt{a}-Register (außer dem Ergebnis in \\texttt{a0}) "
                 + "unbrauchbar; benutzte \\texttt{s}-Register selbst sichern.\n");
         for (String h : f.hinweise()) {
             l.append("\\item ").append(h).append('\n');

@@ -45,13 +45,13 @@ public final class Main {
             Optionen:
               --vorlage <id>       fertige Vorlage (Standard: kodierung), siehe --liste
               --aufgaben "<kette>" eigene Aufgabenkette statt Vorlage, z. B. "asm2bin:B,J asm2bin:S bin2asm"
-              --titel "<text>"     Ueberschrift fuer --aufgaben (Standard: Testat)
+              --titel "<text>"     Überschrift für --aufgaben (Standard: Testat)
               --out <ordner>       Ausgabeordner (Standard: Ordner der .werk-Datei)
               --seed / --matrikel  ein einzelnes Blatt mit bekanntem Seed (aus der Zuordnungsdatei)
                                    neu erzeugen; Vorlage bzw. Kette muss dieselbe sein wie damals.
 
             .werk-Datei:
-              erste Zeile optional ein geheimer Schluessel (muss ein Nicht-Ziffer-Zeichen enthalten),
+              erste Zeile optional ein geheimer Schlüssel (muss ein Nicht-Ziffer-Zeichen enthalten),
               danach eine Matrikelnummer (6 oder 7 Ziffern) pro Zeile. # leitet Kommentare ein.
             """;
 
@@ -89,7 +89,7 @@ public final class Main {
             }
             if (a.startsWith("--")) {
                 if (!OPTIONEN.contains(a.substring(2))) {
-                    throw new IllegalArgumentException("Unbekannte Option: " + a + " (moeglich: --vorlage, --aufgaben, "
+                    throw new IllegalArgumentException("Unbekannte Option: " + a + " (möglich: --vorlage, --aufgaben, "
                             + "--titel, --out, --seed, --matrikel, --liste, --help)");
                 }
                 if (i + 1 >= args.length) {
@@ -116,13 +116,13 @@ public final class Main {
             return 2;
         }
         if (ein.matrikel().isEmpty()) {
-            throw new IllegalArgumentException("Keine gueltige Matrikelnummer gefunden.");
+            throw new IllegalArgumentException("Keine gültige Matrikelnummer gefunden.");
         }
         System.out.println("Testat: " + testat.id() + "  [" + testat.describe() + "]");
         if (ein.key().isPresent()) {
-            System.out.println("Schluessel gefunden: Blaetter sind ueber Schluessel + Matrikelnummer reproduzierbar.");
+            System.out.println("Schlüssel gefunden: Blätter sind über Schlüssel + Matrikelnummer reproduzierbar.");
         } else if (ein.festerSeed() == null) {
-            System.out.println("Kein Schluessel: zufaellige Seeds. Reproduzierbar nur ueber die Zuordnungsdatei.");
+            System.out.println("Kein Schlüssel: zufällige Seeds. Reproduzierbar nur über die Zuordnungsdatei.");
         }
         Sheets blaetter = erzeugen(testat, seedKontext(opt, testat), ein);
         schreiben(testat, ein, blaetter);
@@ -141,7 +141,7 @@ public final class Main {
     private static Input einzelnesBlatt(Map<String, String> opt) {
         String m = opt.get("matrikel");
         if (m == null || !WerkFile.MATRIKEL.matcher(m).matches()) {
-            throw new IllegalArgumentException("--seed braucht --matrikel mit einer gueltigen Matrikelnummer.");
+            throw new IllegalArgumentException("--seed braucht --matrikel mit einer gültigen Matrikelnummer.");
         }
         return new Input(List.of(m), Optional.empty(), hexSeed(opt.get("seed")), "einzeln_" + m,
                 Path.of(opt.getOrDefault("out", ".")));
@@ -210,11 +210,11 @@ public final class Main {
         OutputWriter.writeMapping(csv, blaetter.rows());
 
         System.out.println();
-        System.out.println(ein.matrikel().size() + " Blaetter erzeugt.");
+        System.out.println(ein.matrikel().size() + " Blätter erzeugt.");
         System.out.println("  ShareLaTeX-Projekt: " + zip);
-        System.out.println("    main.tex      -> Aufgabenblaetter zum Drucken");
-        System.out.println("    loesungen.tex -> Loesungen (in ShareLaTeX: Menue -> Main document)");
-        System.out.println("  Zuordnung:          " + csv + "   (nicht weitergeben, enthaelt Loesungen)");
+        System.out.println("    main.tex      -> Aufgabenblätter zum Drucken");
+        System.out.println("    loesungen.tex -> Lösungen (in ShareLaTeX: Menü -> Main document)");
+        System.out.println("  Zuordnung:          " + csv + "   (nicht weitergeben, enthält Lösungen)");
     }
 
     /**
@@ -239,7 +239,7 @@ public final class Main {
         }
         String id = opt.getOrDefault("vorlage", "kodierung");
         return Templates.get(id).orElseThrow(() -> new IllegalArgumentException(
-                "Unbekannte Vorlage: " + id + " (verfuegbar: " + Templates.all().keySet() + ")"));
+                "Unbekannte Vorlage: " + id + " (verfügbar: " + Templates.all().keySet() + ")"));
     }
 
     private static void printList() {

@@ -51,7 +51,7 @@ public final class DocumentBuilder {
     private static final String DOCUMENTCLASS = """
             \\documentclass[
                 german,
-                points=true,% fuer die Aktivierung der Punktereferenzen, funktioniert nicht fuer TeX Versionen vor 2020
+                points=true,% für die Aktivierung der Punktereferenzen, funktioniert nicht für TeX Versionen vor 2020
                 match-task-subtask-syntax,
                 accentcolor=TUDa-2b,
                 textaccentcolor=TUDa-2b,
@@ -61,7 +61,7 @@ public final class DocumentBuilder {
             """;
 
     private static final String HINWEIS =
-            "\\textit{Hinweis:} Zur Hilfe k\\\"onnen Sie das ausgeteilte \\\"Ubersichtsblatt verwenden.\\par\\medskip";
+            "\\textit{Hinweis:} Zur Hilfe können Sie das ausgeteilte Übersichtsblatt verwenden.\\par\\medskip";
 
     private DocumentBuilder() {
     }
@@ -99,8 +99,8 @@ public final class DocumentBuilder {
         }
         // title and file name may come from the user: no line breaks inside the comment
         String comment = "% " + einzeilig(testat.title()) + " (" + einzeilig(werkName) + "), Vorlage: " + testat.id() + "\n";
-        files.put("main.tex", comment + "% Aufgabenblaetter zum Drucken\n" + document(false, body));
-        files.put("loesungen.tex", comment + "% Loesungen fuer Tutor:innen\n" + document(true, body));
+        files.put("main.tex", comment + "% Aufgabenblätter zum Drucken\n" + document(false, body));
+        files.put("loesungen.tex", comment + "% Lösungen für Tutor:innen\n" + document(true, body));
         return files;
     }
 
@@ -140,7 +140,7 @@ public final class DocumentBuilder {
     }
 
     private static String zusatz(Testat testat) {
-        StringBuilder sb = new StringBuilder("% Vom Generator erzeugt: Pakete und Definitionen fuer die Aufgaben\n");
+        StringBuilder sb = new StringBuilder("% Vom Generator erzeugt: Pakete und Definitionen für die Aufgaben\n");
         sb.append("% dieses Testats (").append(testat.describe()).append(")\n");
         for (String line : testat.preamble()) {
             sb.append(line).append('\n');

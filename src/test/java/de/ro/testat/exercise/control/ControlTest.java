@@ -54,7 +54,7 @@ class ControlTest {
             for (long seed = 0; seed < 300; seed++) {
                 Ast.Program p = ProgramGenerator.generate(s, new Random(seed));
                 Interpreter.Result r = Interpreter.run(p);
-                r.loopIterations().forEach(n -> assertTrue(n >= 2 && n <= 6, "Durchlaeufe: " + n));
+                r.loopIterations().forEach(n -> assertTrue(n >= 2 && n <= 6, "Durchläufe: " + n));
                 assertTrue(CRenderer.program(p).contains(" * "), "M-Extension (mul) muss vorkommen");
                 if (s == Shape.IF_IF) {
                     assertTrue(r.branchTaken().stream().anyMatch(t -> t != -2), "mindestens ein if greift");

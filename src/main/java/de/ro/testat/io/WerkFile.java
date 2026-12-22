@@ -42,7 +42,7 @@ public record WerkFile(Optional<String> key, List<String> matrikel, List<String>
             WerkFile wf = parse(Files.readAllLines(path, StandardCharsets.ISO_8859_1));
             List<String> warnungen = new ArrayList<>(wf.warnings());
             warnungen.add(0, "Datei ist nicht in UTF-8 gespeichert, sie wird als ISO-8859-1 (ANSI) gelesen."
-                    + (wf.key().isPresent() ? " Enthaelt der Schluessel Umlaute, die Datei besser als UTF-8 speichern." : ""));
+                    + (wf.key().isPresent() ? " Enthält der Schlüssel Umlaute, die Datei besser als UTF-8 speichern." : ""));
             return new WerkFile(wf.key(), wf.matrikel(), List.copyOf(warnungen));
         }
     }
@@ -73,11 +73,11 @@ public record WerkFile(Optional<String> key, List<String> matrikel, List<String>
             } else if (isFirst && !ONLY_DIGITS.matcher(line).matches()) {
                 key = Optional.of(line);
                 if (line.length() < 12) {
-                    warnings.add("Zeile " + lineNo + ": Schluessel ist kurz (" + line.length()
-                            + " Zeichen). Empfohlen sind mindestens 12 zufaellige Zeichen.");
+                    warnings.add("Zeile " + lineNo + ": Schlüssel ist kurz (" + line.length()
+                            + " Zeichen). Empfohlen sind mindestens 12 zufällige Zeichen.");
                 }
             } else {
-                warnings.add("Zeile " + lineNo + ": \"" + line + "\" ist keine gueltige Matrikelnummer "
+                warnings.add("Zeile " + lineNo + ": \"" + line + "\" ist keine gültige Matrikelnummer "
                         + "(erwartet: " + MATRIKEL.pattern() + "), wird ignoriert.");
             }
         }

@@ -48,7 +48,7 @@ public final class ProgramGenerator {
                 return p;
             }
         }
-        throw new IllegalStateException("Kein gueltiges Programm fuer " + shape + " gefunden");
+        throw new IllegalStateException("Kein gültiges Programm für " + shape + " gefunden");
     }
 
     static boolean valid(Shape shape, Interpreter.Result r) {
