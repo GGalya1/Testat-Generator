@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CCheckerTest {
 
     private static List<Message> check(String code) {
-        return CChecker.check(CParser.parse(code));
+        return CChecker.check(CParser.parse(code)).errors();
     }
 
     /** Exactly these errors, each as "line: part of the text". */
@@ -51,7 +51,7 @@ class CCheckerTest {
         errors(x + "int a = 1;\nint a = 2;\n}", "4: 'a' ist in diesem Block schon deklariert");
         errors("int a[3] = {1, 2, 3};\nif (a[0] > 5) {\na = 7;\n}", "3: Einem ganzen Array kann nichts zugewiesen werden");
         errors(x + "x = len(x);\nprint(x);\n}", "3: Funktion 'len' ist nicht definiert - die Länge", "4: Ausgabe mit printf");
-        assertEquals(3, CodeRunner.c(x + "int b[2] = {1, 2, 3};\n}", 1000).meldungen().get(0).zeile()); // parser or checker
+        errors(x + "int b[2] = {1, 2, 3};\n}", "3: Zu viele Werte für b[2]");
         errors("while (0) { y += 1; }\nfor (; 0; z++) { }", "1: 'y' ist nicht deklariert", "2: 'z' ist nicht deklariert");
     }
 
@@ -134,6 +134,51 @@ class CCheckerTest {
             ok(c);
         }
         assertTrue(ok("int x = 1;\nif (x > 0) { y = 7; }\nint z = y;").text().contains("z          = 7"));
+    }
+
+    /** A local variable may have the name of a function and hides it, as in C. */
+    @Test
+    void variableWithTheNameOfAFunction() {
+        String f = "int summe(int a[], int n) {\nint summe = 0;\nfor (int i = 0; i < n; i++) { summe += a[i]; }\nreturn summe;\n}\n";
+        String main = "int main() {\nint b[2] = {3, 4};\n";
+        assertEquals(7, ok(f + main + "return summe(b, 2);\n}").rueckgabe());
+        assertEquals(7, ok(f + main + "{ int summe[1]; summe[0] = 1; }\nreturn summe(b, 2);\n}").rueckgabe());
+        ok(f + "int b[1] = {2};\nint x = summe(b, 1);\nfor (int summe = 0; summe < 2; summe++) { x++; }");
+        // hidden: gcc says "called object is not a function"
+        errors(f + main + "int summe = summe(b, 2);\nreturn summe;\n}", "8: 'summe' ist hier eine Variable und verdeckt die Funktion");
+        errors(f + main + "int summe = 0;\n{ summe = summe(b, 2); }\n}", "9: verdeckt die Funktion");
+        errors("int f(int f) { return f(1); }", "1: verdeckt die Funktion");
+        // at top level both would be global
+        errors(f + "int b[1] = {2};\nint summe = summe(b, 1);", "7: ist schon der Name einer Funktion");
+    }
+
+    /** Allowed because of the exercises, but the hint also comes for code that is not executed. */
+    @Test
+    void hintForMissingDeclarations() {
+        String hint = "Ohne Deklaration verwendet und als int angenommen: ";
+        for (String[] c : new String[][]{
+                {"int x = 1;\nif (x > 5) { y = 7; }", "y"},
+                {"int f() { k = 1; return k; }\ni = 0;", "i, k"},
+                {"void f() { g = 5; }\nf();\nint g = 1;", "g"},
+                {"y = 1;\nint x = z;", "y"}}) {
+            List<Message> m = CodeRunner.c(c[0], 1000).meldungen();
+            assertEquals(List.of(hint + c[1]), m.stream().map(Message::text).filter(t -> t.startsWith(hint)).toList(), c[0]);
+        }
+        assertEquals(List.of(), ok("int x = 1;\nif (x > 5) { x = 7; }").meldungen());
+    }
+
+    /** Too many values come before a syntax error further down; without one all errors are shown. */
+    @Test
+    void tooManyValuesBeforeASyntaxError() {
+        String a = "int arr[3] = {1, 2, 3, 4, 4};\n";
+        for (String rest : List.of("int n = arr.length;", "int x = 5", "int x = 5; # Kommentar", "int b[1] = {1, 2};\nint x = ;")) {
+            List<Message> m = CodeRunner.c(a + rest, 1000).meldungen();
+            assertEquals(1, m.size(), m.toString());
+            assertEquals(1, m.get(0).zeile(), m.toString());
+            assertEquals("Zu viele Werte für arr[3]", m.get(0).text());
+        }
+        errors(a + "int x = y;", "1: Zu viele Werte für arr[3]", "2: 'y' ist nicht deklariert");
+        assertEquals(2, CodeRunner.c("int a[] = {1, 2};\nint n = a.length;", 1000).meldungen().get(0).zeile());
     }
 
     /** A declaration is not visible outside of its block. */

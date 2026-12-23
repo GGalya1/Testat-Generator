@@ -40,9 +40,12 @@ das sichert der Test `noFalseAlarm`.
 ## Verhalten
 
 - **C:** Bei einem Syntaxfehler wird nur der erste im Text gemeldet, sonst alle, die `CChecker` findet.
+  Ausnahme: zu viele Werte für ein Array (`int a[2] = {1, 2, 3};`) haben Vorrang vor einem Syntaxfehler weiter unten.
   **Assembler:** alle auf einmal.
 - Anders als in echtem C geht eine Variable ohne Deklaration, wenn ihr irgendwo in der Funktion oder auf der obersten Ebene mit `=` ein
   Wert zugewiesen wird (die Aufgaben zeigen Code ohne Deklarationen).
+  Dazu kommt ein Hinweis, auch für Zweige, die nicht laufen.
+- Eine lokale Variable darf wie eine Funktion heißen. Sie verdeckt die Funktion, ein Aufruf ist dort ein Fehler.
 - Derselbe Hinweis erscheint je Zeile nur einmal, auch in einer Schleife.
 - Division durch 0 ist in C ein Fehler; in Assembler liefert sie den Wert der RISC-V-Spezifikation und einen Hinweis.
 

@@ -430,6 +430,11 @@ public final class CParser {
     private final List<Message> hinweise = new ArrayList<>();
     /** Depth of nested loops at the current position (for break/continue). */
     private int schleifen;
+    /**
+     * First array with more values than its size. {@link CChecker} reports it, but does not run after a syntax
+     * error further down; then this one is shown, because it comes first in the text.
+     */
+    private SyntaxError zuVieleWerte;
     /** Function whose body is being read (null: top level). */
     private String funktion;
     private boolean funktionVoid;
@@ -523,6 +528,9 @@ public final class CParser {
             }
             return programm;
         } catch (SyntaxError f) {
+            if (p.zuVieleWerte != null) {
+                throw p.zuVieleWerte;
+            }
             throw zeichenfehler != null && p.cur().typ() == T.EOF ? zeichenfehler : f;
         } catch (Throwable e) {
             if (!CInterpreter.stackVoll(e)) {
@@ -1147,6 +1155,9 @@ public final class CParser {
                         } while (accept(","));
                     }
                     expect("}", "am Ende der Array-Initialisierung");
+                    if (zuVieleWerte == null && CChecker.tooManyValues(groesse, arrInit)) {
+                        zuVieleWerte = new SyntaxError(ip.zeile(), ip.spalte(), CChecker.tooManyValues(name, ((Num) groesse).wert()));
+                    }
                 } else {
                     init = assign();
                 }

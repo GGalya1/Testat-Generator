@@ -33,6 +33,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,7 +43,7 @@ import java.util.Set;
  * found in a branch or function that is never executed. {@link CInterpreter} relies on these checks.
  *
  * <p>An assignment to an unknown name creates an int variable (exercises have code without declarations). Such a
- * name counts as known in the whole function, see {@link #result}.
+ * name counts as known in the whole function, see {@link #errors}.
  *
  * <p>Sources: [Nystrom21, ch. 11], [ISO-C, sec. 6.2.1, 6.5.2.2]. See SOURCES.md.
  */
@@ -74,14 +75,22 @@ final class CChecker {
     private String function = "";
     /** Variables created by an assignment, as {@link #key}. */
     private final Set<String> assigned = new HashSet<>();
+    /** The same names without the function, in the order of the text. */
+    private final Set<String> undeclared = new LinkedHashSet<>();
     private Pos lastStatement = new Pos(0, 0);
 
     private CChecker() {
         blocks.push(global);
     }
 
-    /** All errors in the order of the text; empty = the program can run. */
-    static List<Message> check(Program p) {
+    /**
+     * @param errors     all errors in the order of the text; empty = the program can run
+     * @param undeclared variables created by an assignment: allowed here, but an error in real C
+     */
+    record Result(List<Message> errors, Set<String> undeclared) {
+    }
+
+    static Result check(Program p) {
         CChecker c = new CChecker();
         try {
             c.program(p);
@@ -89,9 +98,10 @@ final class CChecker {
             if (!CInterpreter.stackVoll(e)) {
                 throw e;
             }
-            return List.of(Message.fehler(c.lastStatement.zeile(), c.lastStatement.spalte(), CInterpreter.ZU_TIEF));
+            return new Result(List.of(Message.fehler(c.lastStatement.zeile(), c.lastStatement.spalte(), CInterpreter.ZU_TIEF)),
+                    c.undeclared);
         }
-        return c.result();
+        return new Result(c.errors(), c.undeclared);
     }
 
     private void program(Program p) {
@@ -137,7 +147,7 @@ final class CChecker {
      * Errors by position, one per place; an unknown name once per function (like gcc). No error for a name that is
      * assigned somewhere in this function or at top level: whether that happens in time is known only at run time.
      */
-    private List<Message> result() {
+    private List<Message> errors() {
         findings.sort((x, y) -> x.message().zeile() != y.message().zeile()
                 ? Integer.compare(x.message().zeile(), y.message().zeile())
                 : Integer.compare(x.message().spalte(), y.message().spalte()));
@@ -171,6 +181,16 @@ final class CChecker {
         return null;
     }
 
+    /** Is there a parameter or a variable in a block with this name? */
+    private boolean isLocal(String name) {
+        for (Map<String, Name> block : blocks) {
+            if (block != global && block.containsKey(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** A name that must exist; null (and an error) if it does not. */
     private Name read(String name, Pos p) {
         Name n = find(name);
@@ -189,6 +209,11 @@ final class CChecker {
 
     static String declaredTwice(String name) {
         return "Variable '" + name + "' ist in diesem Block schon deklariert";
+    }
+
+    /** Only for a size written as a number; -1 = size from the values, other sizes are known only at run time. */
+    static boolean tooManyValues(Expr size, List<Expr> values) {
+        return size instanceof Num n && n.wert() > 0 && values.size() > n.wert();
     }
 
     static String tooManyValues(String name, int size) {
@@ -263,18 +288,21 @@ final class CChecker {
 
     private void declaration(Decl d, boolean maybe) {
         for (DeclItem it : d.items()) {
-            if (functions.containsKey(it.name())) {
-                error(it.pos(), "'" + it.name() + "' ist schon der Name einer Funktion");
-            }
             boolean array = it.groesse() != null;
+            if (functions.containsKey(it.name())) {
+                if (blocks.peek() == global) {
+                    error(it.pos(), "'" + it.name() + "' ist schon der Name einer Funktion");
+                } else { // allowed, but hides the function, also in its own value: int max = max(a, b);
+                    declare(it.name(), new Name(array, true), it.pos());
+                }
+            }
             if (array) {
                 value(it.groesse());
             }
             if (it.arrayInit() != null) {
                 it.arrayInit().forEach(this::value);
-                // -1 = size from the values; other sizes are known only at run time
-                if (it.groesse() instanceof Num n && n.wert() > 0 && it.arrayInit().size() > n.wert()) {
-                    error(it.pos(), tooManyValues(it.name(), n.wert()));
+                if (tooManyValues(it.groesse(), it.arrayInit())) {
+                    error(it.pos(), tooManyValues(it.name(), ((Num) it.groesse()).wert()));
                 }
             }
             if (it.init() != null) {
@@ -368,6 +396,7 @@ final class CChecker {
             } else {
                 outermost.put(v.name(), new Name(false, true));
                 assigned.add(key(function, v.name()));
+                undeclared.add(v.name());
             }
         }
     }
@@ -432,6 +461,12 @@ final class CChecker {
         if (f == null) {
             findings.add(new Finding(message(c.pos(), "Funktion '" + c.name() + "' ist nicht definiert"
                     + whyNotDefined(c.name())), c.name() + "()", null));
+            args.forEach(this::names);
+            return;
+        }
+        if (isLocal(c.name())) {
+            error(c.pos(), "'" + c.name() + "' ist hier eine Variable und verdeckt die Funktion mit diesem Namen"
+                    + " - die Variable anders nennen");
             args.forEach(this::names);
             return;
         }

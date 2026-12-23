@@ -5,8 +5,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Code runner for students: runs own RISC-V assembly or C and shows errors and final values. Nothing is
@@ -232,19 +234,31 @@ public final class CodeRunner {
             }
             return syntaxfehler("das Programm wurde nicht ausgeführt, nur der erste Fehler wird gezeigt", m, zeilen);
         }
-        List<Message> fehler = CChecker.check(prog);
-        if (!fehler.isEmpty()) {
-            return syntaxfehler(fehler.size() + " Fehler, das Programm wurde nicht ausgeführt",
-                    verbinden(fehler, prog.hinweise()), zeilen);
-        }
+        CChecker.Result pruefung = CChecker.check(prog);
         List<Message> hinweise = new ArrayList<>(prog.hinweise());
+        if (!pruefung.errors().isEmpty()) {
+            ohneDeklaration(pruefung.undeclared(), hinweise);
+            return syntaxfehler(pruefung.errors().size() + " Fehler, das Programm wurde nicht ausgeführt",
+                    verbinden(pruefung.errors(), hinweise), zeilen);
+        }
         if (prog.funktionen().isEmpty() && prog.oben().stream().allMatch(x -> x instanceof CParser.Empty)) {
             hinweise.add(Message.hinweis(0, "Es gibt keinen Code zum Ausführen (nur Kommentare oder #include?)"));
         }
         CInterpreter.Result e = CInterpreter.run(prog, maxSchritte, maxTiefe);
+        // also a name assigned in a function that runs before the global declaration further down
+        Set<String> namen = new LinkedHashSet<>(pruefung.undeclared());
+        namen.addAll(e.ohneDeklaration());
+        ohneDeklaration(namen, hinweise);
         return new Report(e.abgebrochen(), "keine Fehler", e.endeGrund() + ", " + e.schritte() + " Schritte", null,
                 verbinden(hinweise, e.meldungen()), zeilen, kuerzen(e.ausgabe()), e.rueckgabe(), e.variablen(),
                 null, List.of(), 0, List.of(), false);
+    }
+
+    /** Hint for variables created by an assignment, also in branches that are not executed. */
+    private static void ohneDeklaration(Set<String> namen, List<Message> hinweise) {
+        if (!namen.isEmpty()) {
+            hinweise.add(Message.hinweis(0, "Ohne Deklaration verwendet und als int angenommen: " + String.join(", ", namen)));
+        }
     }
 
     private static Report syntaxfehler(String syntax, List<Message> meldungen, String[] zeilen) {

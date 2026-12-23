@@ -47,9 +47,12 @@ import java.util.Set;
  */
 public final class CInterpreter {
 
-    /** Result: variables at the end (top level or main), output, return value of main. */
+    /**
+     * Result: variables at the end (top level or main), output, return value of main; ohneDeklaration = variables
+     * created by an assignment.
+     */
     public record Result(Map<String, String> variablen, String ausgabe, Integer rueckgabe, int schritte,
-                           String endeGrund, boolean abgebrochen, List<Message> meldungen) {
+                           String endeGrund, boolean abgebrochen, Set<String> ohneDeklaration, List<Message> meldungen) {
     }
 
     /** Storage of a variable; arr != null for arrays (null elements = no value yet). */
@@ -235,16 +238,12 @@ public final class CInterpreter {
             abbruch = true;
             sicht = stapel.isEmpty() ? global : stapel.peekLast().bloecke.peekLast();
         }
-        if (!automatisch.isEmpty()) {
-            meldungen.add(0, Message.hinweis(0, "Ohne Deklaration verwendet und als int angenommen: "
-                    + String.join(", ", automatisch)));
-        }
         Map<String, String> vars = new LinkedHashMap<>();
         global.forEach((k, v) -> vars.put(k, text(v)));
         if (sicht != null && sicht != global) {
             sicht.forEach((k, v) -> vars.put(k, text(v)));
         }
-        return new Result(vars, ausgabe.toString(), rueck, schritte, grund, abbruch, meldungen);
+        return new Result(vars, ausgabe.toString(), rueck, schritte, grund, abbruch, automatisch, meldungen);
     }
 
     /**
