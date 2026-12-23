@@ -41,6 +41,7 @@ import java.util.Set;
 
 /**
  * Runs a {@link CParser.Program} (32-bit int as on RISC-V) and reports runtime errors with line/column.
+ * The program must be correct for {@link CChecker}: names, arguments and types are not checked again here.
  *
  * <p>Sources: [Nystrom21, ch. 7-10], [ISO-C, sec. 6.5.5, 7.21.6.1], [RV-M] (INT_MIN / -1). See SOURCES.md.
  */
@@ -137,6 +138,9 @@ public final class CInterpreter {
      */
     static final int MAX_ARRAY_ELEMENTE = 50_000_000;
 
+    /** Stack full without recursion (also in {@link CChecker}). */
+    static final String ZU_TIEF = "Ausdruck oder Blöcke zu tief verschachtelt - in mehrere Anweisungen aufteilen";
+
     private CInterpreter(int maxSchritte, int maxTiefe) {
         this.maxSchritte = maxSchritte;
         this.maxTiefe = maxTiefe;
@@ -169,17 +173,11 @@ public final class CInterpreter {
     private Result lauf(Program p) {
         p.funktionen().forEach(f -> funktionen.put(f.name(), f));
         Func main = funktionen.get("main");
-        boolean nurDeklarationen = p.oben().stream().allMatch(s -> s instanceof Decl || s instanceof Empty);
         Integer rueck = null;
         String grund;
         boolean abbruch = false;
         Map<String, Slot> sicht;
         try {
-            if (main != null && !nurDeklarationen) {
-                Stmt s = p.oben().stream().filter(x -> !(x instanceof Decl) && !(x instanceof Empty)).findFirst().orElseThrow();
-                throw new RuntimeError(s.pos(), "Anweisung außerhalb einer Funktion (es gibt eine main-Funktion; "
-                        + "Anweisungen gehören dort hinein)");
-            }
             if (main != null) {
                 for (Stmt s : p.oben()) {
                     if (s instanceof Decl d) {
@@ -231,8 +229,7 @@ public final class CInterpreter {
             }
             // the stack can be full before maxTiefe: nested blocks need more of it, phones have less
             RuntimeError f = tiefsterStapel > 2 ? rekursionZuTief(letzterAufruf, tiefsterStapel - 1)
-                    : new RuntimeError(letzteAnweisung, "Ausdruck oder Blöcke zu tief verschachtelt - in mehrere "
-                    + "Anweisungen aufteilen");
+                    : new RuntimeError(letzteAnweisung, ZU_TIEF);
             meldungen.add(Message.fehler(f.pos.zeile(), f.pos.spalte(), f.getMessage()));
             grund = "Laufzeitfehler in Zeile " + f.pos.zeile() + " (" + kurz(f.getMessage()) + ")";
             abbruch = true;
@@ -325,11 +322,7 @@ public final class CInterpreter {
             } else if (!(x instanceof Assign) && !(x instanceof IncDec) && !(x instanceof Call)) {
                 hinweis(e.pos().zeile(), "Ausdruck ohne Wirkung (fehlt eine Zuweisung?)");
             }
-            if (x instanceof Call c) {
-                aufruf(c, r, false); // return value not needed: void functions are allowed
-            } else {
-                wert(x, r);
-            }
+            wert(x, r);
         } else if (s instanceof If i) {
             if (wahr(i.bed(), r)) {
                 unterblock(i.dann(), r);
@@ -408,10 +401,8 @@ public final class CInterpreter {
     private void deklariere(Decl d, Map<String, Slot> ziel, boolean globalNull) {
         for (DeclItem it : d.items()) {
             if (ziel.containsKey(it.name())) {
-                throw new RuntimeError(it.pos(), "Variable '" + it.name() + "' ist in diesem Block schon deklariert");
-            }
-            if (funktionen.containsKey(it.name())) {
-                throw new RuntimeError(it.pos(), "'" + it.name() + "' ist schon der Name einer Funktion");
+                // CChecker cannot know: created by an assignment before, or declared in a loop without { }
+                throw new RuntimeError(it.pos(), CChecker.declaredTwice(it.name()));
             }
             Slot s = new Slot();
             Frame r = stapel.peek();
@@ -434,7 +425,7 @@ public final class CInterpreter {
                 s.arr = new Integer[n];
                 if (it.arrayInit() != null) {
                     if (it.arrayInit().size() > n) {
-                        throw new RuntimeError(it.pos(), "Zu viele Werte für " + it.name() + "[" + n + "]");
+                        throw new RuntimeError(it.pos(), CChecker.tooManyValues(it.name(), n));
                     }
                     for (int i = 0; i < n; i++) {
                         s.arr[i] = i < it.arrayInit().size() ? (r == null ? konstante(it.arrayInit().get(i))
@@ -478,12 +469,9 @@ public final class CInterpreter {
         return global.get(name);
     }
 
-    private Slot slotFuerZuweisung(String name, Pos p, Frame r) {
+    private Slot slotFuerZuweisung(String name, Frame r) {
         Slot s = suche(name, r);
         if (s == null) {
-            if (funktionen.containsKey(name)) {
-                throw new RuntimeError(p, "'" + name + "' ist eine Funktion, keine Variable");
-            }
             s = new Slot();
             r.bloecke.peekLast().put(name, s);
             automatisch.add(name);
@@ -494,9 +482,8 @@ public final class CInterpreter {
     private Slot slotZumLesen(String name, Pos p, Frame r) {
         Slot s = suche(name, r);
         if (s == null) {
-            String h = JavaPythonHints.variable(name);
-            throw new RuntimeError(p, funktionen.containsKey(name) ? "'" + name + "' ist eine Funktion; Aufruf mit " + name + "(...)"
-                    : "Variable '" + name + "' ist nicht deklariert" + (h == null ? "" : " - " + h));
+            // assigned somewhere, but not yet
+            throw new RuntimeError(p, CChecker.notDeclared(name));
         }
         return s;
     }
@@ -505,14 +492,8 @@ public final class CInterpreter {
         if (e instanceof Num n) {
             return n.wert();
         }
-        if (e instanceof Str st) {
-            throw new RuntimeError(st.pos(), "Zeichenketten sind nur in printf erlaubt");
-        }
         if (e instanceof Var v) {
             Slot s = slotZumLesen(v.name(), v.pos(), r);
-            if (s.arr != null) {
-                throw new RuntimeError(v.pos(), "'" + v.name() + "' ist ein Array; Element mit " + v.name() + "[i] lesen");
-            }
             if (s.wert == null) {
                 throw new RuntimeError(v.pos(), "Variable '" + v.name() + "' wird gelesen, bevor sie einen Wert hat");
             }
@@ -550,13 +531,13 @@ public final class CInterpreter {
         if (e instanceof Binary b) {
             return binaer(b, r);
         }
-        return aufruf((Call) e, r, true);
+        if (e instanceof Call c) {
+            return aufruf(c, r);
+        }
+        throw new IllegalStateException("not checked by CChecker: " + e);
     }
 
     private int index(Slot s, Index i, Frame r) {
-        if (s.arr == null) {
-            throw new RuntimeError(i.pos(), "'" + i.name() + "' ist kein Array");
-        }
         int idx = wert(i.index(), r);
         if (idx < 0 || idx >= s.arr.length) {
             throw new RuntimeError(i.pos(), "Index " + idx + " liegt außerhalb von " + i.name() + "[0.." + (s.arr.length - 1) + "]"
@@ -567,10 +548,6 @@ public final class CInterpreter {
     }
 
     private int zuweisen(Assign a, Frame r) {
-        if (a.ziel() instanceof Var var && suche(var.name(), r) != null && suche(var.name(), r).arr != null) {
-            throw new RuntimeError(var.pos(), "Einem ganzen Array kann nichts zugewiesen werden (b = a kopiert "
-                    + "in C kein Array) - Element für Element mit einer Schleife: " + var.name() + "[i] = ...");
-        }
         int v = wert(a.wert(), r);
         boolean zusammengesetzt = !a.op().equals("=");
         Location o = ort(a.ziel(), r, zusammengesetzt);
@@ -591,12 +568,7 @@ public final class CInterpreter {
     /** @param lesen true if the old value is needed (+=, ++): the variable must already exist */
     private Location ort(Expr ziel, Frame r, boolean lesen) {
         if (ziel instanceof Var var) {
-            Slot s = lesen ? slotZumLesen(var.name(), var.pos(), r) : slotFuerZuweisung(var.name(), var.pos(), r);
-            if (s.arr != null) {
-                throw new RuntimeError(var.pos(), lesen
-                        ? "'" + var.name() + "' ist ein Array; Element mit " + var.name() + "[i] lesen"
-                        : "Einem ganzen Array kann nichts zugewiesen werden; Element mit " + var.name() + "[i] = ...");
-            }
+            Slot s = lesen ? slotZumLesen(var.name(), var.pos(), r) : slotFuerZuweisung(var.name(), r);
             return new Location(s, -1, ziel);
         }
         Index i = (Index) ziel;
@@ -629,19 +601,7 @@ public final class CInterpreter {
         if (b.op().equals("||")) {
             return wahr(b.l(), r) || wahr(b.r(), r) ? 1 : 0;
         }
-        if (b.l() instanceof Str || b.r() instanceof Str) {
-            throw new RuntimeError(b.pos(), JavaPythonHints.stringOperator(b.op()));
-        }
-        if ((b.op().equals("==") || b.op().equals("!=")) && istArray(b.l(), r) && istArray(b.r(), r)) {
-            throw new RuntimeError(b.pos(), "Ganze Arrays kann man in C nicht mit " + b.op() + " vergleichen - "
-                    + "Element für Element in einer Schleife vergleichen");
-        }
         return rechne(b.op(), wert(b.l(), r), wert(b.r(), r), b.pos());
-    }
-
-    private boolean istArray(Expr e, Frame r) {
-        Slot s = e instanceof Var v ? suche(v.name(), r) : null;
-        return s != null && s.arr != null;
     }
 
     private int rechne(String op, int x, int y, Pos p) {
@@ -678,23 +638,17 @@ public final class CInterpreter {
 
     // --- calls
 
-    /** @param wertGebraucht false for f(...); as a statement - then f may be void */
-    private int aufruf(Call c, Frame r, boolean wertGebraucht) {
+    private int aufruf(Call c, Frame r) {
         switch (c.name()) {
             case "printf" -> {
                 return printf(c, r);
             }
             case "puts" -> {
-                if (c.args().size() != 1 || !(c.args().get(0) instanceof Str s)) {
-                    throw new RuntimeError(c.pos(), "puts erwartet genau eine Zeichenkette \"...\"");
-                }
-                ausgabe.append(s.text()).append('\n');
-                return s.text().length() + 1;
+                String text = ((Str) c.args().get(0)).text();
+                ausgabe.append(text).append('\n');
+                return text.length() + 1;
             }
             case "putchar" -> {
-                if (c.args().size() != 1) {
-                    throw new RuntimeError(c.pos(), "putchar erwartet genau ein Argument");
-                }
                 int ch = wert(c.args().get(0), r);
                 ausgabe.append((char) (ch & 0xFF));
                 return ch;
@@ -703,18 +657,7 @@ public final class CInterpreter {
             }
         }
         Func f = funktionen.get(c.name());
-        if (f == null) {
-            throw new RuntimeError(c.pos(), "Funktion '" + c.name() + "' ist nicht definiert" + warumNichtDefiniert(c.name(), r));
-        }
-        if (wertGebraucht && f.istVoid()) {
-            throw new RuntimeError(c.pos(), "'" + f.name() + "' ist eine void-Funktion und liefert keinen Wert"
-                    + " - als eigene Anweisung aufrufen oder int zurückgeben");
-        }
         aufrufe++;
-        if (f.params().size() != c.args().size()) {
-            throw new RuntimeError(c.pos(), "'" + f.name() + "' erwartet " + f.params().size() + " Argument(e), übergeben: "
-                    + c.args().size());
-        }
         if (stapel.size() > maxTiefe) {
             throw rekursionZuTief(c.pos(), maxTiefe);
         }
@@ -725,9 +668,7 @@ public final class CInterpreter {
             Expr arg = c.args().get(i);
             Slot s = new Slot();
             if (par.array()) {
-                if (!(arg instanceof Var v) || slotZumLesen(v.name(), v.pos(), r).arr == null) {
-                    throw new RuntimeError(arg.pos(), "Parameter '" + par.name() + "' von " + f.name() + " erwartet ein Array");
-                }
+                Var v = (Var) arg;
                 s = slotZumLesen(v.name(), v.pos(), r); // arrays are passed by reference
             } else {
                 s.wert = wert(arg, r);
@@ -757,116 +698,34 @@ public final class CInterpreter {
         }
     }
 
-    private static final Set<String> MATHE = Set.of("abs", "pow", "sqrt", "max", "min", "rand", "srand", "exit");
-    private static final Set<String> SPEICHER = Set.of("malloc", "calloc", "realloc", "free");
-    private static final Set<String> TEXT = Set.of("strlen", "strcpy", "strcmp", "strcat", "gets", "fgets", "getchar", "atoi");
-
-    /** Extra text for "Funktion ... ist nicht definiert": typo, variable, library function. */
-    private String warumNichtDefiniert(String name, Frame r) {
-        if (suche(name, r) != null) {
-            return " ('" + name + "' ist eine Variable, keine Funktion)";
-        }
-        if (SPEICHER.contains(name)) {
-            return " (dynamischer Speicher wird nicht unterstützt - ein Array fester Größe verwenden)";
-        }
-        if (TEXT.contains(name)) {
-            return " (Zeichenketten und Eingaben gibt es im Probelauf nicht)";
-        }
-        if (MATHE.contains(name)) {
-            return " (Bibliotheksfunktionen außer printf/putchar/puts gibt es hier nicht - selbst schreiben)";
-        }
-        List<String> kandidaten = new ArrayList<>(funktionen.keySet());
-        kandidaten.addAll(List.of("printf", "putchar", "puts"));
-        String h = JavaPythonHints.function(name);
-        if (h != null) {
-            return " - " + h;
-        }
-        String v = CParser.aehnlich(name, kandidaten);
-        return v != null ? " - meinten Sie '" + v + "'?" : "";
-    }
-
     private int printf(Call c, Frame r) {
-        if (c.args().isEmpty() || !(c.args().get(0) instanceof Str fmt)) {
-            Expr a = c.args().isEmpty() ? null : c.args().get(0);
-            while (a instanceof Binary b) { // "x = " + x + "!"
-                if (b.l() instanceof Str || b.r() instanceof Str) {
-                    throw new RuntimeError(b.pos(), JavaPythonHints.stringOperator(b.op()));
-                }
-                a = b.l();
-            }
-            throw new RuntimeError(c.pos(), "printf erwartet als erstes Argument eine Zeichenkette \"...\""
-                    + (a == null ? "" : " - eine Zahl so ausgeben: printf(\"%d\\n\", x);"));
-        }
-        String f = fmt.text();
-        int arg = 1;
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < f.length(); i++) {
-            char ch = f.charAt(i);
-            if (ch != '%') {
-                sb.append(ch);
+        int arg = 1;
+        for (PrintfFormat.Part p : PrintfFormat.parse(((Str) c.args().get(0)).text())) {
+            if (p.type() == PrintfFormat.TEXT) {
+                sb.append(p.text());
                 continue;
-            }
-            if (i + 1 >= f.length()) {
-                throw new RuntimeError(c.pos(), "Unvollständiges Format am Ende der printf-Zeichenkette");
-            }
-            // %[-0][width][l]type, e.g. %5d, %-3d, %08x, %ld
-            int start = i;
-            boolean linksbuendig = false;
-            boolean nullen = false;
-            while (i + 1 < f.length() && (f.charAt(i + 1) == '-' || f.charAt(i + 1) == '0')) {
-                linksbuendig |= f.charAt(++i) == '-';
-                nullen |= f.charAt(i) == '0';
-            }
-            int breite = 0;
-            while (i + 1 < f.length() && Character.isDigit(f.charAt(i + 1))) {
-                breite = Math.min(breite * 10 + (f.charAt(++i) - '0'), 1000);
-            }
-            while (i + 1 < f.length() && f.charAt(i + 1) == 'l') {
-                i++; // long: everything is int here
-            }
-            if (i + 1 >= f.length()) {
-                throw new RuntimeError(c.pos(), "Unvollständiges Format am Ende der printf-Zeichenkette");
-            }
-            char spec = f.charAt(++i);
-            String format = f.substring(start, i + 1);
-            if (spec == '%') {
-                sb.append('%');
-                continue;
-            }
-            if (arg >= c.args().size()) {
-                throw new RuntimeError(c.pos(), "printf: zu wenige Argumente für " + format);
             }
             Expr a = c.args().get(arg++);
             String text;
-            if (spec == 's') {
-                if (!(a instanceof Str str)) {
-                    throw new RuntimeError(a.pos(), "printf: %s braucht eine Zeichenkette \"...\" (Zeichenketten-Variablen gibt es nicht)");
-                }
-                text = str.text();
+            if (p.type() == 's') {
+                text = ((Str) a).text();
             } else {
-                if (a instanceof Str) {
-                    throw new RuntimeError(a.pos(), "printf: zu " + format + " passt keine Zeichenkette (dafür %s)");
-                }
-                if (istArray(a, r)) {
-                    throw new RuntimeError(a.pos(), "printf kann kein ganzes Array ausgeben - die Elemente einzeln in einer Schleife "
-                            + "ausgeben: " + ((Var) a).name() + "[i]");
-                }
                 int v = wert(a, r);
-                text = switch (spec) {
-                    case 'd', 'i' -> Integer.toString(v);
+                text = switch (p.type()) {
                     case 'u' -> Integer.toUnsignedString(v);
                     case 'x' -> Integer.toHexString(v);
                     case 'X' -> Integer.toHexString(v).toUpperCase();
                     case 'c' -> String.valueOf((char) (v & 0xFF));
-                    default -> throw new RuntimeError(c.pos(), "printf: Format " + format
-                            + " wird nicht unterstützt (%d %i %u %x %X %c %s, mit Breite wie %5d)");
+                    default -> Integer.toString(v); // %d, %i
                 };
             }
-            if (text.length() < breite) {
-                String fuell = (nullen && !linksbuendig && spec != 's' && spec != 'c' ? "0" : " ").repeat(breite - text.length());
-                if (linksbuendig) {
+            if (text.length() < p.width()) {
+                boolean nullen = p.zeros() && !p.left() && p.type() != 's' && p.type() != 'c';
+                String fuell = (nullen ? "0" : " ").repeat(p.width() - text.length());
+                if (p.left()) {
                     text = text + fuell;
-                } else if (fuell.startsWith("0") && text.startsWith("-")) {
+                } else if (nullen && text.startsWith("-")) {
                     text = "-" + fuell + text.substring(1); // %05d with -42: -0042
                 } else {
                     text = fuell + text;

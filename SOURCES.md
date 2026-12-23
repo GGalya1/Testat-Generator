@@ -34,7 +34,7 @@ Neue Quelle eintragen: [so geht es](docs/contributors/conventions.md#quellen-ang
 - **[RV-M]** Ebenda, Kapitel „M“ Extension (Multiplikation/Division, Tabelle zu Division durch 0 und Überlauf): <https://docs.riscv.org/reference/isa/unpriv/m-st-ext.html>
 - **[RV-psABI]** *RISC-V ELF psABI* (Calling Convention): <https://github.com/riscv-non-isa/riscv-elf-psabi-doc>
 - **[RV-ASM]** *RISC-V Assembly Programmer's Manual* (Pseudobefehle): <https://github.com/riscv-non-isa/riscv-asm-manual>
-- **[ISO-C]** ISO/IEC 9899:2011 (C11), insbesondere Abschn. 6.5 (Ausdrücke, Prioritäten), 6.5.5 (Division rundet Richtung 0) und 7.21.6.1 (`printf`). (Norm kostenpflichtig; Link nicht geprüft)
+- **[ISO-C]** ISO/IEC 9899:2011 (C11), insbesondere Abschn. 6.2.1 (Sichtbarkeit von Namen), 6.5 (Ausdrücke, Prioritäten), 6.5.2.2 (Funktionsaufrufe), 6.5.5 (Division rundet Richtung 0) und 7.21.6.1 (`printf`). (Norm kostenpflichtig; Link nicht geprüft)
 - **[RFC2104]** H. Krawczyk, M. Bellare, R. Canetti: *HMAC: Keyed-Hashing for Message Authentication.* 1997. <https://www.rfc-editor.org/rfc/rfc2104>
 - **[RFC4231]** M. Nystrom: *Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512.* 2005. <https://www.rfc-editor.org/rfc/rfc4231>
 - **[FIPS180-4]** NIST: *Secure Hash Standard (SHS)*, FIPS 180-4, 2015. <https://doi.org/10.6028/NIST.FIPS.180-4>

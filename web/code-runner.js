@@ -189,7 +189,7 @@ async function ausfuehrenKlick(e) {
   meldung("");
   const bericht = $("#bericht");
   karteFaerben(bericht, r.fehler ? "danger" : "success");
-  $("#bericht-titel").textContent = r.ablauf === null ? "Syntaxfehler" : r.fehler ? "Fehler gefunden" : "Ohne Fehler durchgelaufen";
+  $("#bericht-titel").textContent = r.fehler ? "Fehler gefunden" : "Ohne Fehler durchgelaufen";
   const erkannt = r.erkannt ? `${r.sprache === "asm" ? "Assembler" : "C"} erkannt, ` : "";
   $("#bericht-info").textContent = erkannt + (r.ablauf ?? r.syntax);
   berichtZeigen(r);

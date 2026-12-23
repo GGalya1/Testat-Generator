@@ -651,14 +651,9 @@ class CodeRunnerTest {
         enthaelt("// nur ein Kommentar\n/* noch einer */\n", "keinen Code zum Ausführen");
     }
 
-    /** Runtime: void value, variable instead of function, typo in a function name, assigning an array. */
+    /** A void function as a statement (as a value: {@link CCheckerTest}). */
     @Test
-    void cAnfaengerLaufzeitfehler() {
-        assertLaufzeit("void f() { }\nint x = f() + 1;\n", 2, "void-Funktion und liefert keinen Wert");
-        assertLaufzeit("int f = 3;\nint x = f(2);\n", 2, "ist eine Variable, keine Funktion");
-        assertLaufzeit("int x = 5;\nprintff(\"%d\", x);\n", 2, "meinten Sie 'printf'?");
-        assertLaufzeit("int a[3] = {1, 2, 3};\nint b[3];\nb = a;\n", 3, "Einem ganzen Array kann nichts zugewiesen werden");
-        // a void function as a statement stays allowed
+    void cVoidFunktionAlsAnweisung() {
         enthaelt("int z = 0;\nvoid f() { z = 7; }\nf();\n", "z          = 7");
     }
 
@@ -740,7 +735,6 @@ class CodeRunnerTest {
     void cPrintfBreiteUndPuts() {
         enthaelt("printf(\"%5d|%-4d|%04d|%05d|%x|%3c|%s|%ld|%i\\n\", 42, 7, 9, -42, 255, 65, \"ok\", 3, 8);\nputs(\"Ende\");\n",
                 "     42|7   |0009|-0042|ff|  A|ok|3|8\n  Ende");
-        assertLaufzeit("int x = 1;\nprintf(\"%s\", x);\n", 2, "%s braucht eine Zeichenkette");
     }
 
     /** C with a missing ';' is still recognised as C. */

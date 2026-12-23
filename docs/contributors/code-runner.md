@@ -3,13 +3,17 @@
 Führt Code von Studierenden aus und meldet Fehler, bewertet aber nicht. Bedienung: [für Studierende](../students/code-runner.md).
 
 ```
-Assembler:  RiscvParser ──► RiscvMachine ──┐
-C:          CParser     ──► CInterpreter ──┴──► Report ──► Text (Kommandozeile) oder JSON (Webseite)
+Assembler:  RiscvParser ───────────────► RiscvMachine ──┐
+C:          CParser ──► CChecker ──────► CInterpreter ──┴──► Report ──► Text (Kommandozeile) oder JSON (Webseite)
 ```
 
 | Klasse | Aufgabe |
 |---|---|
 | `CodeRunner` | Einstieg, erkennt die Sprache |
+| `CParser` | Syntax; hört beim ersten Fehler auf |
+| `CChecker` | Namen, Argumente, `int` oder Array: vor dem Start, auch in Zweigen und Funktionen, die nie laufen |
+| `CInterpreter` | führt aus; meldet nur, was von den Werten abhängt (Division durch 0, Index, Endlosschleife) |
+| `PrintfFormat` | zerlegt das Format von `printf` für Prüfung und Ausgabe |
 | `CallingConvention` | Aufrufkonvention im strengen Modus |
 | `JavaPythonHints` | Erklärungen für Gewohnheiten aus Java und Python |
 | `Message`, `Report` | Meldung mit Zeile und Spalte, Ergebnis eines Laufs |
@@ -35,7 +39,10 @@ das sichert der Test `noFalseAlarm`.
 
 ## Verhalten
 
-- **C:** gemeldet wird der erste Fehler im Text. **Assembler:** alle auf einmal.
+- **C:** Bei einem Syntaxfehler wird nur der erste im Text gemeldet, sonst alle, die `CChecker` findet.
+  **Assembler:** alle auf einmal.
+- Anders als in echtem C geht eine Variable ohne Deklaration, wenn ihr irgendwo in der Funktion oder auf der obersten Ebene mit `=` ein
+  Wert zugewiesen wird (die Aufgaben zeigen Code ohne Deklarationen).
 - Derselbe Hinweis erscheint je Zeile nur einmal, auch in einer Schleife.
 - Division durch 0 ist in C ein Fehler; in Assembler liefert sie den Wert der RISC-V-Spezifikation und einen Hinweis.
 

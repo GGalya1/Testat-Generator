@@ -232,6 +232,11 @@ public final class CodeRunner {
             }
             return syntaxfehler("das Programm wurde nicht ausgeführt, nur der erste Fehler wird gezeigt", m, zeilen);
         }
+        List<Message> fehler = CChecker.check(prog);
+        if (!fehler.isEmpty()) {
+            return syntaxfehler(fehler.size() + " Fehler, das Programm wurde nicht ausgeführt",
+                    verbinden(fehler, prog.hinweise()), zeilen);
+        }
         List<Message> hinweise = new ArrayList<>(prog.hinweise());
         if (prog.funktionen().isEmpty() && prog.oben().stream().allMatch(x -> x instanceof CParser.Empty)) {
             hinweise.add(Message.hinweis(0, "Es gibt keinen Code zum Ausführen (nur Kommentare oder #include?)"));
