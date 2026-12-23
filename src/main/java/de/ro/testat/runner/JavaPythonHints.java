@@ -1,0 +1,242 @@
+package de.ro.testat.runner;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Explanations for Java and Python habits that do not exist in C (arr.length, for-each, elif, print ...).
+ * Only the texts: {@link CParser} and {@link CInterpreter} find the place. Methods return null if there is
+ * nothing special to say about a word.
+ *
+ * <p>Sources: [Becker19]. See SOURCES.md.
+ */
+final class JavaPythonHints {
+
+    /** What stands before the '.' in "x.name"; a positive number is an array with that many elements. */
+    static final int ARRAY = 0;
+    static final int ARRAY_PARAMETER = -1;
+    static final int INT = -2;
+    static final int STRING = -3;
+    static final int UNKNOWN = -4;
+
+    private static final String NO_MEMBERS = "ein Array hat dort keine Attribute oder Methoden. ";
+
+    private static final Set<String> LENGTH = Set.of("length", "len", "size", "count");
+    private static final Set<String> RESIZE = Set.of("append", "add", "push", "insert", "remove", "pop", "extend", "clear");
+    private static final Set<String> COLLECTIONS = Set.of("List", "ArrayList", "LinkedList", "Map", "HashMap", "TreeMap",
+            "Set", "HashSet", "TreeSet", "Queue", "Deque", "ArrayDeque", "Stack", "Vector", "Optional");
+
+    /** Types that are keywords in C, so never names of variables (unlike byte, String, var ...). */
+    private static final Set<String> C_TYPES = Set.of("long", "short", "char", "float", "double", "unsigned", "signed",
+            "_Bool", "struct", "const", "static", "auto");
+
+    private JavaPythonHints() {
+    }
+
+    static boolean isLength(String name) {
+        return LENGTH.contains(name.toLowerCase(Locale.ROOT));
+    }
+
+    static boolean isCType(String name) {
+        return C_TYPES.contains(name);
+    }
+
+    static boolean isCollection(String name) {
+        return COLLECTIONS.contains(name);
+    }
+
+    /**
+     * Text for "object.name" or "object.name(...)".
+     *
+     * @param kind     array length or one of the constants above
+     * @param advice how to get the length of an {@link #ARRAY_PARAMETER}, see {@link #lengthParameter}
+     */
+    static String member(String object, int kind, String name, boolean call, String advice) {
+        String text = "'" + object + "." + name + (call ? "()" : "") + "' gibt es in C nicht - ";
+        switch (object) {
+            case "System" -> {
+                return name.equals("in") ? text + input() : name.equals("out") || name.equals("err") ? text + output()
+                        : text + "das ist Java";
+            }
+            case "Math", "math" -> {
+                return text + "mathematische Funktionen hier selbst schreiben (z. B. mit if oder einer Schleife)";
+            }
+            case "Integer" -> {
+                return name.equals("MAX_VALUE") || name.equals("MIN_VALUE") ? text + variable(name) : text + "das ist Java";
+            }
+            case "Arrays" -> {
+                return text + "Arrays mit einer eigenen Schleife bearbeiten";
+            }
+            case "this", "self", "super" -> {
+                return text + "in C gibt es keine Klassen und Objekte, nur Variablen und Funktionen";
+            }
+            default -> {
+            }
+        }
+        if (name.startsWith("next") && call) { // Scanner
+            return text + input();
+        }
+        if (kind == STRING) {
+            return text + "Zeichenketten gibt es hier nur direkt in printf(\"...\")";
+        }
+        boolean array = kind >= ARRAY_PARAMETER;
+        if (isLength(name)) {
+            if (kind == ARRAY_PARAMETER) {
+                return text + NO_MEMBERS + advice;
+            }
+            if (kind == INT) {
+                return text + object + " ist eine einzelne int-Zahl, kein Array";
+            }
+            return text + NO_MEMBERS + (kind > 0 ? "Die Länge (hier " + kind + ") selbst angeben, z. B. int n = " + kind + ";"
+                    : "Die Länge aus der Deklaration selbst angeben oder in einer Variablen merken");
+        }
+        if (RESIZE.contains(name) && call && (array || kind == UNKNOWN)) {
+            return text + "ein Array hat dort eine feste Größe und keine Methoden. Es gleich groß genug deklarieren "
+                    + "und die Elemente einzeln setzen: " + object + "[i] = ...;";
+        }
+        if (name.equals("equals")) {
+            return text + (array ? "Arrays Element für Element in einer Schleife vergleichen" : "Zahlen mit == vergleichen");
+        }
+        if (name.equals("toString")) {
+            return text + output();
+        }
+        if (array) {
+            return text + NO_MEMBERS + "Mit einer Schleife selbst schreiben";
+        }
+        return text + "Attribute, Methoden und Klassen gibt es dort nicht, nur Variablen und Funktionen";
+    }
+
+    /** Advice for an array parameter: function = header without ')', parameters = names of all int parameters. */
+    static String lengthParameter(String function, List<String> parameters) {
+        for (String p : parameters) {
+            if (isLength(p) || p.equals("n") || p.equalsIgnoreCase("laenge") || p.equalsIgnoreCase("anzahl")) {
+                return "Die Länge steht hier wohl schon im Parameter " + p;
+            }
+        }
+        return "In der Funktion ist die Länge nicht bekannt, sie muss als eigener Parameter übergeben werden: "
+                + function + ", int n)";
+    }
+
+    /** A type that is not int, or a word before the type. */
+    static String type(String word) {
+        String no = "'" + word + "' wird nicht unterstützt (nur int)";
+        return switch (word) {
+            case "bool", "_Bool", "boolean", "Boolean" -> "Typ " + no + " - int verwenden: 0 ist falsch, 1 ist wahr";
+            case "String", "string", "str" -> "Typ " + no + " - Zeichenketten gibt es hier nur direkt in printf(\"...\")";
+            case "float", "double", "Float", "Double" -> "Typ " + no + " - Kommazahlen gibt es im Probelauf nicht";
+            case "char", "Character" -> "Typ " + no + " - ein einzelnes Zeichen passt auch in int: int c = 'a';";
+            case "Scanner" -> "'Scanner' gibt es in C nicht - " + input();
+            case "long", "short", "unsigned", "signed", "byte", "Integer", "Long", "Short", "Byte", "auto", "var", "let",
+                    "Object" -> "Typ " + no;
+            case "struct" -> "'struct' wird nicht unterstützt (nur int-Variablen und int-Arrays)";
+            case "const", "final" -> "'" + word + "' " + (word.equals("final") ? "gibt es in C nicht" : "wird nicht unterstützt")
+                    + " - einfach weglassen oder eine Konstante mit #define N 5 festlegen";
+            case "static" -> "'static' wird nicht unterstützt - einfach weglassen, z. B. int f(int x) { ... }";
+            default -> null;
+        };
+    }
+
+    /** First word of a statement if another word, a number, '{' or ':' follows (never valid in C). */
+    static String statement(String word) {
+        return switch (word) {
+            case "public", "private", "protected", "abstract" -> "'" + word + "' gibt es in C nicht - Funktionen beginnen "
+                    + "direkt mit dem Rückgabetyp: int f(int x) { ... }, das Hauptprogramm mit int main() { ... }";
+            case "class", "interface", "extends" -> "Klassen gibt es in C nicht - Funktionen und Variablen stehen "
+                    + "direkt in der Datei, das Programm beginnt in int main() { ... }";
+            case "import", "from", "package", "using" -> "'" + word + "' gibt es in C nicht - Bibliotheken bindet man mit "
+                    + "#include <stdio.h> ein (im Probelauf nicht nötig)";
+            case "def", "function" -> "'" + word + "' gibt es in C nicht - Funktionen beginnen mit dem Rückgabetyp, vor jedem "
+                    + "Parameter steht sein Typ: int f(int x) { ... }";
+            case "try", "catch", "except", "finally", "throw", "raise" -> "'" + word + "' gibt es in C nicht - dort gibt es "
+                    + "keine Exceptions. Fehlerfälle vorher mit if prüfen";
+            case "global", "nonlocal" -> "'" + word + "' gibt es in C nicht - Funktionen sehen globale Variablen auch so";
+            case "print" -> "'print' gibt es in C nicht - " + output();
+            default -> null;
+        };
+    }
+
+    /** A word inside an expression where an operator is expected (previous = word before it). */
+    static String operator(String previous, String word) {
+        return switch (word) {
+            case "and" -> "'and' gibt es in C nicht - das logische Und schreibt man &&";
+            case "or" -> "'or' gibt es in C nicht - das logische Oder schreibt man ||";
+            case "is" -> "'is' gibt es in C nicht - Vergleiche schreibt man mit == oder !=";
+            case "in" -> "'in' gibt es in C nicht - ein Array mit einer Schleife durchsuchen";
+            default -> previous.equals("not") ? not() : null;
+        };
+    }
+
+    private static String not() {
+        return "'not' gibt es in C nicht - die Verneinung schreibt man mit !, z. B. !(x > 3)";
+    }
+
+    /** Name that is read but not declared. */
+    static String variable(String name) {
+        return switch (name) {
+            case "true", "True" -> "in C ist 1 wahr und 0 falsch, hier 1 schreiben";
+            case "false", "False" -> "in C ist 1 wahr und 0 falsch, hier 0 schreiben";
+            case "null", "None", "NULL" -> "eine int-Variable hat in C immer eine Zahl als Wert (z. B. 0 oder -1)";
+            case "pass" -> "in C genügt ein leerer Block { }";
+            case "INT_MAX", "MAX_VALUE" -> "der größte int-Wert ist 0x7FFFFFFF (2147483647)";
+            case "INT_MIN", "MIN_VALUE" -> "der kleinste int-Wert ist 0x80000000 (-2147483648)";
+            default -> null;
+        };
+    }
+
+    /** Name that is called but not defined. */
+    static String function(String name) {
+        return switch (name) {
+            case "len", "length", "size", "sizeOf" -> "die Länge eines Arrays in C selbst angeben, "
+                    + "in einer Funktion als eigenen Parameter übergeben: int f(int a[], int n)";
+            case "print", "println", "echo" -> output();
+            case "input" -> input();
+            case "str" -> "Zeichenketten gibt es hier nur direkt in printf(\"...\")";
+            case "range" -> "Zählschleifen schreibt man in C so: for (int i = 0; i < n; i++)";
+            case "sum", "sorted", "reversed", "list" -> "mit einer Schleife selbst schreiben";
+            case "not" -> "die Verneinung schreibt man mit !, z. B. !(x > 3)";
+            default -> null;
+        };
+    }
+
+    static String output() {
+        return "Ausgabe mit printf, z. B. printf(\"x = %d\\n\", x);";
+    }
+
+    private static String input() {
+        return "Eingaben gibt es im Probelauf nicht. Werte direkt zuweisen, z. B. int x = 5;";
+    }
+
+    /** "text" + x or "text" % x. */
+    static String stringOperator(String op) {
+        return "Zeichenketten kann man in C nicht mit " + op + " zusammensetzen - Werte kommen mit %d in den Text: "
+                + "printf(\"x = %d\\n\", x);";
+    }
+
+    /** for (int x : a), for x in a, for i in range(n); limit = argument of range or null. */
+    static String forEach(String variable, String collection, String limit) {
+        if (collection.equals("range")) {
+            return "'for ... in range(...)' gibt es in C nicht - eine Zählschleife schreibt man so: for (int " + variable
+                    + " = 0; " + variable + " < " + (limit == null ? "n" : limit) + "; " + variable + "++) { ... }";
+        }
+        return "Eine Schleife direkt über die Elemente gibt es in C nicht - über den Index zählen: "
+                + "for (int i = 0; i < n; i++) { ... " + (collection.isEmpty() ? "a" : collection) + "[i] ... } (n = Länge des Arrays)";
+    }
+
+    /** int[] a (Java); size = text between the brackets of "new int[...]", "" with initial values, null if unknown. */
+    static String javaArray(String name, String size, boolean parameter) {
+        return "In C stehen die eckigen Klammern hinter dem Namen: int " + name + "[" + (size == null ? parameter ? "" : "10" : size) + "]"
+                + (parameter ? "" : size != null && size.isEmpty() ? " = {1, 2, 3};" : ";")
+                + (parameter ? "" : size == null ? " (die Größe ist fest)" : size.isEmpty() ? "" : " ('new' entfällt)");
+    }
+
+    static String arrayReturn() {
+        return "Eine Funktion kann in C kein Array zurückgeben - das Array als Parameter übergeben und in der Funktion füllen, "
+                + "z. B. void f(int a[], int n) (es wird nicht kopiert)";
+    }
+
+    static String newArray(String declaration) {
+        return "'new' gibt es in C nicht - die Deklaration legt das Array schon an: " + declaration
+                + "; (die Elemente sind danach nicht automatisch 0)";
+    }
+}

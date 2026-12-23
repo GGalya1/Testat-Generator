@@ -603,7 +603,8 @@ class CodeRunnerTest {
         assertSyntax("int x = 0;\noben:\nx++;", 2, "Sprungmarken");
         assertSyntax("int x;\nscanf(\"%d\", &x);", 2, "scanf");
         assertSyntax("int a[4];\nint n = sizeof(a);", 2, "sizeof");
-        assertSyntax("float f = 1.5;", 1, "Kommazahl '1.5'");
+        assertSyntax("float f = 1.5;", 1, "Typ 'float' wird nicht unterstützt"); // first error in the line
+        assertSyntax("int x = 1.5;", 1, "Kommazahl '1.5'");
         assertSyntax("int s = 0;\nfor (int i = 0, i < 5, i++) s += i;", 2, "mit ';', nicht mit ','");
         assertSyntax("int x = 1;\nif (x) {\n    break;\n}", 3, "break steht in keiner Schleife");
         assertSyntax("continue;", 1, "continue steht in keiner Schleife");

@@ -37,6 +37,13 @@ Dasselbe gibt es auf der Webseite unter „Code ausprobieren“ (`code-runner.ht
   unterscheiden Endlosschleife und „richtig, aber Eingabe zu groß“; der Grund steht auch in der Zeile „Ablauf“.
   Alle Arrays eines Laufs zusammen: höchstens 50 Millionen Elemente (sonst hängt oder stürzt der Browser-Tab ab).
   C-Code mit fehlendem `;` wird trotzdem als C erkannt.
+- Gewohnheiten aus Java und Python erklärt `JavaPythonHints` (Texte an einer Stelle; `CParser` und `CInterpreter` finden die Stelle im Code):
+  `arr.length`, `arr.length()`, `len(arr)` (mit der Länge aus der Deklaration bzw. dem Rat, sie als Parameter zu übergeben),
+  `int[] a = new int[3]`, `[1, 2, 3]`, `a[-1]`, for-each, `for i in range(n)`, `elif`, `if x > 3:`, `and`/`or`/`not`, `**`, `//`, `>>>`,
+  `true`, `null`, `print`, `System.out.println`, `"x = " + x`, `def`, `public static`, Klassen, Exceptions. Hinweise ohne Abbruch: `2 ^ 3`
+  (XOR statt Potenz) und eine Zeile, die nur eingerückt ist, aber ohne `{ }` nicht zum `if`/`for` gehört. Die Wörter sind nur dort
+  besonders, wo sie in C ein Fehler wären; eine Variable darf weiter `in` oder `len` heißen. Tests: `JavaPythonHintsTest`.
+- Gemeldet wird immer der erste Fehler im Text, auch wenn weiter unten ein ungültiges Zeichen steht.
 - Gleiche Hinweise (z. B. Division durch 0 in einer Schleife) erscheinen je Zeile nur einmal; sehr lange
   Ausgaben (über 500 Zeilen bzw. 20 000 Zeichen) und mehr als 256 geschriebene Speicherwörter werden gekürzt.
 - **Strenger Modus** (`--streng`, auf der Webseite eine Option; nur Assembler): prüft zusätzlich die

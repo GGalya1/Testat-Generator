@@ -494,8 +494,9 @@ public final class CInterpreter {
     private Slot slotZumLesen(String name, Pos p, Frame r) {
         Slot s = suche(name, r);
         if (s == null) {
+            String h = JavaPythonHints.variable(name);
             throw new RuntimeError(p, funktionen.containsKey(name) ? "'" + name + "' ist eine Funktion; Aufruf mit " + name + "(...)"
-                    : "Variable '" + name + "' ist nicht deklariert");
+                    : "Variable '" + name + "' ist nicht deklariert" + (h == null ? "" : " - " + h));
         }
         return s;
     }
@@ -521,7 +522,7 @@ public final class CInterpreter {
             Slot s = slotZumLesen(i.name(), i.pos(), r);
             int idx = index(s, i, r);
             if (s.arr[idx] == null) {
-                throw new RuntimeError(i.pos(), i.name() + "[" + idx + "] wird gelesen, bevor es einen Wert hat");
+                throw new RuntimeError(i.pos(), keinWert(i, idx));
             }
             return s.arr[idx];
         }
@@ -558,7 +559,9 @@ public final class CInterpreter {
         }
         int idx = wert(i.index(), r);
         if (idx < 0 || idx >= s.arr.length) {
-            throw new RuntimeError(i.pos(), "Index " + idx + " liegt außerhalb von " + i.name() + "[0.." + (s.arr.length - 1) + "]");
+            throw new RuntimeError(i.pos(), "Index " + idx + " liegt außerhalb von " + i.name() + "[0.." + (s.arr.length - 1) + "]"
+                    + (i.index() instanceof Unary u && u.op().equals("-") && u.e() instanceof Num
+                    ? " - negative Indizes zählen in C nicht von hinten (anders als in Python)" : ""));
         }
         return idx;
     }
@@ -609,9 +612,14 @@ public final class CInterpreter {
                 throw new RuntimeError(var.pos(), "Variable '" + var.name() + "' wird gelesen, bevor sie einen Wert hat");
             }
             Index i = (Index) o.ziel();
-            throw new RuntimeError(i.pos(), i.name() + "[" + o.index() + "] wird gelesen, bevor es einen Wert hat");
+            throw new RuntimeError(i.pos(), keinWert(i, o.index()));
         }
         return v;
+    }
+
+    private static String keinWert(Index i, int idx) {
+        return i.name() + "[" + idx + "] wird gelesen, bevor es einen Wert hat - anders als in Java sind die Elemente "
+                + "eines neuen Arrays in C nicht automatisch 0";
     }
 
     private int binaer(Binary b, Frame r) {
@@ -621,7 +629,19 @@ public final class CInterpreter {
         if (b.op().equals("||")) {
             return wahr(b.l(), r) || wahr(b.r(), r) ? 1 : 0;
         }
+        if (b.l() instanceof Str || b.r() instanceof Str) {
+            throw new RuntimeError(b.pos(), JavaPythonHints.stringOperator(b.op()));
+        }
+        if ((b.op().equals("==") || b.op().equals("!=")) && istArray(b.l(), r) && istArray(b.r(), r)) {
+            throw new RuntimeError(b.pos(), "Ganze Arrays kann man in C nicht mit " + b.op() + " vergleichen - "
+                    + "Element für Element in einer Schleife vergleichen");
+        }
         return rechne(b.op(), wert(b.l(), r), wert(b.r(), r), b.pos());
+    }
+
+    private boolean istArray(Expr e, Frame r) {
+        Slot s = e instanceof Var v ? suche(v.name(), r) : null;
+        return s != null && s.arr != null;
     }
 
     private int rechne(String op, int x, int y, Pos p) {
@@ -757,13 +777,25 @@ public final class CInterpreter {
         }
         List<String> kandidaten = new ArrayList<>(funktionen.keySet());
         kandidaten.addAll(List.of("printf", "putchar", "puts"));
+        String h = JavaPythonHints.function(name);
+        if (h != null) {
+            return " - " + h;
+        }
         String v = CParser.aehnlich(name, kandidaten);
         return v != null ? " - meinten Sie '" + v + "'?" : "";
     }
 
     private int printf(Call c, Frame r) {
         if (c.args().isEmpty() || !(c.args().get(0) instanceof Str fmt)) {
-            throw new RuntimeError(c.pos(), "printf erwartet als erstes Argument eine Zeichenkette \"...\"");
+            Expr a = c.args().isEmpty() ? null : c.args().get(0);
+            while (a instanceof Binary b) { // "x = " + x + "!"
+                if (b.l() instanceof Str || b.r() instanceof Str) {
+                    throw new RuntimeError(b.pos(), JavaPythonHints.stringOperator(b.op()));
+                }
+                a = b.l();
+            }
+            throw new RuntimeError(c.pos(), "printf erwartet als erstes Argument eine Zeichenkette \"...\""
+                    + (a == null ? "" : " - eine Zahl so ausgeben: printf(\"%d\\n\", x);"));
         }
         String f = fmt.text();
         int arg = 1;
@@ -814,6 +846,10 @@ public final class CInterpreter {
             } else {
                 if (a instanceof Str) {
                     throw new RuntimeError(a.pos(), "printf: zu " + format + " passt keine Zeichenkette (dafür %s)");
+                }
+                if (istArray(a, r)) {
+                    throw new RuntimeError(a.pos(), "printf kann kein ganzes Array ausgeben - die Elemente einzeln in einer Schleife "
+                            + "ausgeben: " + ((Var) a).name() + "[i]");
                 }
                 int v = wert(a, r);
                 text = switch (spec) {
