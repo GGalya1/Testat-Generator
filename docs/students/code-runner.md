@@ -50,6 +50,7 @@ Die Länge (hier 3) selbst angeben, z. B. int n = 3;
 |---|---|
 | Schrittlimit erreicht | Meist eine Endlosschleife. Ändert sich die Bedingung in der Schleife? |
 | Rekursion zu tief | Der Abbruchfall fehlt oder wird nie erreicht. Auf der Seite gehen höchstens 500 Aufrufe ineinander. |
+| steht aber erst in Zeile … | Du rufst eine Funktion auf, die weiter unten steht. Anders als in Java zählt in C die Reihenfolge. |
 | wird gelesen, bevor … einen Wert hat | Der Variablen oder dem Array-Element wurde noch nichts zugewiesen. |
 
 ## Ohne Browser

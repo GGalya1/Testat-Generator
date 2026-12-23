@@ -175,6 +175,29 @@ class JavaPythonHintsTest {
         assertTrue(m.get(0).text().contains("Einrückung zählt in C nicht"), m.toString());
     }
 
+    /** Fine in Java, but C reads the file from top to bottom. */
+    @Test
+    void callBeforeTheFunction() {
+        String f = "int f(int a[], int n) {\n    return a[0] + n;\n}\n";
+        String main = "int main() {\n    int a[1] = {1};\n    f(a, 1);\n    return f(a, 2);\n}\n";
+        List<Message> m = ok(main + f);
+        assertEquals(1, m.size(), m.toString()); // only the first call
+        assertEquals(3, m.get(0).zeile());
+        assertTrue(m.get(0).text().contains("erst in Zeile 6"), m.toString());
+        assertTrue(m.get(0).text().endsWith("int f(int a[], int n);"), m.toString());
+        assertEquals("3", run(main + f).rueckgabe().toString()); // it runs anyway
+
+        assertEquals(List.of(), ok(f + main));
+        assertEquals(List.of(), ok("int f(int a[], int n);\n" + main + f));
+        assertTrue(ok("void g() { h(); }\nvoid h() { }\ng();\n").get(0).text().endsWith("void h(void);"));
+        // mutual recursion works only with a declaration
+        String g = "int g(int n) { return n == 0 ? 0 : h(n - 1); }\nint h(int n) { return n == 0 ? 1 : g(n - 1); }\nint x = g(3);\n";
+        assertEquals(1, ok(g).size());
+        assertEquals(List.of(), ok("int h(int n);\n" + g));
+        // not defined at all: the usual error, no hint
+        error("int x = f(1);", 1, "nicht definiert");
+    }
+
     /** Correct C stays free of messages. */
     @Test
     void noFalseAlarm() {

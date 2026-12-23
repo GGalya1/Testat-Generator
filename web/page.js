@@ -3,13 +3,17 @@
 // Footer of all pages. Update at the start of each semester, together with the git tag.
 const KURS = "Rechnerorganisation (TU Darmstadt), SoSe27";
 const VERSION = "1.0";
+const REPO = "https://github.com/GGalya1/Testat-Generator";
 
 const fusszeile = document.querySelector("#fusszeile");
 fusszeile.classList.add("d-flex", "flex-wrap", "justify-content-between", "column-gap-3");
 const stand = document.createElement("span");
 stand.textContent = `${KURS}, Version\u00a0${VERSION}`;
 const fehlerLink = document.createElement("a");
-fehlerLink.href = "feedback.html#fehler";
+// Issue form .github/ISSUE_TEMPLATE/fehler.yml with the version already filled in
+fehlerLink.href = `${REPO}/issues/new?template=fehler.yml&version=${encodeURIComponent(VERSION)}`;
+fehlerLink.target = "_blank";
+fehlerLink.rel = "noopener";
 fehlerLink.className = "text-reset ms-auto";
 fehlerLink.textContent = "Fehler melden";
 fusszeile.replaceChildren(stand, fehlerLink);

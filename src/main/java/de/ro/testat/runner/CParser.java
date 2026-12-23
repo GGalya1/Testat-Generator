@@ -2,8 +2,11 @@ package de.ro.testat.runner;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -430,6 +433,9 @@ public final class CParser {
     /** Function whose body is being read (null: top level). */
     private String funktion;
     private boolean funktionVoid;
+    /** Functions defined or declared so far; calls of other ones by name, only the first call each. */
+    private final Set<String> bekannteFunktionen = new HashSet<>();
+    private final Map<String, Pos> fruehereAufrufe = new LinkedHashMap<>();
     /** What to do about "a.length" for an array parameter of this function. */
     private String laengenRat = "";
     /**
@@ -649,7 +655,26 @@ public final class CParser {
                 oben.add(stmt());
             }
         }
+        aufrufVorDeklaration(funcs);
         return new Program(funcs, oben, List.copyOf(hinweise));
+    }
+
+    /** Hint for calls above the function (fine in Java, gcc: -Wimplicit-function-declaration). The program runs anyway. */
+    private void aufrufVorDeklaration(List<Func> funcs) {
+        for (Func f : funcs) {
+            Pos aufruf = fruehereAufrufe.get(f.name());
+            if (aufruf != null) {
+                hinweis(aufruf, JavaPythonHints.callBeforeDeclaration(f.name(), f.pos().zeile(),
+                        kopf(f.istVoid(), f.name(), f.params()) + (f.params().isEmpty() ? "void);" : ");")));
+            }
+        }
+        hinweise.sort(Comparator.comparingInt(Message::zeile));
+    }
+
+    /** Function header without ')', e.g. "int f(int a[], int n". */
+    private static String kopf(boolean istVoid, String name, List<Param> params) {
+        return (istVoid ? "void " : "int ") + name + "("
+                + String.join(", ", params.stream().map(q -> "int " + q.name() + (q.array() ? "[]" : "")).toList());
     }
 
     /** Function definition; null for a declaration only (prototype). */
@@ -692,6 +717,7 @@ public final class CParser {
             accept("void");
         }
         expect(")", "nach den Parametern");
+        bekannteFunktionen.add(name);
         if (accept(";")) {
             return null;
         }
@@ -704,8 +730,7 @@ public final class CParser {
         funktion = name;
         funktionVoid = istVoid;
         schleifen = 0;
-        laengenRat = JavaPythonHints.lengthParameter((istVoid ? "void " : "int ") + name + "("
-                + String.join(", ", params.stream().map(q -> "int " + q.name() + (q.array() ? "[]" : "")).toList()),
+        laengenRat = JavaPythonHints.lengthParameter(kopf(istVoid, name, params),
                 params.stream().filter(q -> !q.array()).map(Param::name).toList());
         namen.push(new HashMap<>());
         params.forEach(q -> namen.peek().put(q.name(), q.array() ? JavaPythonHints.ARRAY_PARAMETER : JavaPythonHints.INT));
@@ -1375,6 +1400,9 @@ public final class CParser {
                     } while (accept(","));
                 }
                 expect(")", "nach den Argumenten von " + name);
+                if (!bekannteFunktionen.contains(name)) {
+                    fruehereAufrufe.putIfAbsent(name, p);
+                }
                 return new Call(name, args, p);
             }
             if (accept("[")) {

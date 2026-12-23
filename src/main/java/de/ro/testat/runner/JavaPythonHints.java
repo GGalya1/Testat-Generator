@@ -223,6 +223,13 @@ final class JavaPythonHints {
                 + "for (int i = 0; i < n; i++) { ... " + (collection.isEmpty() ? "a" : collection) + "[i] ... } (n = Länge des Arrays)";
     }
 
+    /** Function used above its definition; prototype = its declaration, e.g. "int f(int x);". */
+    static String callBeforeDeclaration(String name, int line, String prototype) {
+        return "'" + name + "' wird aufgerufen, steht aber erst in Zeile " + line + ". In C muss eine Funktion vor dem Aufruf bekannt "
+                + "sein, sonst meldet der Compiler einen Fehler oder eine Warnung - die Funktion nach oben schieben oder ganz oben "
+                + "deklarieren: " + prototype;
+    }
+
     /** int[] a (Java); size = text between the brackets of "new int[...]", "" with initial values, null if unknown. */
     static String javaArray(String name, String size, boolean parameter) {
         return "In C stehen die eckigen Klammern hinter dem Namen: int " + name + "[" + (size == null ? parameter ? "" : "10" : size) + "]"
