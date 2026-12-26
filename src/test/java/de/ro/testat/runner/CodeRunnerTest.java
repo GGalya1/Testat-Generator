@@ -745,7 +745,7 @@ class CodeRunnerTest {
         assertSyntax("int x = 5;\nretrun x;", 2, "meinten Sie 'return'?");
         assertSyntax("int x = 5;\nint *p = x;", 2, "Zeiger werden nicht unterstützt");
         assertSyntax("int x = 1;\nswitch (x) { case 1: x = 2; }", 2, "bitte if / else if");
-        assertSyntax("int x = 0;\noben:\nx++;", 2, "Sprungmarken");
+        assertSyntax("int x = 0;\noben:\nx++;", 2, "Labels");
         assertSyntax("int x;\nscanf(\"%d\", &x);", 2, "scanf");
         assertSyntax("int a[4];\nint n = sizeof(a);", 2, "sizeof");
         assertSyntax("float f = 1.5;", 1, "Typ 'float' wird nicht unterstützt"); // first error in the line

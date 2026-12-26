@@ -17,7 +17,7 @@ Bei vielen Aufgaben kannst du einen Parameter angeben. Leer heißt zufällig. Be
 | Assembler → Maschinencode | `B,J` | nur Branches und Jumps |
 | C → RISC-V | `while,for` | nur diese Schleifen |
 | Rekursive Funktion | `fib` | eine Funktion wie Fibonacci |
-| Zugriffsfolge im Cache | `direkt` | nur direkt abgebildete Caches |
+| Zugriffsfolge im Cache | `direkt` | nur Direct-mapped Caches |
 
 Was erlaubt ist, steht unter dem Feld.
 

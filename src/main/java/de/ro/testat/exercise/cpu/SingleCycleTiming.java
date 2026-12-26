@@ -100,24 +100,24 @@ public final class SingleCycleTiming implements Exercise {
 
         // --- exercise
         StringBuilder a = new StringBuilder();
-        a.append("Gegeben sei folgendes RISC-V-Programm, das auf dem Eintakt-Prozessor aus der Vorlesung ausgeführt wird:\n");
+        a.append("Gegeben sei folgendes RISC-V-Programm, das auf dem Ein-Takt-Prozessor aus der Vorlesung ausgeführt wird:\n");
         a.append("\\begin{lstlisting}\n")
                 .append(prog.stream().map(Line::text).collect(Collectors.joining("\n")))
                 .append("\n\\end{lstlisting}\n");
         a.append("Verwenden Sie die folgenden Verzögerungszeiten:\n");
         a.append(delayTable(d));
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Wie viele Taktzyklen benötigt die Ausführung auf dem Eintakt-Prozessor?\n");
+        a.append("\\item Wie viele Taktzyklen benötigt die Ausführung auf dem Ein-Takt-Prozessor?\n");
         a.append("\\item Welche Komponenten durchläuft die Instruktion \\texttt{").append(asked.text())
                 .append("}? Wie lange dauert sie?\n");
-        a.append("\\item Bestimmen Sie die Taktperiode $T_c$ des Eintakt-Prozessors.\n");
+        a.append("\\item Bestimmen Sie die Taktperiode $T_c$ des Ein-Takt-Prozessors.\n");
         a.append("\\item Berechnen Sie die Gesamtausführungszeit des Programms in Pikosekunden (ps).\n");
         a.append("\\end{enumerate}\n");
 
         // --- solution
         StringBuilder l = new StringBuilder();
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item ").append(n).append(" Takte: Der Eintakt-Prozessor führt genau eine Instruktion pro Takt aus.\n");
+        l.append("\\item ").append(n).append(" Takte: Der Ein-Takt-Prozessor führt genau eine Instruktion pro Takt aus.\n");
         l.append("\\item \\texttt{").append(asked.text()).append("} (").append(asked.kind().label).append("): ")
                 .append(pathText(asked.kind(), d)).append("\n");
         l.append("\\item Alle Befehlsklassen des Prozessors:\\\\[4pt]\n").append(kindTable(d, crit));

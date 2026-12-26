@@ -121,7 +121,7 @@ public final class RiscvParser {
             if (b.op() == Op.JAL && b.rd() == 1 && b.imm() == 0) {
                 zeile = befehle.get(0).zeile();
                 hinweis("Das Programm beginnt hier in der Funktion " + b.marke() + ", ohne dass sie aufgerufen wurde. "
-                        + "Soll es woanders beginnen, dort die Marke main: setzen.");
+                        + "Soll es woanders beginnen, dort das Label main: setzen.");
                 break;
             }
         }
@@ -172,7 +172,7 @@ public final class RiscvParser {
             while ((m = LABEL.matcher(z)).find()) {
                 String name = m.group(1);
                 if (marken.containsKey(name)) {
-                    fehler("Marke '" + name + "' ist doppelt definiert (zuerst in Zeile " + markenZeile.get(name) + ")");
+                    fehler("Label '" + name + "' ist doppelt definiert (zuerst in Zeile " + markenZeile.get(name) + ")");
                 } else {
                     marken.put(name, text ? textAdresse : datenAdresse);
                     markenZeile.put(name, zeile);
@@ -229,13 +229,13 @@ public final class RiscvParser {
             Integer adr = marken.get(b.marke());
             zeile = b.zeile();
             if (adr == null) {
-                fehler("Marke '" + b.marke() + "' ist nicht definiert");
+                fehler("Label '" + b.marke() + "' ist nicht definiert");
                 continue;
             }
             boolean sprung = b.op() != Op.LA;
             int ziel = sprung ? index(adr) : adr;
             if (sprung && ziel < 0) {
-                fehler("'" + b.marke() + "' ist eine Datenmarke und kein Sprungziel");
+                fehler("'" + b.marke() + "' ist ein Daten-Label und kein Sprungziel");
                 continue;
             }
             befehle.set(i, new Instruction(b.zeile(), b.text(), b.op(), b.rd(), b.rs1(), b.rs2(), ziel, b.marke()));
@@ -481,11 +481,11 @@ public final class RiscvParser {
             }
             // branches
             case "beq", "bne", "blt", "bge", "bltu", "bgeu" -> {
-                anzahl(mn, a, 3, "rs1, rs2, Marke");
+                anzahl(mn, a, 3, "rs1, rs2, Label");
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), 0, reg(a[0]), reg(a[1]), 0, marke(a[2]));
             }
             case "bgt", "ble", "bgtu", "bleu" -> { // swapped operands
-                anzahl(mn, a, 3, "rs1, rs2, Marke");
+                anzahl(mn, a, 3, "rs1, rs2, Label");
                 Op op = switch (mn) {
                     case "bgt" -> Op.BLT;
                     case "ble" -> Op.BGE;
@@ -495,7 +495,7 @@ public final class RiscvParser {
                 add(t, op, 0, reg(a[1]), reg(a[0]), 0, marke(a[2]));
             }
             case "beqz", "bnez", "bltz", "bgez" -> {
-                anzahl(mn, a, 2, "rs, Marke");
+                anzahl(mn, a, 2, "rs, Label");
                 Op op = switch (mn) {
                     case "beqz" -> Op.BEQ;
                     case "bnez" -> Op.BNE;
@@ -505,7 +505,7 @@ public final class RiscvParser {
                 add(t, op, 0, reg(a[0]), 0, 0, marke(a[1]));
             }
             case "bgtz", "blez" -> {
-                anzahl(mn, a, 2, "rs, Marke");
+                anzahl(mn, a, 2, "rs, Label");
                 add(t, mn.equals("bgtz") ? Op.BLT : Op.BGE, 0, 0, reg(a[0]), 0, marke(a[1]));
             }
             // jumps
@@ -513,20 +513,20 @@ public final class RiscvParser {
                 if (a.length == 1) {
                     add(t, Op.JAL, 1, 0, 0, 0, marke(a[0]));
                 } else {
-                    anzahl(mn, a, 2, "rd, Marke");
+                    anzahl(mn, a, 2, "rd, Label");
                     add(t, Op.JAL, reg(a[0]), 0, 0, 0, marke(a[1]));
                 }
             }
             case "j" -> {
-                anzahl(mn, a, 1, "Marke");
+                anzahl(mn, a, 1, "Label");
                 add(t, Op.JAL, 0, 0, 0, 0, marke(a[0]));
             }
             case "call" -> {
-                anzahl(mn, a, 1, "Marke");
+                anzahl(mn, a, 1, "Label");
                 add(t, Op.JAL, 1, 0, 0, 0, marke(a[0]));
             }
             case "tail" -> {
-                anzahl(mn, a, 1, "Marke");
+                anzahl(mn, a, 1, "Label");
                 add(t, Op.JAL, 0, 0, 0, 0, marke(a[0]));
             }
             case "jalr" -> {
@@ -554,7 +554,7 @@ public final class RiscvParser {
                 add(t, Op.LI, reg(a[0]), 0, 0, (int) zahl(a[1], Integer.MIN_VALUE, 0xFFFF_FFFFL), null);
             }
             case "la" -> {
-                anzahl(mn, a, 2, "rd, Marke");
+                anzahl(mn, a, 2, "rd, Label");
                 add(t, Op.LA, reg(a[0]), 0, 0, 0, marke(a[1]));
             }
             case "mv" -> {
@@ -679,10 +679,10 @@ public final class RiscvParser {
 
     private static String marke(String s) {
         if (s.matches("-?\\d+|0[xX][0-9a-fA-F]+")) {
-            throw new ParseError("Sprungziel bitte als Marke angeben, nicht als Zahl '" + s + "'");
+            throw new ParseError("Sprungziel bitte als Label angeben, nicht als Zahl '" + s + "'");
         }
         if (!s.matches("[A-Za-z_.$][\\w.$]*")) {
-            throw new ParseError("Ungültige Marke '" + s + "'");
+            throw new ParseError("Ungültiges Label '" + s + "'");
         }
         return s;
     }
@@ -693,7 +693,7 @@ public final class RiscvParser {
         if (!m.matches()) {
             throw new ParseError("Speicheroperand der Form offset(register) erwartet, z. B. 0("
                     + (REG.containsKey(s.toLowerCase(Locale.ROOT)) ? s : "t1") + ")"
-                    + (s.matches("[A-Za-z_.$][\\w.$]*") && !REG.containsKey(s) ? "; für Marken zuerst la verwenden" : ""));
+                    + (s.matches("[A-Za-z_.$][\\w.$]*") && !REG.containsKey(s) ? "; für Labels zuerst la verwenden" : ""));
         }
         if (REG.containsKey(m.group(1).toLowerCase(Locale.ROOT))) {
             throw new ParseError(AssemblerHints.registerAsOffset(m.group(1), m.group(2)));

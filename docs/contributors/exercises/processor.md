@@ -9,7 +9,7 @@
 
 Die Modelle müssen zur Vorlesung passen. Weicht sie ab, reicht jeweils eine Stelle:
 
-## Eintakt
+## Ein-Takt
 
 `SingleCycleTiming.Kind` enthält die Pfade, ohne Ergebnis-Mux und Extend-Einheit. Tc ist der langsamste Befehl des
 **Prozessors** (immer `lw`), nicht des Programms. Fehlt `lw` im Programm, weist die Lösung darauf hin.
@@ -41,7 +41,7 @@ Den Namen auch in [choose-exercises.md](../../tutors/choose-exercises.md#paramet
 nach `lw` einen Stall, wenn der nächste Befehl den Wert braucht. Umordnen darf keine Abhängigkeit umdrehen und kein `sw` über
 ein `lw` oder `sw` schieben.
 
-Genommen werden nur Programme mit mindestens zwei Konflikten, einem Load-Use-Stall und einer Umordnung ohne Stall.
+Genommen werden nur Programme mit mindestens zwei Hazards, einem Load-Use-Stall und einer Umordnung ohne Stall.
 
 ## Kontrolle
 

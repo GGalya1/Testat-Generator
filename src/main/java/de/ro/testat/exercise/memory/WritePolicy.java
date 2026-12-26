@@ -104,7 +104,7 @@ public final class WritePolicy implements Exercise {
         }
 
         StringBuilder t = new StringBuilder();
-        t.append("Ein direkt abgebildeter Cache hat ").append(bloecke).append(" Blöcke zu je ").append(blockWorte)
+        t.append("Ein direct-mapped Cache hat ").append(bloecke).append(" Blöcke zu je ").append(blockWorte)
                 .append(blockWorte == 1 ? "~Wort" : "~Wörtern").append(" und ist anfangs leer. Ein Programm führt die Zugriffe "
                 + "in der Tabelle aus (32-Bit-Byteadressen, jeweils ein Wort). Vergleichen Sie zwei Schreibstrategien:\\\\[2pt]\n");
         t.append("\\textbf{A}: Write-Through ohne Write-Allocate (jedes \\texttt{sw} schreibt das Wort in den Hauptspeicher; "
@@ -124,13 +124,13 @@ public final class WritePolicy implements Exercise {
         for (int s = 0; s < b.saetze; s++) {
             if (b.dirty(s, 0)) {
                 int start = b.blockAdresse(b.inhalt(s, 0), s);
-                dirty.append(dirty.length() == 0 ? "" : ", ").append("Satz ").append(s).append(" (\\texttt{")
+                dirty.append(dirty.length() == 0 ? "" : ", ").append("Set ").append(s).append(" (\\texttt{")
                         .append(Tex.hex(start)).append(blockWorte > 1 ? "--" + Tex.hex(start + 4 * blockWorte - 1) : "")
                         .append("})");
             }
         }
         StringBuilder l = new StringBuilder();
-        l.append("Satz $= (\\text{Adresse} / ").append(4 * blockWorte).append(") \\bmod ").append(bloecke).append("$.\n");
+        l.append("Set $= (\\text{Adresse} / ").append(4 * blockWorte).append(") \\bmod ").append(bloecke).append("$.\n");
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item Ausgefüllte Tabelle:\n").append(tabelle(ops, za, zb));
         l.append("\\item A: ").append(lesenA).append(" Blöcke gelesen (nur Lese-Misses laden), ").append(schreibenA)
@@ -157,7 +157,7 @@ public final class WritePolicy implements Exercise {
                 zeilen.add(List.of(Integer.toString(i + 1), ops.get(i).text(), "", "", ""));
             } else {
                 CacheModel.Access b = zb.get(i);
-                String rueck = b.verdraengtDirty() ? "ja, Tag \\texttt{" + Tex.hex(b.verdraengt()) + "} aus Satz " + b.satz() : "--";
+                String rueck = b.verdraengtDirty() ? "ja, Tag \\texttt{" + Tex.hex(b.verdraengt()) + "} aus Set " + b.satz() : "--";
                 zeilen.add(List.of(Integer.toString(i + 1), ops.get(i).text(), za.get(i).hit() ? "Hit" : "Miss",
                         b.hit() ? "Hit" : "Miss", rueck));
             }

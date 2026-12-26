@@ -41,8 +41,8 @@ class AssemblerHintsTest {
         error("mov t0, t1", 1, "'mov'", "mv t0, t1");
         error("ldr t0, [t1, #4]", 1, "'ldr'", "lw t0, 4(sp)");
         error("push {t0}", 1, "'push'", "addi sp, sp, -4");
-        error("cmp t0, t1", 1, "keine Flags", "beq t0, t1, marke");
-        error("bl f\nf:", 1, "jal ra, marke");
+        error("cmp t0, t1", 1, "keine Flags", "beq t0, t1, label");
+        error("bl f\nf:", 1, "jal ra, label");
         error("bx lr", 1, "ret");
         error("lsr t0, t1, 2", 1, "srli t0, t1, 2");
         error("subi t0, t0, 1", 1, "addi t0, t0, -1");
@@ -93,7 +93,7 @@ class AssemblerHintsTest {
         error("lw t0, t2(t1)", 1, "muss eine Zahl sein");
         error("lw t0, t1", 1, "z. B. 0(t1)");
         error("lw t0, 4", 1, "z. B. 0(t1)");
-        error(".data\nx: .word 1\n.text\nlw t0, x", 4, "z. B. 0(t1)", "für Marken zuerst la verwenden");
+        error(".data\nx: .word 1\n.text\nlw t0, x", 4, "z. B. 0(t1)", "für Labels zuerst la verwenden");
     }
 
     @Test

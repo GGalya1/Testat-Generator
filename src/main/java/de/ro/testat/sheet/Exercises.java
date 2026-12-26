@@ -53,7 +53,7 @@ public final class Exercises {
         register("bin2asm", new Info("Maschinencode -> Assembler", "", "Befehlsauswahl, z. B. R,I"), MachineCodeToAsm::new);
         register("c2asm", new Info("C -> RISC-V", "", formen), CToAssembler::new);
         register("asm2c", new Info("RISC-V -> C", "", formen), AssemblerToC::new);
-        register("eintakt", new Info("Eintakt-Prozessor: Timing", "Takte, kritischer Pfad, Tc, Gesamtzeit", ""),
+        register("eintakt", new Info("Ein-Takt-Prozessor: Timing", "Takte, kritischer Pfad, Tc, Gesamtzeit", ""),
                 arg -> new SingleCycleTiming());
         register("mehrtakt", new Info("Mehrtakt-Steuerwerk erweitern", "Befehl aus der Vorlesung",
                 "Befehle oder Klassen, z. B. sw,beq,mul oder R,I"), MulticycleFsm::new);
@@ -69,9 +69,9 @@ public final class Exercises {
                 "skalarprodukt, summe_größer, maximum, zählen, umrechnen, umdrehen, präfixsumme oder zufall"),
                 ArrayToAssembler::new);
         register("shift", new Info("Multiplikation und Division durch Shift", "", ""), arg -> new ShiftArithmetic());
-        register("cache-bits", new Info("Cache-Parameter", "Blöcke, Sätze, Bitbreiten, Speicherbedarf, Adresszerlegung",
+        register("cache-bits", new Info("Cache-Parameter", "Blöcke, Sets, Bitbreiten, Speicherbedarf, Adresszerlegung",
                 "vorwärts, rückwärts oder zufall"), CacheParameters::new);
-        register("cache-sim", new Info("Zugriffsfolge im Cache", "Satz, Tag, Hit/Miss, Miss-Art, Endinhalt, Miss-Rate",
+        register("cache-sim", new Info("Zugriffsfolge im Cache", "Set, Tag, Hit/Miss, Miss-Art, Endinhalt, Miss-Rate",
                 "direkt, assoziativ, voll oder zufall"), CacheSimulation::new);
         register("cache-prog", new Info("Miss-Rate eines Programms", "RISC-V-Schleife oder C-Schleife über Arrays, zwei Caches",
                 "schleife, array oder zufall"), CacheProgram::new);
@@ -81,7 +81,7 @@ public final class Exercises {
                 arg -> new WritePolicy());
         register("vm", new Info("Virtueller Speicher", "Offset/VPN/PPN, Größe der Seitentabelle, Übersetzung mit TLB", ""),
                 arg -> new VirtualMemory());
-        register("hazards", new Info("Pipeline-Konflikte", "RAW, nops, Forwarding/Stalls, Umordnung", ""),
+        register("hazards", new Info("Pipeline-Hazards", "RAW, nops, Forwarding/Stalls, Umordnung", ""),
                 arg -> new PipelineHazards());
     }
 

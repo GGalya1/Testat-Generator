@@ -35,7 +35,7 @@ public final class TestatCards {
                     List.of("Rekursive Funktion in RISC-V", "Funktionsaufruf", "Stackinhalt", "Schleife über ein Array"),
                     List.of("rekursion", "aufruf", "stack", "array", "shift")),
             new Card(3, "prozessor",
-                    List.of("Eintakt-Prozessor: Timing", "Mehrtakt-Steuerwerk erweitern", "Pipeline-Konflikte"),
+                    List.of("Ein-Takt-Prozessor: Timing", "Mehrtakt-Steuerwerk erweitern", "Pipeline-Hazards"),
                     List.of("eintakt", "mehrtakt", "mehrtakt-neu", "hazards")),
             new Card(4, "speicherhierarchie",
                     List.of("Cache-Parameter", "Zugriffsfolge im Cache", "Miss-Rate eines Programms",

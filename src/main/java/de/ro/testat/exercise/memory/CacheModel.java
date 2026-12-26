@@ -251,15 +251,20 @@ final class CacheModel {
         return bytes + "~Byte";
     }
 
-    /** "direkt abgebildet", "2-fach satzassoziativ", "voll assoziativ" */
+    /** "direct-mapped", "2-way set associative", "vollassoziativ" (terms of the lecture) */
     String organisation() {
         if (wege == 1) {
-            return "direkt abgebildet";
+            return "direct-mapped";
         }
         if (saetze == 1) {
-            return "voll assoziativ";
+            return "vollassoziativ";
         }
-        return wege + "-fach satzassoziativ";
+        return wege + "-way set associative";
+    }
+
+    /** "direct-mapped Cache", "vollassoziativer Cache" (after "Ein") */
+    String name() {
+        return organisation() + (organisation().equals("vollassoziativ") ? "er" : "") + " Cache";
     }
 
     /** Short description for exercise texts. */

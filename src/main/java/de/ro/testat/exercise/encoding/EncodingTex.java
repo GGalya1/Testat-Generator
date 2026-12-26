@@ -38,7 +38,7 @@ public final class EncodingTex {
         if (dir == Direction.ASM2BIN) {
             L.append(f("Berechnen Sie den Maschinencode für den Befehl %s.\n", Tex.asm(in, false, false)));
             if (in.format().isPcRelative()) {
-                L.append(f("Der Befehl steht an Adresse \\texttt{%s}, die Marke \\texttt{ziel} an Adresse \\texttt{%s}.\n",
+                L.append(f("Der Befehl steht an Adresse \\texttt{%s}, das Label \\texttt{ziel} an Adresse \\texttt{%s}.\n",
                         Tex.hex8(in.pc()), Tex.hex8(in.target())));
             }
             L.append("\\par Geben Sie das Ergebnis sowohl binär als auch hexadezimal an.\n");

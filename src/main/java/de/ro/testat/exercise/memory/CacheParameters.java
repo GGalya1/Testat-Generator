@@ -65,12 +65,12 @@ public final class CacheParameters implements Exercise {
                 .append(c.organisation()).append(", Blockgröße ").append(c.blockBytes).append("~Byte, Schreibstrategie ")
                 .append(strategie).append(", Ersetzung LRU. Adressen sind 32~Bit breit und adressieren Bytes; ein Wort hat 4~Byte.\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Wie viele Blöcke $B$ und wie viele Sätze $S$ hat der Cache?\n");
-        a.append("\\item Wie viele Bit der Adresse entfallen auf Byte-Offset, Block-Offset, Satzindex und Tag?\n");
+        a.append("\\item Wie viele Blöcke $B$ und wie viele Sets $S$ hat der Cache?\n");
+        a.append("\\item Wie viele Bit der Adresse entfallen auf Byte-Offset, Block-Offset, Set und Tag?\n");
         a.append("\\item Wie viele Bit Speicher braucht der Cache insgesamt, wenn jeder Block neben den Daten seinen Tag, ein "
                 + "Valid-Bit").append(writeBack ? " und ein Dirty-Bit" : "").append(" speichert (LRU-Bits vernachlässigen)?\n");
         a.append("\\item Zerlegen Sie die Adresse \\texttt{").append(Tex.hex8(adr))
-                .append("}: Tag (hexadezimal), Satzindex, Block-Offset und Byte-Offset (dezimal).\n");
+                .append("}: Tag (hexadezimal), Set, Block-Offset und Byte-Offset (dezimal).\n");
         a.append("\\end{enumerate}\n");
 
         int bo = c.blockOffsetBits();
@@ -81,23 +81,23 @@ public final class CacheParameters implements Exercise {
         StringBuilder l = new StringBuilder("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item $B = ").append(c.kapazitaet).append(" / ").append(c.blockBytes).append(" = ").append(c.bloecke())
                 .append("$ Blöcke, $S = B / N = ").append(c.bloecke()).append(" / ").append(c.wege).append(" = ")
-                .append(c.saetze).append("$ Sätze").append(c.saetze == 1 ? " (voll assoziativ: ein einziger Satz)" : "").append(".\n");
+                .append(c.saetze).append("$ Sets").append(c.saetze == 1 ? " (vollassoziativ: ein einziges Set)" : "").append(".\n");
         l.append("\\item Byte-Offset 2~Bit, Block-Offset $\\log_2(").append(c.worteProBlock()).append(") = ").append(bo)
-                .append("$~Bit, Satzindex $\\log_2(").append(c.saetze).append(") = ").append(sb).append("$~Bit, Tag $32 - ")
+                .append("$~Bit, Set $\\log_2(").append(c.saetze).append(") = ").append(sb).append("$~Bit, Tag $32 - ")
                 .append(sb).append(" - ").append(bo).append(" - 2 = ").append(tb).append("$~Bit.\n");
         l.append("\\item Pro Block $").append(8 * c.blockBytes).append("$ (Daten) $+ ").append(tb).append("$ (Tag) $+ 1$ (V)")
                 .append(writeBack ? " $+ 1$ (D)" : "").append(" $= ").append(proBlock).append("$~Bit; insgesamt $")
                 .append(c.bloecke()).append(" \\cdot ").append(proBlock).append(" = ").append(MemTex.zahl(gesamt)).append("$~Bit.\n");
         int tag = c.tag(adr);
         l.append("\\item ").append(binaer(adr, tb, sb, bo)).append("\\\\\n");
-        l.append("Tag = \\texttt{").append(Tex.hex(tag)).append("}, Satz = ").append(c.satz(adr)).append(", Block-Offset = ")
+        l.append("Tag = \\texttt{").append(Tex.hex(tag)).append("}, Set = ").append(c.satz(adr)).append(", Block-Offset = ")
                 .append(c.blockOffset(adr)).append(", Byte-Offset = ").append(CacheModel.byteOffset(adr)).append(".\n");
         l.append("\\end{enumerate}\n");
 
         String frage = CacheModel.groesse(c.kapazitaet).replace("~", " ") + ", N=" + c.wege + ", Block " + c.blockBytes + " B, "
                 + (writeBack ? "WB" : "WT") + ", Adresse " + Tex.hex8(adr);
-        String antwort = "B=" + c.bloecke() + " S=" + c.saetze + " Tag/Satz/BO/Byte=" + tb + "/" + sb + "/" + bo + "/2, " + gesamt
-                + " Bit, Tag " + Tex.hex(tag) + " Satz " + c.satz(adr) + " BO " + c.blockOffset(adr) + " Byte " + CacheModel.byteOffset(adr);
+        String antwort = "B=" + c.bloecke() + " S=" + c.saetze + " Tag/Set/BO/Byte=" + tb + "/" + sb + "/" + bo + "/2, " + gesamt
+                + " Bit, Tag " + Tex.hex(tag) + " Set " + c.satz(adr) + " BO " + c.blockOffset(adr) + " Byte " + CacheModel.byteOffset(adr);
         return new Part("Cache-Parameter und Adresszerlegung", a.toString(), l.toString(), frage, antwort);
     }
 
@@ -106,13 +106,13 @@ public final class CacheParameters implements Exercise {
         int sb = c.satzBits();
         int tb = c.tagBits();
         StringBuilder a = new StringBuilder();
-        a.append("Ein ").append(c.organisation()).append("er Cache (").append(c.wege == 1 ? "$N = 1$" : "$N = " + c.wege + "$")
+        a.append("Ein ").append(c.name()).append(" (").append(c.wege == 1 ? "$N = 1$" : "$N = " + c.wege + "$")
                 .append(") zerlegt 32-Bit-Byteadressen so:\n");
-        a.append(MemTex.tabelle("|c|c|c|c|", List.of("Tag", "Satzindex", "Block-Offset", "Byte-Offset"),
+        a.append(MemTex.tabelle("|c|c|c|c|", List.of("Tag", "Set", "Block-Offset", "Byte-Offset"),
                 List.of(List.of(tb + " Bit", sb + " Bit", bo + " Bit", "2 Bit")), false));
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
         a.append("\\item Wie groß ist ein Block (in Wörtern und in Byte)?\n");
-        a.append("\\item Wie viele Sätze und wie viele Blöcke hat der Cache?\n");
+        a.append("\\item Wie viele Sets und wie viele Blöcke hat der Cache?\n");
         a.append("\\item Wie groß ist die Kapazität (nur Daten)?\n");
         a.append("\\item Wie sieht die Aufteilung aus, wenn bei gleicher Kapazität und Blockgröße die "
                 + "Assoziativität verdoppelt wird ($N = ").append(2 * c.wege).append("$)?\n");
@@ -123,15 +123,15 @@ public final class CacheParameters implements Exercise {
         StringBuilder l = new StringBuilder("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item $2^{").append(bo).append("} = ").append(c.worteProBlock()).append("$ Wörter $= ").append(c.blockBytes)
                 .append("$~Byte.\n");
-        l.append("\\item $S = 2^{").append(sb).append("} = ").append(c.saetze).append("$ Sätze, $B = S \\cdot N = ")
+        l.append("\\item $S = 2^{").append(sb).append("} = ").append(c.saetze).append("$ Sets, $B = S \\cdot N = ")
                 .append(c.saetze).append(" \\cdot ").append(c.wege).append(" = ").append(c.bloecke()).append("$ Blöcke.\n");
         l.append("\\item $").append(c.bloecke()).append(" \\cdot ").append(c.blockBytes).append("$~Byte $= ")
                 .append(MemTex.zahl(c.kapazitaet)).append("$~Byte $=$ ").append(CacheModel.groesse(c.kapazitaet)).append(".\n");
-        l.append("\\item Halb so viele Sätze: Satzindex ").append(d.satzBits()).append("~Bit, Tag ").append(d.tagBits())
+        l.append("\\item Halb so viele Sets: Set ").append(d.satzBits()).append("~Bit, Tag ").append(d.tagBits())
                 .append("~Bit, Block-Offset und Byte-Offset unverändert (").append(bo).append(" und 2~Bit).\n");
         l.append("\\end{enumerate}\n");
-        String frage = "Tag/Satz/BO = " + tb + "/" + sb + "/" + bo + ", N=" + c.wege;
-        String antwort = "Block " + c.blockBytes + " B, S=" + c.saetze + ", B=" + c.bloecke() + ", " + c.kapazitaet + " B; 2N: Satz "
+        String frage = "Tag/Set/BO = " + tb + "/" + sb + "/" + bo + ", N=" + c.wege;
+        String antwort = "Block " + c.blockBytes + " B, S=" + c.saetze + ", B=" + c.bloecke() + ", " + c.kapazitaet + " B; 2N: Set "
                 + d.satzBits() + " Tag " + d.tagBits();
         return new Part("Cache-Parameter aus der Adresszerlegung", a.toString(), l.toString(), frage, antwort);
     }
@@ -152,7 +152,7 @@ public final class CacheParameters implements Exercise {
             sbl.append(bits, pos, pos + felder[i]);
             pos += felder[i];
         }
-        return sbl.append("} (Tag | Satz | Block-Offset | Byte-Offset)").toString();
+        return sbl.append("} (Tag | Set | Block-Offset | Byte-Offset)").toString();
     }
 
     /** Decomposition by division (model) vs. by bit mask. */

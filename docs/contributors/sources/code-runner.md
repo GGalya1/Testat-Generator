@@ -7,7 +7,7 @@ Kürzel wie `[HH21]` sind in [SOURCES.md](../../../SOURCES.md) aufgelöst. Die S
 
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
-| `RiscvParser` | Assembler mit **zwei Durchgängen**: erst Marken und Adressen sammeln, dann Sprungziele auflösen; Pseudobefehle (`li` mit großem Wert = `lui` + `addi`); `.text`/`.data`; Adressen und Ausrichtung wie in RARS; alle Fehler mit Zeilennummer sammeln | [RARS]; Pseudobefehle: [RV-ASM]. Zwei-Pass-Assembler allgemein: [Beck97, Kap. 2]; [Larus, Abschn. A.2] | ✔ (RARS), ○ (Zwei-Pass) |
+| `RiscvParser` | Assembler mit **zwei Durchgängen**: erst Labels und Adressen sammeln, dann Sprungziele auflösen; Pseudobefehle (`li` mit großem Wert = `lui` + `addi`); `.text`/`.data`; Adressen und Ausrichtung wie in RARS; alle Fehler mit Zeilennummer sammeln | [RARS]; Pseudobefehle: [RV-ASM]. Zwei-Pass-Assembler allgemein: [Beck97, Kap. 2]; [Larus, Abschn. A.2] | ✔ (RARS), ○ (Zwei-Pass) |
 | `RiscvMachine` | Fetch-Decode-Execute-Schleife, Speicher als Byte-Map, Schrittlimit gegen Endlosschleifen | Semantik: [RV-Unpriv] | ✔ |
 | `RiscvMachine` (Startwerte, ecall) | `sp = 0x7FFFEFFC`, `gp = 0x10008000`; ecall 1, 4, 10, 11, 34 wie in MARS, 93 (exit) wie unter Linux | [RARS], [RARS-Ecalls]. Speicheraufteilung stammt aus den MIPS-Simulatoren: [MARS06], [Larus, Abschn. A.5] | ✔ (RARS), ○ (MIPS-Herkunft) |
 | `RiscvMachine` (`DIV`/`REM`) | Division durch 0 ergibt −1 bzw. den Dividenden; `MIN / −1` ergibt `MIN` bzw. Rest 0 | [RV-M] (Tabelle zu Division durch 0 und Überlauf) | ◐ |

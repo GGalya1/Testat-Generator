@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * "Datenkonflikte in der Pipeline": 5-stage pipeline as in Harris &amp; Harris (register file writes in the
+ * "Data Hazards in der Pipeline": 5-stage pipeline as in Harris &amp; Harris (register file writes in the
  * first half, reads in the second; forwarding into EX; one stall for lw followed by a consumer).
  * Only programs that can be reordered without a stall are used.
  *
@@ -139,7 +139,7 @@ public final class PipelineHazards implements Exercise {
         return out;
     }
 
-    /** Without forwarding: consumer reads in ID, producer writes in WB (first half) -&gt; distance &gt;= 3. */
+    /** Without forwarding: consumer reads in Decode, producer writes in Writeback (first half) -&gt; distance &gt;= 3. */
     static boolean hazardWithoutForwarding(Dep d) {
         return d.distance() < 3;
     }
@@ -149,7 +149,7 @@ public final class PipelineHazards implements Exercise {
         return p.get(d.from()).op() == Op.LOAD && d.distance() == 1;
     }
 
-    /** Minimal nops before each instruction without forwarding: ID(j) &gt;= WB(i) &lt;=&gt; distance &gt;= 3. */
+    /** Minimal nops before each instruction without forwarding: D(j) &gt;= W(i) &lt;=&gt; distance &gt;= 3. */
     static int[] nopsWithoutForwarding(List<Instr> p) {
         int[] c = new int[p.size()];   // cycle in which the instruction is fetched
         int[] nops = new int[p.size()];
@@ -166,7 +166,7 @@ public final class PipelineHazards implements Exercise {
         return nops;
     }
 
-    /** EX cycle of each instruction with forwarding and hazard unit (first: IF in cycle 1, EX in cycle 3). */
+    /** Execute cycle of each instruction with forwarding and hazard unit (first: Fetch in cycle 1, Execute in cycle 3). */
     static int[] exCycles(List<Instr> p) {
         int[] e = new int[p.size()];
         for (int j = 0; j < p.size(); j++) {
@@ -186,7 +186,7 @@ public final class PipelineHazards implements Exercise {
         return e[e.length - 1] - 3 - (p.size() - 1);
     }
 
-    /** Cycles from the first IF to the last WB. */
+    /** Cycles from the first Fetch to the last Writeback. */
     static int cycles(int instructions, int bubbles) {
         return instructions + bubbles + 4;
     }
@@ -268,15 +268,16 @@ public final class PipelineHazards implements Exercise {
         int gridCols = cycles(n, 0) + 3;
 
         StringBuilder a = new StringBuilder();
-        a.append("Das folgende Programm wird auf der 5-stufigen Pipeline aus der Vorlesung (IF, ID, EX, MEM, WB) ausgeführt. "
+        a.append("Das folgende Programm wird auf der 5-stufigen Pipeline aus der Vorlesung ausgeführt: "
+                + "Fetch (F), Decode (D), Execute (E), Memory (M), Writeback (W). "
                 + "Das Registerfeld wird in der ersten Takthälfte geschrieben und in der zweiten Takthälfte gelesen.\n");
         a.append("\\begin{center}\n").append(listing(p, null)).append("\\end{center}\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Geben Sie alle Datenabhängigkeiten (RAW) an. Welche davon führen \\emph{ohne} Forwarding zu einem Datenkonflikt?\n");
+        a.append("\\item Geben Sie alle Datenabhängigkeiten (RAW) an. Welche davon führen \\emph{ohne} Forwarding zu einem Data Hazard?\n");
         a.append("\\item Der Prozessor hat weder Forwarding noch eine Hazard-Einheit. Fügen Sie möglichst wenige "
                 + "\\texttt{nop}-Befehle ein, sodass das Programm korrekt ausgeführt wird. Wie viele Takte benötigt es dann "
-                + "(vom ersten IF bis zum letzten WB)?\n");
-        a.append("\\item Jetzt hat der Prozessor Forwarding und eine Hazard-Einheit. Welche Konflikte bleiben? Tragen Sie den "
+                + "(vom ersten Fetch bis zum letzten Writeback)?\n");
+        a.append("\\item Jetzt hat der Prozessor Forwarding und eine Hazard-Einheit. Welche Hazards bleiben? Tragen Sie den "
                 + "Ablauf in das Pipeline-Diagramm ein und geben Sie die Anzahl der Takte an.\n");
         a.append("\\begin{center}\n").append(diagram(p, null, gridCols)).append("\\end{center}\n");
         a.append("\\item Ordnen Sie die Befehle so um, dass mit Forwarding kein Stall mehr nötig ist. "
@@ -287,21 +288,21 @@ public final class PipelineHazards implements Exercise {
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         // a)
         l.append("\\item \\begin{tabular}[t]{lllc}\n\\hline\n\\textbf{Abhängigkeit} & \\textbf{Register} & \\textbf{Abstand} & "
-                + "\\textbf{Konflikt ohne Forwarding} \\\\\n\\hline\n");
+                + "\\textbf{Hazard ohne Forwarding} \\\\\n\\hline\n");
         for (Dep d : deps) {
             l.append("(").append(d.from() + 1).append(") $\\rightarrow$ (").append(d.to() + 1).append(") & \\texttt{")
                     .append(d.reg()).append("} & ").append(d.distance()).append(" & ")
                     .append(hazardWithoutForwarding(d) ? "\\textbf{ja}" : "nein").append(" \\\\\n");
         }
         l.append("\\hline\n\\end{tabular}\\\\[3pt]\n");
-        l.append("Ohne Forwarding liest der Verbraucher in ID, der Erzeuger schreibt in WB: Konflikt bei Abstand $< 3$.\n");
+        l.append("Ohne Forwarding liest der Verbraucher in Decode, der Erzeuger schreibt in Writeback: Hazard bei Abstand $< 3$.\n");
         // b)
         l.append("\\item ").append(nopSum).append(" \\texttt{nop}s:\\\\[2pt]\n").append(listing(p, nops));
         l.append("\\\\[2pt]").append(n).append(" Befehle + ").append(nopSum).append(" \\texttt{nop}s + 4 = \\textbf{")
                 .append(cycles(n, nopSum)).append(" Takte}.\n");
         // c)
         List<Dep> remaining = deps.stream().filter(d -> hazardWithForwarding(p, d)).toList();
-        l.append("\\item Es bleiben nur Load-Use-Konflikte (\\texttt{lw} mit direkt folgendem Verbraucher, der Wert ist erst nach MEM da): ")
+        l.append("\\item Es bleiben nur Load-Use-Hazards (\\texttt{lw} mit direkt folgendem Verbraucher, der Wert ist erst nach Memory da): ")
                 .append(remaining.stream().map(d -> "(" + (d.from() + 1) + ") $\\rightarrow$ (" + (d.to() + 1) + ") \\texttt{" + d.reg() + "}")
                         .collect(Collectors.joining(", ")))
                 .append(". Alle anderen löst Forwarding. ").append(stalls).append(" Stall").append(stalls == 1 ? "" : "s")
@@ -321,7 +322,7 @@ public final class PipelineHazards implements Exercise {
         String antwort = "RAW ohne FW: " + deps.stream().filter(PipelineHazards::hazardWithoutForwarding).count()
                 + ", nops=" + nopSum + " (" + cycles(n, nopSum) + " Takte), Stalls mit FW=" + stalls + " (" + cycles(n, stalls)
                 + " Takte), Umordnung " + order.stream().map(i -> Integer.toString(i + 1)).collect(Collectors.joining(","));
-        return new Part("Datenkonflikte in der Pipeline", a.toString(), l.toString(), frage, antwort);
+        return new Part("Data Hazards in der Pipeline", a.toString(), l.toString(), frage, antwort);
     }
 
     /** Numbered instruction list; with nops (count before each instruction) if given. */
@@ -348,7 +349,7 @@ public final class PipelineHazards implements Exercise {
 
     /**
      * Pipeline diagram; ex == null: empty grid for the exercise.
-     * Instruction j: IF from the start of ID of j-1, ID from EX of j-1 to EX(j)-1, then EX, MEM, WB.
+     * Instruction j: F from the start of D of j-1, D from E of j-1 to E(j)-1, then E, M, W.
      */
     static String diagram(List<Instr> p, int[] ex, int cols) {
         StringBuilder sb = new StringBuilder("{\\scriptsize\\setlength{\\tabcolsep}{3pt}\\renewcommand{\\arraystretch}{1.25}%\n");
@@ -365,14 +366,14 @@ public final class PipelineHazards implements Exercise {
                 int f = prevIdStart;
                 int idStart = prevEx;
                 for (int c = f; c < idStart; c++) {
-                    cell[c] = c == f ? "IF" : "\\textcolor{gray}{IF}";
+                    cell[c] = c == f ? "F" : "\\textcolor{gray}{F}";
                 }
                 for (int c = idStart; c < ex[j]; c++) {
-                    cell[c] = c == idStart ? "ID" : "\\textcolor{gray}{ID}";
+                    cell[c] = c == idStart ? "D" : "\\textcolor{gray}{D}";
                 }
-                cell[ex[j]] = "EX";
-                cell[ex[j] + 1] = "MEM";
-                cell[ex[j] + 2] = "WB";
+                cell[ex[j]] = "E";
+                cell[ex[j] + 1] = "M";
+                cell[ex[j] + 2] = "W";
                 prevIdStart = idStart;
                 prevEx = ex[j];
             }

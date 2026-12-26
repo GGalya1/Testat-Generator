@@ -36,7 +36,7 @@ ausgedachten Befehl anzubieten, dort `"prozessor"` durch `"prozessor-neu"` erset
 
 ```java
 new Card(3, "prozessor-neu",
-        List.of("Eintakt-Prozessor: Timing", "Mehrtakt-Steuerwerk erweitern", "Pipeline-Konflikte"),
+        List.of("Ein-Takt-Prozessor: Timing", "Mehrtakt-Steuerwerk erweitern", "Pipeline-Hazards"),
         List.of("eintakt", "mehrtakt", "mehrtakt-neu", "hazards")),
 ```
 

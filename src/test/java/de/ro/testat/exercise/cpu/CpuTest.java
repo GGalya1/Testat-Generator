@@ -91,7 +91,7 @@ class CpuTest {
 
     /** Independent cycle simulation of the pipeline with hazard unit (Harris &amp; Harris). */
     static int simulateWithForwarding(List<Instr> p) {
-        Integer[] st = new Integer[5]; // IF, ID, EX, MEM, WB: instruction index
+        Integer[] st = new Integer[5]; // Fetch, Decode, Execute, Memory, Writeback: instruction index
         int next = 0, cycle = 0, done = 0;
         while (done < p.size()) {
             cycle++;
@@ -118,7 +118,7 @@ class CpuTest {
         return cycle;
     }
 
-    /** Without forwarding: each reader must be in ID when its producer is in WB or done. */
+    /** Without forwarding: each reader must be in Decode when its producer is in Writeback or done. */
     static boolean correctWithoutForwarding(List<Instr> withNops) {
         Map<String, Integer> wbCycle = new HashMap<>();
         for (int k = 0; k < withNops.size(); k++) {

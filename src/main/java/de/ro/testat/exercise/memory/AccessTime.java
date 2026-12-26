@@ -71,7 +71,7 @@ public final class AccessTime implements Exercise {
                 .append("~Takte beträgt?\n");
         a.append("\\item Mit L2-Cache wie in b): Ein Programm hat ").append(MemTex.zahl(befehle)).append(" Befehle, davon ")
                 .append(lsAnteil).append("\\,\\% Lade- und Speicherbefehle. Ohne Speicher-Stalls wäre der CPI 1; jeder Datenzugriff "
-                + "verursacht zusätzlich (AMAT $-$ ").append(t1).append(")~Takte Stall (Befehlszugriffe treffen immer). "
+                + "verursacht zusätzlich (AMAT $-$ ").append(t1).append(")~Takte Stall (Befehlszugriffe sind immer Hits). "
                 + "Bestimmen Sie den CPI und die Ausführungszeit bei ").append(takt).append("~GHz.\n");
         a.append("\\end{enumerate}\n");
 

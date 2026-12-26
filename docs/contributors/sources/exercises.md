@@ -38,11 +38,11 @@ Bei einigen Klassen ist die genaue Vorlage noch offen: [Offene Punkte](../../../
 
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
-| `CacheModel`, `CacheParameters`, `CacheSimulation`, `CacheProgram` | 32-Bit-Adresse = Tag \| Satz \| Block-Offset \| Byte-Offset; direkt abgebildet bis voll assoziativ; LRU-Ersetzung | [HH21, Kap. 8]; zweites Lehrbuch: [PH20, Kap. 5] | ✔ in `CacheModel` und `CacheProgram` (Kap. 8.3); ◐ in `CacheParameters`, `CacheSimulation` |
-| Miss-Arten in `CacheSimulation` | Compulsory / Capacity (Vergleich mit gleich großem voll assoziativem LRU-Cache) / Conflict (Rest) | Einführung der „3 Cs“: [Hill87]; Messverfahren mit voll assoziativem Vergleichs-Cache: [HS89] | ◐ (H&H nennt dieselbe Einteilung) |
+| `CacheModel`, `CacheParameters`, `CacheSimulation`, `CacheProgram` | 32-Bit-Adresse = Tag \| Set \| Block-Offset \| Byte-Offset; direct-mapped bis vollassoziativ; LRU-Ersetzung | [HH21, Kap. 8]; zweites Lehrbuch: [PH20, Kap. 5] | ✔ in `CacheModel` und `CacheProgram` (Kap. 8.3); ◐ in `CacheParameters`, `CacheSimulation` |
+| Miss-Arten in `CacheSimulation` | Compulsory / Capacity (Vergleich mit gleich großem vollassoziativem LRU-Cache) / Conflict (Rest) | Einführung der „3 Cs“: [Hill87]; Messverfahren mit vollassoziativem Vergleichs-Cache: [HS89] | ◐ (H&H nennt dieselbe Einteilung) |
 | `CacheSimulation#lruUnabhaengig` | Zweite, absichtlich anders geschriebene LRU-Simulation als Kontrolle | Zwei unabhängige Umsetzungen vergleichen: [Avizienis85] | ○ |
 | `WritePolicy` | Write-Back/Write-Allocate gegen Write-Through/No-Allocate, Dirty-Bits | [HH21, Kap. 8], [PH20, Kap. 5] | ◐ |
-| `AccessTime` | AMAT = Trefferzeit + Miss-Rate · Miss-Penalty, mehrstufig; Rechnung exakt mit `BigDecimal`, zweite Kontrollrechnung mit Brüchen | [HH21, Gl. 8.2]; [HP17, Anhang B]; zwei Rechenwege: [Avizienis85] | ✔ (Javadoc nennt H&H Gl. 8.2) |
+| `AccessTime` | AMAT = Zugriffszeit + Miss-Rate · Miss-Penalty, mehrstufig; Rechnung exakt mit `BigDecimal`, zweite Kontrollrechnung mit Brüchen | [HH21, Gl. 8.2]; [HP17, Anhang B]; zwei Rechenwege: [Avizienis85] | ✔ (Javadoc nennt H&H Gl. 8.2) |
 | `VirtualMemory` | Seitentabelle, VPN/PPN/Offset, TLB | [HH21, Kap. 8.4]; [PH20, Kap. 5] | ✔ |
 
 Zum Nachprüfen einzelner Aufgaben eignen sich der Cache-Simulator in [Ripes] und das Werkzeug „Data Cache Simulator“ in RARS/MARS ([RARS], [MARS06]).
@@ -51,13 +51,13 @@ Zum Nachprüfen einzelner Aufgaben eignen sich der Cache-Simulator in [Ripes] un
 
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
-| `SingleCycleTiming` | Eintaktprozessor: Taktzeit = längster Pfad (immer `lw`) | [HH21, Kap. 7] (Eintaktprozessor, Performance); [PH20, Kap. 4] | ◐ (im Code „wie im bisherigen Testat“, kein Buch genannt) |
+| `SingleCycleTiming` | Ein-Takt-Prozessor: Taktzeit = längster Pfad (immer `lw`) | [HH21, Kap. 7] (Ein-Takt-Prozessor, Performance); [PH20, Kap. 4] | ◐ (im Code „wie im bisherigen Testat“, kein Buch genannt) |
 | `MulticycleFsm` | Mehrtakt-Steuerwerk mit Zuständen S0–S10 und Steuersignalen | [HH21, Kap. 7] (Multicycle Processor) | ✔ |
 | `Datapath`, `NewInstructionFsm` | Datenpfad symbolisch modelliert. `shortest` sucht alle kürzesten Steuerfolgen mit **iterativer Tiefensuche** (Iterative Deepening: Tiefensuche mit Grenze 1, 2, 3, …; die erste Grenze mit Treffer liefert alle kürzesten Folgen). Es werden nur Schritte probiert, die Teilwerte der gewünschten Wirkung berechnen. | Suche: [Korf85]. Datenpfad: [HH21, Kap. 7] | ✔ (Datenpfad, H&H im Javadoc), ○ (Suche) |
 | `FsmSearch` | Tiefenbeschränkte Suche „ist die Wirkung in höchstens n Zuständen noch erreichbar?“ mit Merktabelle (Memoization, Schlüssel = Lage + Restzahl) | [Korf85]; Memoization: [CLRS22, Kap. 14 (Dynamische Programmierung)] | ○ |
 | `FsmDatapath`, `FsmValue`, `FsmSignals` | Symbolische Werte in kanonischer Form (`rs1+imm`, feste Reihenfolge der Summanden) zum Vergleichen | Datenpfad: [HH21, Kap. 7]. Die kanonische Form ist eine Standardtechnik, keine einzelne Quelle. | ✔ (H&H), ○ (Normalform) |
 | `FsmTrainer`, `FsmFeedback` | Erste fehlerhafte Stelle melden, Hinweise aus dem Vergleich mit dem ähnlichsten passenden Zustand, keine Musterlösung zeigen | Einordnung von automatischem Feedback: [KJH19] | ○ |
-| `PipelineHazards` | 5-stufige Pipeline, Registerfeld schreibt in der ersten und liest in der zweiten Takthälfte, Forwarding nach EX, Stall bei Load-Use; Umordnung nur ohne vertauschte RAW/WAR/WAW-Abhängigkeit | [HH21, Kap. 7] (Pipelined Processor, Hazards); [PH20, Kap. 4]; Abhängigkeiten RAW/WAR/WAW: [HP17, Kap. 3] | ✔ (H&H im Kommentar) |
+| `PipelineHazards` | 5-stufige Pipeline, Registerfeld schreibt in der ersten und liest in der zweiten Takthälfte, Forwarding nach Execute, Stall bei Load-Use; Umordnung nur ohne vertauschte RAW/WAR/WAW-Abhängigkeit | [HH21, Kap. 7] (Pipelined Processor, Hazards); [PH20, Kap. 4]; Abhängigkeiten RAW/WAR/WAW: [HP17, Kap. 3] | ✔ (H&H im Kommentar) |
 
 Zum Nachprüfen der Pipeline-Aufgaben (Forwarding, Stalls) eignet sich [Ripes].
 

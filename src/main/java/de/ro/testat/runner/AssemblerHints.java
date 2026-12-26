@@ -33,7 +33,7 @@ final class AssemblerHints {
             return "meinten Sie '" + similar + "'?";
         }
         boolean label = name.matches("[a-z_]\\w*") && (next == null || INSTRUCTIONS.contains(next.toLowerCase(Locale.ROOT)));
-        return label ? "soll das eine Marke sein? Dann fehlt der Doppelpunkt: " + name + ":" : null;
+        return label ? "soll das ein Label sein? Dann fehlt der Doppelpunkt: " + name + ":" : null;
     }
 
     /** Instruction with one typo: rather swapped letters (bqe) or a missing one (adi) than a wrong one. */
@@ -67,7 +67,7 @@ final class AssemblerHints {
             case "mov", "movs", "movw", "movt" -> "eine Zahl lädt man mit li t0, 5, ein Register kopiert man mit mv t0, t1";
             case "move" -> "ein Register kopiert man mit mv t0, t1";
             case "mvn" -> "das bitweise Nicht heißt not";
-            case "ldr" -> "aus dem Speicher lädt man mit lw t0, 4(sp), eine Adresse mit la t0, marke";
+            case "ldr" -> "aus dem Speicher lädt man mit lw t0, 4(sp), eine Adresse mit la t0, label";
             case "ldrb" -> "ein Byte lädt man mit lbu t0, 0(t1)";
             case "ldrsb" -> "ein Byte mit Vorzeichen lädt man mit lb t0, 0(t1)";
             case "ldrh" -> "ein Halbwort lädt man mit lhu t0, 0(t1)";
@@ -78,18 +78,18 @@ final class AssemblerHints {
             case "push", "pop", "ldm", "ldmia", "ldmfd", "stm", "stmia", "stmdb", "stmfd" ->
                     "den Stack verwaltet man selbst: addi sp, sp, -4 und jedes Register einzeln mit sw oder lw";
             case "cmp", "cmn", "tst", "teq" ->
-                    "es gibt keine Flags. Vergleich und Sprung sind ein Befehl, z. B. beq t0, t1, marke oder blt t0, t1, marke";
+                    "es gibt keine Flags. Vergleich und Sprung sind ein Befehl, z. B. beq t0, t1, label oder blt t0, t1, label";
             case "adds", "subs" -> "es gibt keine Flags. Ohne s schreiben, die Bedingung prüft der Sprungbefehl";
-            case "b", "jmp" -> "ein Sprung ohne Bedingung heißt j marke";
-            case "bl" -> "eine Funktion ruft man mit jal ra, marke oder call marke auf";
+            case "b", "jmp" -> "ein Sprung ohne Bedingung heißt j label";
+            case "bl" -> "eine Funktion ruft man mit jal ra, label oder call label auf";
             case "blx" -> "eine Funktion mit der Adresse im Register ruft man mit jalr ra, 0(t0) auf";
             case "bx" -> "zurück aus einer Funktion geht es mit ret oder jalr zero, 0(ra)";
             case "bhi" -> "größer ohne Vorzeichen heißt bgtu";
             case "bhs", "bcs" -> "größer oder gleich ohne Vorzeichen heißt bgeu";
             case "blo", "bcc" -> "kleiner ohne Vorzeichen heißt bltu";
             case "bls" -> "kleiner oder gleich ohne Vorzeichen heißt bleu";
-            case "bmi" -> "kleiner als 0 prüft man mit bltz t0, marke";
-            case "bpl" -> "größer oder gleich 0 prüft man mit bgez t0, marke";
+            case "bmi" -> "kleiner als 0 prüft man mit bltz t0, label";
+            case "bpl" -> "größer oder gleich 0 prüft man mit bgez t0, label";
             case "lsl" -> shift("nach links", "slli t0, t1, 2", "sll");
             case "lsr" -> shift("nach rechts ohne Vorzeichen", "srli t0, t1, 2", "srl");
             case "asr" -> shift("nach rechts mit Vorzeichen", "srai t0, t1, 2", "sra");
@@ -125,7 +125,7 @@ final class AssemblerHints {
             return "das Register für die Rücksprungadresse heißt ra";
         }
         if (n.equals("pc")) {
-            return "den pc ändern nur Sprungbefehle, z. B. j marke oder ret";
+            return "den pc ändern nur Sprungbefehle, z. B. j label oder ret";
         }
         if (n.length() < 2 || !n.substring(1).matches("\\d+")) {
             return null;

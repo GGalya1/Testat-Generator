@@ -118,10 +118,10 @@ public final class CacheProgram implements Exercise {
         l.append("Pro Durchlauf ").append(lade.size()).append(" Ladebefehle, insgesamt $").append(n).append(" \\cdot ")
                 .append(lade.size()).append(" = ").append(folge.size()).append("$ Zugriffe.\n");
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item Cache A (").append(a.saetze).append(" Sätze):\n").append(matrix(a, lade, n));
+        l.append("\\item Cache A (").append(a.saetze).append(" Sets):\n").append(matrix(a, lade, n));
         l.append("Miss-Rate ").append(MemTex.rate(ma, folge.size())).append(".\n");
-        l.append("\\item Cache B (").append(b.saetze).append(b.saetze == 1 ? " Satz" : " Sätze").append(", ")
-                .append(b.wege).append(" Wege):\n").append(matrix(b, lade, n));
+        l.append("\\item Cache B (").append(b.saetze).append(b.saetze == 1 ? " Set" : " Sets").append(", ")
+                .append(b.wege).append(" Ways):\n").append(matrix(b, lade, n));
         l.append("Miss-Rate ").append(MemTex.rate(mb, folge.size())).append(".\n");
         l.append("\\item ").append(einteilung(arten)).append("\n");
         l.append("\\end{enumerate}\n");
@@ -140,7 +140,7 @@ public final class CacheProgram implements Exercise {
                 hm[j][i] = c.lesen(lade.get(j)).hit() ? "H" : "\\textbf{M}";
             }
         }
-        List<String> kopf = new ArrayList<>(List.of("Adresse", "Satz", "Tag"));
+        List<String> kopf = new ArrayList<>(List.of("Adresse", "Set", "Tag"));
         for (int i = 1; i <= n; i++) {
             kopf.add(i + ".");
         }
@@ -217,8 +217,8 @@ public final class CacheProgram implements Exercise {
         StringBuilder l = new StringBuilder();
         l.append("Zugriffe: $2 \\cdot ").append(n).append(" = ").append(folge.size()).append("$. Abstand von \\texttt{a[i]} zu "
                 + "\\texttt{b[i]}: ").append(abstand).append("~Byte; die Cache-Größe ist ").append(kapBytes).append("~Byte, also ")
-                .append(abstand % kapBytes == 0 ? "landen \\texttt{a[i]} und \\texttt{b[i]} in Cache A immer im selben Satz."
-                        : "liegen \\texttt{a[i]} und \\texttt{b[i]} in Cache A in verschiedenen Sätzen.").append('\n');
+                .append(abstand % kapBytes == 0 ? "landen \\texttt{a[i]} und \\texttt{b[i]} in Cache A immer im selben Set."
+                        : "liegen \\texttt{a[i]} und \\texttt{b[i]} in Cache A in verschiedenen Sets.").append('\n');
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item ").append(erklaerungArray(a, n, ma)).append(" Miss-Rate ").append(MemTex.rate(ma, folge.size())).append(".\n");
         l.append("\\item ").append(erklaerungArray(b, n, mb)).append(" Miss-Rate ").append(MemTex.rate(mb, folge.size())).append(".\n");
@@ -270,7 +270,7 @@ public final class CacheProgram implements Exercise {
         long k = arten.stream().filter(x -> x == CacheModel.MissKind.CAPACITY).count();
         long f = arten.stream().filter(x -> x == CacheModel.MissKind.CONFLICT).count();
         return c + " Compulsory (erster Zugriff auf einen Block), " + k + " Capacity, " + f + " Conflict. "
-                + (f > 0 ? "Die Conflict-Misses verschwinden in einem gleich großen voll assoziativen Cache." : "");
+                + (f > 0 ? "Die Conflict-Misses verschwinden in einem gleich großen vollassoziativen Cache." : "");
     }
 
     private static String einteilungKurz(List<CacheModel.MissKind> arten) {

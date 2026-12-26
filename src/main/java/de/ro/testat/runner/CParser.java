@@ -742,7 +742,7 @@ public final class CParser {
                 }
             }
             if (peek(1).typ() == T.OP && peek(1).text().equals(":")) {
-                throw fehlerHier("Sprungmarken ('" + t.text() + ":') und goto werden nicht unterstützt");
+                throw fehlerHier("Labels ('" + t.text() + ":') und goto werden nicht unterstützt");
             }
             if (!SCHLUESSELWOERTER.contains(t.text()) && (peek(1).typ() == T.ID || peek(1).typ() == T.NUM)) {
                 // "Int x = 5;", "retrun x;", "x y = 3;"

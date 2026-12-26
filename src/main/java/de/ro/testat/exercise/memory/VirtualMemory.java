@@ -68,23 +68,23 @@ public final class VirtualMemory implements Exercise {
         StringBuilder a = new StringBuilder();
         a.append("Ein System hat 32-Bit-virtuelle Adressen, ").append(paBits).append("-Bit-physische Adressen und Seiten der Größe ")
                 .append(CacheModel.groesse(seite)).append(". Ein Seitentabelleneintrag besteht aus einem Valid-Bit und der "
-                + "physischen Seitennummer (PPN).\n");
+                + "Physical Page Number (PPN).\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
-        a.append("\\item Wie viele Bit haben Seitenoffset, virtuelle Seitennummer (VPN) und PPN? Wie viele virtuelle und wie viele "
+        a.append("\\item Wie viele Bit haben Page-Offset, Virtual Page Number (VPN) und PPN? Wie viele virtuelle und wie viele "
                 + "physische Seiten gibt es?\n");
         a.append("\\item Wie viele Einträge hat die Seitentabelle, und wie viele Bit belegt sie insgesamt?\n");
-        a.append("\\item Ausschnitt der Seitentabelle (links) und Inhalt des TLB (rechts, voll assoziativ):\n");
+        a.append("\\item Ausschnitt der Seitentabelle (links) und Inhalt des TLB (rechts, vollassoziativ):\n");
         a.append("\\begin{center}\n").append(seitentabelle(zeigen, vpnHex, ppnHex)).append("\\hspace{1.5cm}\n")
                 .append(tlbTabelle(tlb, vpnHex, ppnHex)).append("\\end{center}\n");
-        a.append("Übersetzen Sie die virtuellen Adressen. Geben Sie VPN, Offset, ob der TLB trifft und die physische Adresse "
-                + "an (oder \\enquote{Seitenfehler}).\n");
+        a.append("Übersetzen Sie die virtuellen Adressen. Geben Sie VPN, Offset, ob es ein TLB-Hit ist, und die physische Adresse "
+                + "an (oder \\enquote{Page Fault}).\n");
         a.append(uebersetzung(va, null, off, vpnHex, tabelle, tlb, paBits));
         a.append("\\end{enumerate}\n");
 
         long eintraege = 1L << vpnBits;
         long bits = eintraege * (1 + ppnBits);
         StringBuilder l = new StringBuilder("\\begin{enumerate}[label=\\alph*)]\n");
-        l.append("\\item Offset $\\log_2(").append(MemTex.zahl(seite)).append(") = ").append(off).append("$~Bit, VPN $32 - ").append(off)
+        l.append("\\item Page-Offset $\\log_2(").append(MemTex.zahl(seite)).append(") = ").append(off).append("$~Bit, VPN $32 - ").append(off)
                 .append(" = ").append(vpnBits).append("$~Bit, PPN $").append(paBits).append(" - ").append(off).append(" = ").append(ppnBits)
                 .append("$~Bit. $2^{").append(vpnBits).append("}$ virtuelle Seiten, $2^{").append(ppnBits).append("} = ")
                 .append(MemTex.zahl(1L << ppnBits)).append("$ physische Seiten.\n");
@@ -165,12 +165,12 @@ public final class VirtualMemory implements Exercise {
                 }
                 ergebnis = "\\texttt{" + hexN(p, paHex) + "}";
             } else {
-                ergebnis = "Seitenfehler (V = 0)";
+                ergebnis = "Page Fault (V = 0)";
             }
             zeilen.add(List.of("\\texttt{" + Tex.hex8(v) + "}", "\\texttt{" + hexN(Integer.toUnsignedLong(vpn), vpnHex) + "}",
                     "\\texttt{" + hexN(v & ((1L << off) - 1), offHex) + "}", imTlb ? "ja" : "nein", ergebnis));
         }
         return MemTex.tabelle("|c|p{2cm}|p{1.6cm}|p{1.5cm}|p{3.8cm}|",
-                List.of("virt.\\ Adresse", "VPN", "Offset", "TLB-Treffer", "phys.\\ Adresse"), zeilen, ziele == null);
+                List.of("virt.\\ Adresse", "VPN", "Offset", "TLB-Hit", "phys.\\ Adresse"), zeilen, ziele == null);
     }
 }
