@@ -32,9 +32,9 @@ public final class NewInstructionFsm implements Exercise {
     public record Instr(String mnemonic, String syntax, String format, String opcode, Goal goal) {
     }
 
+    // no U type (auipc): the extend unit of the lecture has no case for it (ImmSrc: I, S, B, J)
     public static final List<Instr> CATALOG = List.of(
             new Instr("jalr", "jalr rd, imm(rs1)", "I-Typ", "1100111", new Goal("pc+4", "rs1+imm", null, null)),
-            new Instr("auipc", "auipc rd, imm", "U-Typ", "0010111", new Goal("pc+imm", null, null, null)),
             new Instr("lwr", "lwr rd, rs1, rs2", "R-Typ", null, new Goal("M[rs1+rs2]", null, null, null)),
             new Instr("lwpc", "lwpc rd, imm", "I-Typ (rs1 wird nicht verwendet)", null, new Goal("M[pc+imm]", null, null, null)),
             new Instr("swpc", "swpc rs2, imm", "S-Typ (rs1 wird nicht verwendet)", null, new Goal(null, null, "pc+imm", "rs2")),

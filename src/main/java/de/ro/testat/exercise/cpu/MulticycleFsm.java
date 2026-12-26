@@ -180,7 +180,7 @@ public final class MulticycleFsm implements Exercise {
         a.append("\\begin{center}\n").append(diagram(given, Set.of())).append("\\end{center}\n");
         a.append("Nun soll der Prozessor um den Befehl \\texttt{").append(t.example()).append("} erweitert werden.");
         if (t.mnemonic().equals("mul")) {
-            a.append(" Nehmen Sie an, dass die ALU bereits Multiplikation unterstützt.");
+            a.append(" Nehmen Sie an, dass ALU und ALU-Decoder die Multiplikation bereits unterstützen.");
         }
         a.append("\n\\begin{enumerate}[label=\\alph*)]\n");
         a.append("\\item Ergänzen Sie den Zustandsautomaten um die nötigen Zustände und Übergänge.\n");
@@ -234,8 +234,9 @@ public final class MulticycleFsm implements Exercise {
             case LW -> "I-Typ (Load), opcode \\texttt{0000011}.";
         };
         if (t.mnemonic().equals("mul")) {
-            base += " \\texttt{mul} hat denselben Opcode wie \\texttt{add}; er unterscheidet sich nur durch "
-                    + "funct7 = \\texttt{0000001}. Das wertet der ALU-Decoder aus, nicht die FSM.";
+            // the lecture's ALU decoder only sees funct7 bit 5, hence the assumption in the exercise
+            base += " \\texttt{mul} hat denselben Opcode und dasselbe funct3 wie \\texttt{add}, nur funct7 ist anders "
+                    + "(\\texttt{0000001}). Das unterscheidet laut Annahme der ALU-Decoder, nicht die FSM.";
         } else if (t.kind() == Kind.R || t.kind() == Kind.I) {
             base += " Die genaue Operation (\\texttt{" + t.mnemonic() + "}) bestimmt der ALU-Decoder aus funct3"
                     + (t.kind() == Kind.R ? "/funct7" : "") + ", nicht die FSM.";

@@ -40,14 +40,16 @@ class CpuTest {
 
     @Test
     void singleCyclePathSums() {
-        Map<SingleCycleTiming.Comp, Integer> d = new EnumMap<>(SingleCycleTiming.Comp.class);
-        for (SingleCycleTiming.Comp c : SingleCycleTiming.Comp.values()) {
-            d.put(c, 10);
-        }
-        d.put(SingleCycleTiming.Comp.MEM, 200);
-        assertEquals(10 * 5 + 200, SingleCycleTiming.Kind.ALU_OP.delay(d));
-        assertEquals(10 * 5 + 400, SingleCycleTiming.Kind.LW.delay(d));
-        assertEquals(10 * 7 + 200, SingleCycleTiming.Kind.BEQ.delay(d));
+        // delays of the lecture example, which gives Tc = 750 ps for lw
+        Map<SingleCycleTiming.Comp, Integer> d = new EnumMap<>(Map.of(
+                SingleCycleTiming.Comp.PCQ, 40, SingleCycleTiming.Comp.SETUP, 50, SingleCycleTiming.Comp.MUX, 30,
+                SingleCycleTiming.Comp.ANDOR, 20, SingleCycleTiming.Comp.ALU, 120, SingleCycleTiming.Comp.MEM, 200,
+                SingleCycleTiming.Comp.RF, 100, SingleCycleTiming.Comp.RFSETUP, 60));
+        assertEquals(750, SingleCycleTiming.Kind.LW.delay(d));
+        assertEquals(40 + 200 + 100 + 30 + 120 + 30 + 60, SingleCycleTiming.Kind.R.delay(d));
+        assertEquals(40 + 200 + 100 + 120 + 30 + 60, SingleCycleTiming.Kind.I.delay(d));
+        assertEquals(40 + 200 + 100 + 120 + 50, SingleCycleTiming.Kind.SW.delay(d));
+        assertEquals(40 + 200 + 100 + 30 + 120 + 20 + 30 + 50, SingleCycleTiming.Kind.BEQ.delay(d));
     }
 
     // --- multicycle
@@ -166,11 +168,10 @@ class CpuTest {
                 case "sub" -> reg.put(t[1], reg.get(t[2]) - reg.get(t[3]));
                 case "and" -> reg.put(t[1], reg.get(t[2]) & reg.get(t[3]));
                 case "or" -> reg.put(t[1], reg.get(t[2]) | reg.get(t[3]));
-                case "xor" -> reg.put(t[1], reg.get(t[2]) ^ reg.get(t[3]));
+                case "slt" -> reg.put(t[1], reg.get(t[2]) < reg.get(t[3]) ? 1 : 0);
                 case "addi" -> reg.put(t[1], reg.get(t[2]) + Integer.parseInt(t[3]));
                 case "andi" -> reg.put(t[1], reg.get(t[2]) & Integer.parseInt(t[3]));
                 case "ori" -> reg.put(t[1], reg.get(t[2]) | Integer.parseInt(t[3]));
-                case "slli" -> reg.put(t[1], reg.get(t[2]) << Integer.parseInt(t[3]));
                 default -> throw new IllegalStateException(ins.text());
             }
         }

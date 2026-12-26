@@ -48,7 +48,7 @@ Ohne Parameter ist alles zufällig. Mehrere Werte mit Komma trennen.
 | `aufruf` | `summe` `zählen` `iteration` `zwei_aufrufe` `bedingt` |
 | `array` | `skalarprodukt` `summe_größer` `maximum` `zählen` `umrechnen` `umdrehen` `präfixsumme` |
 | `mehrtakt` | `sw` `add` `sub` `and` `or` `mul` `addi` `andi` `ori` `beq` `jal` oder Klasse `R` `I` |
-| `mehrtakt-neu` | `jalr` `auipc` `lwr` `lwpc` `swpc` `lwi` `swi` `jrr` `jalrr` `jm` `jalm` `jmpc` |
+| `mehrtakt-neu` | `jalr` `lwr` `lwpc` `swpc` `lwi` `swi` `jrr` `jalrr` `jm` `jalm` `jmpc` |
 | `cache-bits` | `vorwärts` `rückwärts` (nur einer) |
 | `cache-sim` | `direkt` `assoziativ` `voll` (nur einer) |
 | `cache-prog` | `schleife` `array` (nur einer) |

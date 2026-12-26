@@ -11,7 +11,9 @@ Die Modelle müssen zur Vorlesung passen. Weicht sie ab, reicht jeweils eine Ste
 
 ## Ein-Takt
 
-`SingleCycleTiming.Kind` enthält die Pfade, ohne Ergebnis-Mux und Extend-Einheit. Tc ist der langsamste Befehl des
+`SingleCycleTiming.Kind` enthält den längsten Pfad jeder Befehlsklasse, wie im Schaltbild der Vorlesung. Der Direktwert
+läuft parallel zum Lesen des Registerfelds und ist schneller, darum zählt der Multiplexer vor der ALU nur bei R-Typ und
+`beq` (rs2). Mit den Zahlen aus der Vorlesung ergibt `lw` 750 ps (`CpuTest`). Tc ist der langsamste Befehl des
 **Prozessors** (immer `lw`), nicht des Programms. Fehlt `lw` im Programm, weist die Lösung darauf hin.
 
 ## Mehrtakt
@@ -32,7 +34,8 @@ new Instr("jalm", "jalm rd, imm(rs1)", "I-Typ", null, new Goal("pc+4", "M[rs1+im
 ```
 
 `Goal` beschreibt die Wirkung: Wert für rd, Wert für den PC, Speicheradresse, Speicherwert (`null` = nichts).
-Was der Datenpfad nicht kann, z. B. zwei Registerschreibzugriffe, wird automatisch verworfen.
+Was der Datenpfad nicht kann, z. B. zwei Registerschreibzugriffe, wird automatisch verworfen. Nicht geprüft wird das Format:
+U-Typ (`auipc`) geht nicht, weil die Extend-Einheit der Vorlesung nur I-, S-, B- und J-Immediates kennt.
 Den Namen auch in [choose-exercises.md](../../tutors/choose-exercises.md#parameter) ergänzen.
 
 ## Pipeline

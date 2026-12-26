@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 
 /**
  * "Rechenleistung und kritischer Pfad" (single-cycle processor). Tc is determined over ALL instruction
- * classes of the processor, not only those in the program. Paths follow the simplified model of the
- * previous test (no result mux, no extend unit).
+ * classes of the processor, not only those in the program. Paths and Tc formula as in the lecture; decoder
+ * and extend unit are not on any longest path and therefore not in the table.
  *
  * <p>Sources: [HH21, ch. 7], [PH20, ch. 4]. See SOURCES.md.
  */
@@ -21,12 +21,13 @@ public final class SingleCycleTiming implements Exercise {
     /** Component with name, symbol and range of the random delay (ps, multiples of 5). */
     enum Comp {
         PCQ("Register clk-to-Q", "t_\\mathrm{pcq}", 30, 50),
-        SETUP("Register Setup", "t_\\mathrm{setup}", 40, 60),
+        SETUP("Register Setup (auch Datenspeicher)", "t_\\mathrm{setup}", 40, 60),
         MUX("Multiplexer", "t_\\mathrm{mux}", 20, 40),
         ANDOR("AND-OR-Gatter", "t_\\mathrm{AND\\mbox{-}OR}", 15, 30),
         ALU("ALU", "t_\\mathrm{ALU}", 100, 160),
         MEM("Instruktions-/Datenspeicher lesen", "t_\\mathrm{mem}", 150, 250),
-        RF("Registerfeld lesen", "t_\\mathrm{RFread}", 80, 120);
+        RF("Registerfeld lesen", "t_\\mathrm{RFread}", 80, 120),
+        RFSETUP("Registerfeld Setup", "t_\\mathrm{RFsetup}", 50, 70);
 
         final String name;
         final String sym;
@@ -41,30 +42,59 @@ public final class SingleCycleTiming implements Exercise {
         }
     }
 
-    /** Instruction class with its path through the single-cycle processor. */
+    /** One element on a path; ort says which one it is (the processor has several multiplexers and memories). */
+    record Hop(Comp comp, String ort) {
+    }
+
+    private static final Hop PC = new Hop(Comp.PCQ, "PC (clk-to-Q)");
+    private static final Hop FETCH = new Hop(Comp.MEM, "Instruktionsspeicher");
+    private static final Hop READ = new Hop(Comp.RF, "Registerfeld lesen");
+    private static final Hop SRC_B = new Hop(Comp.MUX, "Multiplexer vor der ALU");
+    private static final Hop ALU = new Hop(Comp.ALU, "ALU");
+    private static final Hop LOAD = new Hop(Comp.MEM, "Datenspeicher");
+    private static final Hop RESULT = new Hop(Comp.MUX, "Ergebnis-Multiplexer");
+    private static final Hop WRITE = new Hop(Comp.RFSETUP, "Registerfeld Setup");
+
+    private static final String IMMEDIATE = "Der längste Pfad führt über rs1. Der Multiplexer vor der ALU liegt nicht darauf: "
+            + "Durch ihn läuft nur der Direktwert, und der ist früher da als der Wert aus dem Registerfeld.";
+
+    /**
+     * Instruction class with its longest path through the single-cycle processor of the lecture. The
+     * immediate goes through decoder, extend unit and the multiplexer in front of the ALU while the
+     * register file is read; as in the lecture that is the faster way, so only rs2 brings this multiplexer
+     * into the path.
+     */
     enum Kind {
-        ALU_OP("R-/I-Typ (\\texttt{add}, \\texttt{addi}, \\dots)",
-                List.of(Comp.PCQ, Comp.MEM, Comp.RF, Comp.MUX, Comp.ALU, Comp.SETUP)),
-        LW("\\texttt{lw}", List.of(Comp.PCQ, Comp.MEM, Comp.RF, Comp.MUX, Comp.ALU, Comp.MEM, Comp.SETUP)),
-        SW("\\texttt{sw}", List.of(Comp.PCQ, Comp.MEM, Comp.RF, Comp.MUX, Comp.ALU, Comp.SETUP)),
-        BEQ("\\texttt{beq}", List.of(Comp.PCQ, Comp.MEM, Comp.RF, Comp.MUX, Comp.ALU, Comp.ANDOR, Comp.MUX, Comp.SETUP));
+        R("R-Typ (\\texttt{add}, \\dots)",
+                "Der längste Pfad führt über rs2, also durch den Multiplexer vor der ALU.",
+                PC, FETCH, READ, SRC_B, ALU, RESULT, WRITE),
+        I("I-Typ (\\texttt{addi}, \\dots)", IMMEDIATE, PC, FETCH, READ, ALU, RESULT, WRITE),
+        LW("\\texttt{lw}", IMMEDIATE, PC, FETCH, READ, ALU, LOAD, RESULT, WRITE),
+        SW("\\texttt{sw}", IMMEDIATE + " \\texttt{sw} schreibt kein Register, der Ergebnis-Multiplexer zählt also nicht mit.",
+                PC, FETCH, READ, ALU, new Hop(Comp.SETUP, "Datenspeicher Setup")),
+        BEQ("\\texttt{beq}", "Das Zero-Signal der ALU wählt über AND-OR-Gatter und Multiplexer den nächsten PC.",
+                PC, FETCH, READ, SRC_B, ALU, new Hop(Comp.ANDOR, "AND-OR-Gatter"),
+                new Hop(Comp.MUX, "Multiplexer vor dem PC"), new Hop(Comp.SETUP, "PC Setup"));
 
         final String label;
-        final List<Comp> path;
+        final String grund;
+        final List<Hop> path;
 
-        Kind(String label, List<Comp> path) {
+        Kind(String label, String grund, Hop... path) {
             this.label = label;
-            this.path = path;
+            this.grund = grund;
+            this.path = List.of(path);
         }
 
         int delay(Map<Comp, Integer> d) {
-            return path.stream().mapToInt(d::get).sum();
+            return path.stream().mapToInt(h -> d.get(h.comp())).sum();
         }
     }
 
     private static final String[] REGS = {"t0", "t1", "t2", "t3", "t4", "t5", "s0", "s1", "a0", "a1"};
-    private static final String[] ALU_OPS = {"add", "sub", "and", "or", "xor", "slt"};
-    private static final String[] IMM_OPS = {"addi", "andi", "ori", "slli"};
+    // only what the ALU of the lecture can do: no xor, no shifts
+    private static final String[] ALU_OPS = {"add", "sub", "and", "or", "slt"};
+    private static final String[] IMM_OPS = {"addi", "andi", "ori"};
 
     record Line(String text, Kind kind) {
     }
@@ -106,9 +136,10 @@ public final class SingleCycleTiming implements Exercise {
                 .append("\n\\end{lstlisting}\n");
         a.append("Verwenden Sie die folgenden Verzögerungszeiten:\n");
         a.append(delayTable(d));
+        a.append("Decoder und Extend-Einheit sind so schnell, dass sie auf keinem längsten Pfad liegen.\n");
         a.append("\\begin{enumerate}[label=\\alph*)]\n");
         a.append("\\item Wie viele Taktzyklen benötigt die Ausführung auf dem Ein-Takt-Prozessor?\n");
-        a.append("\\item Welche Komponenten durchläuft die Instruktion \\texttt{").append(asked.text())
+        a.append("\\item Welche Komponenten liegen auf dem längsten Pfad der Instruktion \\texttt{").append(asked.text())
                 .append("}? Wie lange dauert sie?\n");
         a.append("\\item Bestimmen Sie die Taktperiode $T_c$ des Ein-Takt-Prozessors.\n");
         a.append("\\item Berechnen Sie die Gesamtausführungszeit des Programms in Pikosekunden (ps).\n");
@@ -119,8 +150,8 @@ public final class SingleCycleTiming implements Exercise {
         l.append("\\begin{enumerate}[label=\\alph*)]\n");
         l.append("\\item ").append(n).append(" Takte: Der Ein-Takt-Prozessor führt genau eine Instruktion pro Takt aus.\n");
         l.append("\\item \\texttt{").append(asked.text()).append("} (").append(asked.kind().label).append("): ")
-                .append(pathText(asked.kind(), d)).append("\n");
-        l.append("\\item Alle Befehlsklassen des Prozessors:\\\\[4pt]\n").append(kindTable(d, crit));
+                .append(pathText(asked.kind(), d)).append("\\\\\n").append(asked.kind().grund).append("\n");
+        l.append("\\item Die Befehlsklassen im Vergleich:\\\\[4pt]\n").append(kindTable(d, crit));
         l.append("\\\\[4pt]$T_c = ").append(tc).append("$\\,ps, festgelegt durch ").append(crit.label)
                 .append(": Der Takt muss für \\emph{jede} Instruktion reichen, die der Prozessor ausführen kann, ")
                 .append("und ").append(crit.label).append(" greift zweimal auf den Speicher zu (Befehl holen und Daten lesen).");
@@ -153,11 +184,10 @@ public final class SingleCycleTiming implements Exercise {
             }
             int k = rng.nextInt(10);
             if (k < 4) {
-                out.add(new Line(ALU_OPS[rng.nextInt(ALU_OPS.length)] + " " + rd + ", " + r1 + ", " + r2, Kind.ALU_OP));
+                out.add(new Line(ALU_OPS[rng.nextInt(ALU_OPS.length)] + " " + rd + ", " + r1 + ", " + r2, Kind.R));
             } else if (k < 8) {
                 String op = IMM_OPS[rng.nextInt(IMM_OPS.length)];
-                int imm = op.equals("slli") ? 1 + rng.nextInt(4) : 1 + rng.nextInt(60);
-                out.add(new Line(op + " " + rd + ", " + r1 + ", " + imm, Kind.ALU_OP));
+                out.add(new Line(op + " " + rd + ", " + r1 + ", " + (1 + rng.nextInt(60)), Kind.I));
             } else {
                 out.add(new Line("sw " + rd + ", " + 4 * rng.nextInt(8) + "(" + r1 + ")", Kind.SW));
             }
@@ -175,9 +205,9 @@ public final class SingleCycleTiming implements Exercise {
     }
 
     static String pathText(Kind k, Map<Comp, Integer> d) {
-        String names = k.path.stream().map(c -> c.name).collect(Collectors.joining(" $\\rightarrow$ "));
-        String syms = k.path.stream().map(c -> c.sym).collect(Collectors.joining(" + "));
-        String nums = k.path.stream().map(c -> Integer.toString(d.get(c))).collect(Collectors.joining(" + "));
+        String names = k.path.stream().map(Hop::ort).collect(Collectors.joining(" $\\rightarrow$ "));
+        String syms = k.path.stream().map(h -> h.comp().sym).collect(Collectors.joining(" + "));
+        String nums = k.path.stream().map(h -> Integer.toString(d.get(h.comp()))).collect(Collectors.joining(" + "));
         return names + ":\\\\ $" + syms + " = " + nums + " = " + k.delay(d) + "\\,\\mathrm{ps}$";
     }
 
@@ -185,7 +215,7 @@ public final class SingleCycleTiming implements Exercise {
         StringBuilder sb = new StringBuilder("\\begin{tabular}{lp{10.5cm}r}\n\\hline\n");
         sb.append("\\textbf{Klasse} & \\textbf{Pfad} & \\textbf{ps} \\\\\n\\hline\n");
         for (Kind k : Kind.values()) {
-            String path = k.path.stream().map(c -> "$" + c.sym + "$").collect(Collectors.joining(" + "));
+            String path = k.path.stream().map(h -> "$" + h.comp().sym + "$").collect(Collectors.joining(" + "));
             String sum = Integer.toString(k.delay(d));
             sb.append(k.label).append(" & ").append(path).append(" & ")
                     .append(k == crit ? "\\textbf{" + sum + "}" : sum).append(" \\\\\n");

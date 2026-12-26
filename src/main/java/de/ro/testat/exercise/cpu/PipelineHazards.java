@@ -44,8 +44,9 @@ public final class PipelineHazards implements Exercise {
     }
 
     private static final String[] REGS = {"t0", "t1", "t2", "t3", "s0", "s1", "a0", "a1"};
-    private static final String[] R_OPS = {"add", "sub", "and", "or", "xor"};
-    private static final String[] I_OPS = {"addi", "andi", "ori", "slli"};
+    // only what the ALU of the lecture can do: no xor, no shifts
+    private static final String[] R_OPS = {"add", "sub", "and", "or", "slt"};
+    private static final String[] I_OPS = {"addi", "andi", "ori"};
 
     @Override
     public String id() {
@@ -98,7 +99,7 @@ public final class PipelineHazards implements Exercise {
                     ins = new Instr(op + " " + rd + ", " + a + ", " + b, Op.ALU, rd, a.equals(b) ? List.of(a) : List.of(a, b));
                 } else if (k < 8) {
                     String op = I_OPS[rng.nextInt(I_OPS.length)];
-                    int imm = op.equals("slli") ? 1 + rng.nextInt(4) : 1 + rng.nextInt(60);
+                    int imm = 1 + rng.nextInt(60);
                     ins = new Instr(op + " " + rd + ", " + a + ", " + imm, Op.ALU, rd, List.of(a));
                 } else {
                     // sw rs2, off(rs1): rs2 = a (value), rs1 = b (base)

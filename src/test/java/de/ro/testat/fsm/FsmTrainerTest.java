@@ -63,6 +63,26 @@ class FsmTrainerTest {
         return felder;
     }
 
+    /** The extend unit of the lecture only knows I, S, B and J immediates. */
+    @Test
+    void everyFormatHasAnImmediateInTheLectureDatapath() {
+        String erlaubt = "RISBJ";
+        for (FsmInstruction b : FsmCatalog.befehle()) {
+            assertTrue(erlaubt.indexOf(b.typ()) >= 0, b.id() + " " + b.format());
+        }
+        for (FsmCatalog.BuildingBlock rd : FsmCatalog.rdBausteine()) {
+            for (FsmCatalog.BuildingBlock pc : FsmCatalog.pcBausteine()) {
+                try {
+                    FsmInstruction b = FsmCatalog.eigenerBefehl(rd.id(), pc.id(), "-");
+                    assertTrue(erlaubt.indexOf(b.typ()) >= 0, b.id() + " " + b.format());
+                } catch (IllegalArgumentException e) {
+                    // combination without a format
+                }
+            }
+        }
+        assertEquals("neu rd, imm", FsmCatalog.eigenerBefehl("pcimm", "pc4", "-").syntax());
+    }
+
     @Test
     void alleBefehleDa() {
         assertEquals(14, FsmCatalog.befehle().stream().filter(b -> b.gruppe() == FsmInstruction.Group.STANDARD).count());

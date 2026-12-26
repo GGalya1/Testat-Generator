@@ -11,7 +11,7 @@ import java.util.Set;
  * Instruction for the FSM trainer ({@link FsmTrainer}): format and effect.
  *
  * @param id        e.g. "lw", "jalm" or "eigen:rd,pc,mem"
- * @param typ       format: R, I, S, B, U or J
+ * @param typ       format: R, I, S, B or J
  * @param funct     ALU operation for ALUOp = 10 (from funct3/funct7), null = not fixed
  * @param zustaende minimal number of states after Decode
  */

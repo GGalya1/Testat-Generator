@@ -113,7 +113,7 @@ public final class FsmCatalog {
         return List.of(
                 new BuildingBlock("-", "nichts", null),
                 new BuildingBlock("pc4", "PC + 4 (wie jal)", summe("pc", "4")),
-                new BuildingBlock("pcimm", "PC + imm (wie auipc)", summe("pc", "imm")),
+                new BuildingBlock("pcimm", "PC + imm", summe("pc", "imm")),
                 new BuildingBlock("rs1imm", "rs1 + imm (wie addi)", summe("rs1", "imm")),
                 new BuildingBlock("rs1rs2", "rs1 + rs2 (wie add)", summe("rs1", "rs2")),
                 new BuildingBlock("m_rs1imm", "Mem[rs1 + imm] (wie lw)", FsmValue.mem(summe("rs1", "imm"))),
@@ -204,7 +204,10 @@ public final class FsmCatalog {
             return new Fields(atome.contains("rs1"), atome.contains("rs2"), atome.contains("imm"));
         }
 
-        /** Format from the used fields; IllegalArgumentException with reason if none fits. */
+        /**
+         * Format from the used fields; IllegalArgumentException with reason if none fits. No U type: the extend unit
+         * of the lecture has no case for it.
+         */
         char format(Effect z) {
             if (z.bedingterSprung() && z.rd() != null) {
                 throw new IllegalArgumentException("Ein bedingter Sprung hat das B-Format – darin gibt es kein rd.");
@@ -213,7 +216,7 @@ public final class FsmCatalog {
                 throw new IllegalArgumentException("Kein RISC-V-Format hat rd, rs2 und ein Immediate "
                         + "(R-Typ: kein Immediate, S- und B-Typ: kein rd).");
             }
-            return z.bedingterSprung() ? 'B' : rs2 && imm ? 'S' : rs2 ? 'R' : rs1 ? 'I' : imm && z.pc() != null ? 'J' : 'U';
+            return z.bedingterSprung() ? 'B' : rs2 && imm ? 'S' : rs2 ? 'R' : !rs1 && imm && z.pc() != null ? 'J' : 'I';
         }
 
         /** Operands in assembly notation, e.g. "rd, imm(rs1)". */
@@ -221,7 +224,7 @@ public final class FsmCatalog {
             String ziel = z.rd() != null ? "rd, " : "";
             return switch (typ) {
                 case 'R' -> ziel + "rs1, rs2";
-                case 'I' -> ziel + "imm(rs1)";
+                case 'I' -> ziel + (rs1 ? "imm(rs1)" : "imm");
                 case 'S' -> rs1 ? "rs2, imm(rs1)" : "rs2, imm";
                 case 'B' -> "rs1, rs2, label";
                 default -> ziel + "imm";
