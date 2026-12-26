@@ -95,6 +95,27 @@ class FsmTrainerTest {
         }
     }
 
+    /** The FSM only sees the opcode: ALUOp = 00 works for add, but the state is also used for sub, and, ... */
+    @Test
+    void festeAluOperationMitHinweis() {
+        Map<String, String> fest = Map.of("add", "00", "sub", "01", "addi", "00");
+        for (FsmInstruction b : FsmCatalog.befehle()) {
+            assertNull(FsmTrainer.pruefen(b, muster(b)).hinweis(), b.id()); // lw, sw, jal, ... need ALUOp = 00
+            String aluOp = fest.get(b.id());
+            if (aluOp == null) {
+                continue;
+            }
+            List<String> rechnen = List.of("ALUSrcA = 10", "ALUSrcB = " + (b.typ() == 'R' ? "00" : "01"), "ALUOp = " + aluOp);
+            Evaluation r = FsmTrainer.pruefen(b, List.of(rechnen, State.S7.signals));
+            assertTrue(r.richtig(), r.toString());
+            assertTrue(r.hinweis().startsWith("ALUOp = " + aluOp + " passt hier aber nur für " + b.id() + ": "), r.hinweis());
+            assertTrue(r.hinweis().contains(b.typ() == 'R' ? "alle R-Typ-Befehle" : "alle I-Typ-ALU-Befehle"), r.hinweis());
+            // both hints
+            String beide = FsmTrainer.pruefen(b, List.of(rechnen, State.S7.signals, List.of())).hinweis();
+            assertTrue(beide.startsWith("Es geht auch mit 2 Zuständen") && beide.contains("passt hier aber nur für"), beide);
+        }
+    }
+
     /** More states than needed: correct, with a hint. */
     @Test
     void mehrZustaendeAlsNoetig() {

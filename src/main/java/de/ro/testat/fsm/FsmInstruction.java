@@ -67,6 +67,15 @@ public record FsmInstruction(String id, Group gruppe, String syntax, String form
         return new FsmInstruction(id, gruppe, syntax, format, typ, funct, ziel, n);
     }
 
+    /**
+     * rd is the result chosen by funct3/funct7 (R type and I type ALU, not lw). The FSM only sees the opcode, so these
+     * instructions share their states with all others of the same type.
+     */
+    boolean rechnetNachFunct() {
+        return funct != null && ziel.rd() != null
+                && ziel.rd().gleich(FsmValue.alu(funct, FsmValue.atom("rs1"), FsmValue.atom(hatRs2() ? "rs2" : "imm")));
+    }
+
     boolean hatRd() {
         return typ != 'S' && typ != 'B';
     }

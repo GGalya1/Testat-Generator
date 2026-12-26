@@ -169,7 +169,7 @@ final class CallTracker {
             if (!RegisterUse.watched(r)) {
                 continue;
             }
-            RegisterUse.Lost lost = i.op() == Op.SW && r == i.rs2() && i.rs1() == SP ? use.save(r) : use.read(r);
+            RegisterUse.Lost lost = RegisterUse.saves(i, r) ? use.save(r) : use.read(r);
             if (lost != null) {
                 lostRegister(i, RiscvParser.ABI[r], lost);
             }

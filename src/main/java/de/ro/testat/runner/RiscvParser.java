@@ -1,5 +1,6 @@
 package de.ro.testat.runner;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -34,10 +35,10 @@ public final class RiscvParser {
 
     /**
      * Parse result. adressen: address of each instruction as in RARS (li/la/call/tail may be two real
-     * instructions), plus the address right after the last one.
+     * instructions), plus the address right after the last one. start: index of the first executed instruction.
      */
     public record Program(List<Instruction> befehle, Map<Integer, Byte> daten, Map<String, Integer> marken,
-                           List<Message> meldungen, List<Integer> adressen) {
+                           List<Message> meldungen, List<Integer> adressen, int start) {
 
         /** Address of the instruction with this index (index = count: end of program). */
         public int adresse(int index) {
@@ -81,6 +82,8 @@ public final class RiscvParser {
 
     private static final Pattern LABEL = Pattern.compile("^\\s*([A-Za-z_.$][\\w.$]*)\\s*:");
     private static final Pattern MEM = Pattern.compile("^(.*)\\((\\w+)\\)$");
+    /** Number written as bits (hex or binary) and not as a value. */
+    private static final Pattern BITS = Pattern.compile("0[xXbB].*");
     private static final Pattern NUMBER_AFTER_HASH = Pattern.compile("^#\\s*[-+]?\\d.*$");
 
     private final List<Message> meldungen = new ArrayList<>();
@@ -100,8 +103,60 @@ public final class RiscvParser {
     public static Program parse(String quelltext) {
         RiscvParser p = new RiscvParser();
         p.lies(quelltext);
+        int start = p.meldungen.stream().anyMatch(m -> m.art() == Message.Kind.FEHLER) ? 0 : p.start();
         p.meldungen.sort(java.util.Comparator.comparingInt(Message::zeile));
-        return new Program(List.copyOf(p.befehle), p.daten, p.marken, p.meldungen, List.copyOf(p.adressen));
+        return new Program(List.copyOf(p.befehle), p.daten, p.marken, p.meldungen, List.copyOf(p.adressen), start);
+    }
+
+    /**
+     * First line as in RARS. If main cannot be reached from there, the first lines are a function written above main
+     * (as in the lecture) and the program starts at main.
+     */
+    private int start() {
+        int main = marken.containsKey("main") ? index(marken.get("main")) : -1;
+        if (main >= 0 && main < befehle.size()) {
+            return reachable()[main] ? 0 : main;
+        }
+        for (Instruction b : befehle) {
+            if (b.op() == Op.JAL && b.rd() == 1 && b.imm() == 0) {
+                zeile = befehle.get(0).zeile();
+                hinweis("Das Programm beginnt hier in der Funktion " + b.marke() + ", ohne dass sie aufgerufen wurde. "
+                        + "Soll es woanders beginnen, dort die Marke main: setzen.");
+                break;
+            }
+        }
+        return 0;
+    }
+
+    /** Instructions that can follow the first one: next line, jump targets, and addresses loaded with la. */
+    private boolean[] reachable() {
+        boolean[] found = new boolean[befehle.size()];
+        ArrayDeque<Integer> open = new ArrayDeque<>();
+        open.push(0);
+        while (!open.isEmpty()) {
+            int i = open.pop();
+            if (i < 0 || i >= befehle.size() || found[i]) {
+                continue;
+            }
+            found[i] = true;
+            Instruction b = befehle.get(i);
+            switch (b.op()) {
+                case BEQ, BNE, BLT, BGE, BLTU, BGEU, JAL -> open.push(b.imm());
+                case LA -> open.push(index(b.imm()));
+                default -> {
+                }
+            }
+            boolean jumpsAway = (b.op() == Op.JAL || b.op() == Op.JALR) && b.rd() == 0;
+            if (!jumpsAway) {
+                open.push(i + 1);
+            }
+        }
+        return found;
+    }
+
+    /** Instruction index at an address, negative if no instruction starts there. */
+    private int index(int adresse) {
+        return java.util.Collections.binarySearch(adressen, adresse);
     }
 
     private void lies(String quelltext) {
@@ -178,7 +233,7 @@ public final class RiscvParser {
                 continue;
             }
             boolean sprung = b.op() != Op.LA;
-            int ziel = sprung ? java.util.Collections.binarySearch(adressen, adr) : adr;
+            int ziel = sprung ? index(adr) : adr;
             if (sprung && ziel < 0) {
                 fehler("'" + b.marke() + "' ist eine Datenmarke und kein Sprungziel");
                 continue;
@@ -607,8 +662,19 @@ public final class RiscvParser {
         return r;
     }
 
+    /**
+     * 12-bit immediate, sign-extended by the instruction. Like other assemblers: 0xFFFFF987 is the same as -1657,
+     * and 0x987 is an error, because the instruction would not use this value but -1657.
+     */
     private static int imm12(String s) {
-        return (int) zahl(s, -2048, 2047);
+        long v = lesen(s);
+        if (v >= 0xFFFF_F800L && v <= 0xFFFF_FFFFL) {
+            return (int) v;
+        }
+        if (v >= 0x800 && v <= 0xFFF && BITS.matcher(s.trim()).matches()) {
+            throw new ParseError(AssemblerHints.signBit(s.trim(), (int) v));
+        }
+        return (int) bereich(s, v, -2048, 2047);
     }
 
     private static String marke(String s) {
@@ -632,12 +698,16 @@ public final class RiscvParser {
         if (REG.containsKey(m.group(1).toLowerCase(Locale.ROOT))) {
             throw new ParseError(AssemblerHints.registerAsOffset(m.group(1), m.group(2)));
         }
-        int off = m.group(1).isBlank() ? 0 : (int) zahl(m.group(1), -2048, 2047);
+        int off = m.group(1).isBlank() ? 0 : imm12(m.group(1));
         return new int[]{off, reg(m.group(2))};
     }
 
     /** Number in decimal, 0x.., 0b.. or 'c', with range check. */
     static long zahl(String s, long min, long max) {
+        return bereich(s, lesen(s), min, max);
+    }
+
+    private static long lesen(String s) {
         String t = s.trim();
         long v;
         try {
@@ -659,8 +729,12 @@ public final class RiscvParser {
             throw new ParseError("Zahl erwartet, gefunden '" + s + "'"
                     + (REG.containsKey(t.toLowerCase(Locale.ROOT)) ? " (Register an dieser Stelle nicht erlaubt)" : ""));
         }
+        return v;
+    }
+
+    private static long bereich(String s, long v, long min, long max) {
         if (v < min || v > max) {
-            throw new ParseError("Wert " + t + " liegt außerhalb des erlaubten Bereichs " + min + " .. " + max
+            throw new ParseError("Wert " + s.trim() + " liegt außerhalb des erlaubten Bereichs " + min + " .. " + max
                     + (max == 2047 ? " (12-Bit-Immediate; größere Werte mit li laden)" : ""));
         }
         return v;

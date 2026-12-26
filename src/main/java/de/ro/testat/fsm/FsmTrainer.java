@@ -31,7 +31,7 @@ public final class FsmTrainer {
      * @param ablauf  effects per state (register transfers)
      * @param fehler  first wrong place; zustand = number of states means: states are still missing
      * @param folge   what differs from the effect of the instruction at the end
-     * @param hinweis if correct: hint that it can be shorter, otherwise null
+     * @param hinweis if correct: hints (it can be shorter, or it only fits this one instruction), otherwise null
      */
     public record Evaluation(List<InputError> eingabefehler, List<List<String>> ablauf, boolean richtig, Mistake fehler,
                             List<String> folge, String hinweis) {
@@ -98,12 +98,27 @@ public final class FsmTrainer {
         }
         Run lauf = Run.von(b, signale);
         if (lauf.sauber() && FsmDatapath.fertig(b, lauf.ende())) {
-            int min = b.zustaende();
-            String hinweis = lauf.n() > min ? "Es geht auch mit " + min + (min == 1 ? " Zustand" : " Zuständen")
-                    + " nach Decode. Im Testat ist die kürzeste Folge gefragt." : null;
-            return new Evaluation(ef, lauf.wirkungen(), true, null, List.of(), hinweis);
+            return new Evaluation(ef, lauf.wirkungen(), true, null, List.of(), hinweis(b, lauf));
         }
         return new Evaluation(ef, lauf.wirkungen(), false, fehler(b, lauf), FsmFeedback.folge(b, lauf.ende(), lauf.sauber()), null);
+    }
+
+    /** What to know about a correct solution, null = nothing. */
+    private static String hinweis(FsmInstruction b, Run lauf) {
+        List<String> h = new ArrayList<>();
+        int min = b.zustaende();
+        if (lauf.n() > min) {
+            h.add("Es geht auch mit " + min + (min == 1 ? " Zustand" : " Zuständen")
+                    + " nach Decode. Im Testat ist die kürzeste Folge gefragt.");
+        }
+        for (int i = 0; i < lauf.n() && b.rechnetNachFunct(); i++) {
+            String aluOp = lauf.signale().get(i).aluOp();
+            if (!"10".equals(aluOp) && lauf.takte().get(i).alu().gleich(b.ziel().rd())) {
+                h.add(FsmFeedback.festeOperation(b, aluOp));
+                break;
+            }
+        }
+        return h.isEmpty() ? null : String.join(" ", h);
     }
 
     /**

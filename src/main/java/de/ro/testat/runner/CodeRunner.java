@@ -196,10 +196,15 @@ public final class CodeRunner {
         });
         return new Report(e.abgebrochen() || e.konventionsfehler() > 0,
                 "keine Fehler (" + befehle(prog.befehle().size()) + ")",
-                e.endeGrund() + ", " + befehle(e.schritte()) + " ausgeführt",
+                start(prog) + e.endeGrund() + ", " + befehle(e.schritte()) + " ausgeführt",
                 streng ? konvention(e) : null, verbinden(prog.meldungen(), e.meldungen()), zeilen,
                 kuerzen(e.ausgabe()), null, null, register, speicher, e.geschrieben().size() - speicher.size(),
                 e.trace(), !e.trace().isEmpty() && e.trace().size() < e.schritte());
+    }
+
+    /** Says where the program starts if that is not the first line. */
+    private static String start(RiscvParser.Program p) {
+        return p.start() == 0 ? "" : "Start bei main, ";
     }
 
     private static String befehle(int n) {

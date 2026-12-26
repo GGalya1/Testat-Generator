@@ -22,6 +22,13 @@ final class CallingConvention {
     /** t0-t6: undefined on entry to a function. */
     private static final int[] TEMPORAER = {5, 6, 7, 28, 29, 30, 31};
 
+    /**
+     * Why the value of a register must not be used. callers = it still holds a value of the caller: the function may
+     * save it on the stack and restore it (not necessary for t0-t6, but allowed).
+     */
+    private record Invalid(String reason, boolean callers) {
+    }
+
     /** Open call: return address, line, function name, sp/s0-s11 at the call. */
     private record Call(int rueck, int zeile, String name, int[] werte) {
     }
@@ -37,7 +44,7 @@ final class CallingConvention {
     private int aufrufe;
     private int verstoesse;
     /** Per register: why its value must not be used now (null = fine). */
-    private final String[] ungueltig = new String[32];
+    private final Invalid[] ungueltig = new Invalid[32];
     /** Violations already reported (line + kind), so a loop does not repeat them. */
     private final Set<String> gemeldet = new HashSet<>();
 
@@ -78,8 +85,8 @@ final class CallingConvention {
         offen.push(new Call(rueck, i.zeile(), name, werte));
         aufrufe++;
         for (int r : TEMPORAER) {
-            ungueltig[r] = "bevor die Funktion " + name + " es selbst gesetzt hat. Beim Aufruf (Zeile " + i.zeile()
-                    + ") ist sein Inhalt beliebig; Argumente kommen nur in a0-a7.";
+            ungueltig[r] = new Invalid("bevor die Funktion " + name + " es selbst gesetzt hat. Beim Aufruf (Zeile " + i.zeile()
+                    + ") ist sein Inhalt beliebig; Argumente kommen nur in a0-a7.", true);
         }
     }
 
@@ -116,9 +123,9 @@ final class CallingConvention {
             }
         }
         for (int r : RiscvMachine.FLUECHTIG) {
-            ungueltig[r] = "wurde aber seit dem Aufruf von " + a.name() + " in Zeile " + a.zeile()
+            ungueltig[r] = new Invalid("wurde aber seit dem Aufruf von " + a.name() + " in Zeile " + a.zeile()
                     + " nicht neu gesetzt. t0-t6 und a1-a7 darf jede Funktion verändern: den Wert vor dem Aufruf"
-                    + " auf dem Stack sichern oder in ein s-Register legen.";
+                    + " auf dem Stack sichern oder in ein s-Register legen.", false);
         }
     }
 
@@ -128,11 +135,12 @@ final class CallingConvention {
     }
 
     private void lese(Instruction i, int r) {
-        if (ungueltig[r] != null) {
-            String text = ungueltig[r];
-            ungueltig[r] = null; // report the first use only
-            melde(i.zeile(), RiscvParser.ABI[r], RiscvParser.ABI[r] + " wird gelesen, " + text);
+        Invalid invalid = ungueltig[r];
+        if (invalid == null || invalid.callers() && RegisterUse.saves(i, r)) {
+            return;
         }
+        ungueltig[r] = null; // report the first use only
+        melde(i.zeile(), RiscvParser.ABI[r], RiscvParser.ABI[r] + " wird gelesen, " + invalid.reason());
     }
 
     private void melde(int zeile, String art, String text) {

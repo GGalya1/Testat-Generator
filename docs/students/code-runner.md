@@ -21,6 +21,7 @@ FEHLER in Zeile 2: Wert 5000 liegt außerhalb des erlaubten Bereichs -2048 .. 20
 - Geht: RV32I, Multiplikation und Division, Pseudobefehle (`li`, `la`, `mv`, `call`, `ret`, …), `.data` und `.text`,
   `ecall` 1, 4, 11, 34 (Ausgabe) und 10 (Ende).
 - Adressen und Startwerte sind wie in RARS.
+- Steht eine Funktion über `main`, beginnt das Programm bei `main`. RARS beginnt ohne Umstellen immer in der ersten Zeile.
 - **Jeden Befehl zeigen:** was jeder Befehl geändert hat.
 - **Aufrufkonvention streng prüfen:** meldet zum Beispiel ein `s0`, das du nicht gesichert hast.
 
@@ -49,6 +50,7 @@ Die Länge (hier 3) selbst angeben, z. B. int n = 3;
 
 | Meldung | Bedeutung |
 |---|---|
+| wäre als 12-Bit-Immediate negativ | `0x987` hat das Vorzeichenbit gesetzt und bedeutet in `addi` -1657, nicht 2439. |
 | Schrittlimit erreicht | Meist eine Endlosschleife. Ändert sich die Bedingung in der Schleife? |
 | läuft ohne Aufruf in die Funktion … hinein | Dein Hauptprogramm endet nicht vor der Funktion darunter. |
 | Der Rücksprung geht … hinter den Aufruf … | In `ra` steht nicht mehr die richtige Adresse. Die Meldung steht bei der Zeile, an der es liegt. |

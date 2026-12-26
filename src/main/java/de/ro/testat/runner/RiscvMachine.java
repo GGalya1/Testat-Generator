@@ -13,7 +13,8 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Runs a parsed RISC-V program. Initial values as in RARS (sp = 0x7FFFEFFC, gp = 0x10008000, rest 0).
+ * Runs a parsed RISC-V program from {@link Program#start}. Initial values as in RARS (sp = 0x7FFFEFFC,
+ * gp = 0x10008000, rest 0).
  * Ends at the last line, ret/jump to 0, ecall 10/93 or the step limit.
  *
  * <p>Sources: [RV-Unpriv], [RARS], [RARS-Ecalls], [MARS06]. See SOURCES.md.
@@ -130,7 +131,7 @@ public final class RiscvMachine {
     private Result lauf(int maxSchritte) {
         int[] start = x.clone();
         List<Instruction> b = p.befehle();
-        int pc = 0;
+        int pc = p.start();
         int schritte = 0;
         String grund = "Programmende erreicht";
         boolean abbruch = false;

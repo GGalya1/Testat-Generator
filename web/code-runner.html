@@ -149,6 +149,7 @@
           <li>RV32I + M und Pseudobefehle (<code>li</code>, <code>la</code>, <code>mv</code>, <code>j</code>,
             <code>call</code>, <code>ret</code> …)</li>
           <li>Start wie in RARS: <code>sp = 0x7FFFEFFC</code>, <code>gp = 0x10008000</code></li>
+          <li>Beginn in der ersten Zeile; steht dort eine Funktion über <code>main</code>, bei <code>main</code></li>
           <li><strong>Aufrufkonvention streng prüfen:</strong> <code>sp</code>, <code>ra</code>, <code>s0</code>–<code>s11</code>
             müssen nach dem Rücksprung erhalten sein; <code>t0</code>–<code>t6</code>, <code>a1</code>–<code>a7</code>
             gelten nach einem Aufruf als überschrieben.</li>

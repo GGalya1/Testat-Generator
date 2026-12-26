@@ -164,6 +164,14 @@ final class AssemblerHints {
         return "'#' beginnt einen Kommentar, Zahlen stehen ohne '#'";
     }
 
+    /** addi s2, s2, 0x987: bits = 0x800 to 0xFFF, negative as a 12-bit immediate. */
+    static String signBit(String number, int bits) {
+        int negative = bits - 0x1000;
+        return number + " wäre als 12-Bit-Immediate negativ, denn das oberste Bit ist das Vorzeichen (erlaubt: -2048 .. 2047). "
+                + "Sind diese 12 Bit gemeint, z. B. nach lui, " + negative + " schreiben; den Wert " + bits
+                + " dagegen mit li in ein Register laden";
+    }
+
     /** Character that is not part of an instruction. */
     static String character(char c) {
         return switch (c) {

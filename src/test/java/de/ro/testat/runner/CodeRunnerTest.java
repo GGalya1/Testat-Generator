@@ -120,6 +120,100 @@ class CodeRunnerTest {
         assertEquals(-1, x[RiscvParser.register("a3")]);
     }
 
+    /** Constants as in the lecture (T1, "Handhabung von Konstanten"), limits as in LLVM. */
+    @Test
+    void assemblerTwelveBitImmediate() {
+        assertEquals(0xFEEDA987, s0("lui s0, 0xFEEDB\naddi s0, s0, -1657"));
+        assertEquals(0xFEEDA987, s0("lui s0, 0xFEEDB\naddi s0, s0, 0xFFFFF987"));
+        assertEquals(0x0DCBFED0, s0("li s1, 0xF234012F\nxori s0, s1, 0xFFFFFFFF"));
+        assertEquals(-2048, s0("addi s0, zero, 0xFFFFF800"));
+        assertEquals(7, s0("li t0, 7\nli t1, 0x10010001\nsw t0, 0xFFFFFFFF(t1)\nlw s0, -1(t1)"));
+        // the bits 0x987 are -1657: li would load another value
+        for (String z : List.of("addi s2, s2, 0x987", "lw s2, 0x987(s2)", "sltiu s2, s2, 0b100110000111", "jalr ra, s2, 0x987")) {
+            String text = asmFehler(z).get(0).text();
+            assertTrue(text.contains("-1657 schreiben") && text.contains("den Wert 2439 dagegen mit li"), text);
+        }
+        assertTrue(asmFehler("addi t0, t0, 0x800").get(0).text().contains("-2048 schreiben"));
+        assertTrue(asmFehler("addi t0, t0, 0xFFF").get(0).text().contains("-1 schreiben"));
+        for (String z : List.of("2048", "2439", "-2049", "0x1000", "0xFFFFF7FF", "0x100000000", "5000")) {
+            String text = asmFehler("addi t0, t0, " + z).get(0).text();
+            assertTrue(text.startsWith("Wert " + z + " liegt außerhalb des erlaubten Bereichs -2048 .. 2047"), text);
+        }
+    }
+
+    /** Functions above main as in the lecture (T1, "Beispielprogramm: RISC-V Assemblersprache"). */
+    @Test
+    void assemblerStartsAtMainBelowFunctions() {
+        String quadrat = "quadrat:\n  mul a0, a0, a0\n  ret\n";
+        String main = "main:\n  li a0, 5\n  jal quadrat\n  mv s0, a0\n  li a7, 10\n  ecall\n";
+        assertEquals(25, s0(quadrat + main));
+        assertEquals(25, s0(main + quadrat));
+        assertTrue(CodeRunner.assembler(quadrat + main, 1000, 0).ablauf().startsWith("Start bei main, Programmende durch ecall"));
+        assertFalse(CodeRunner.assembler(main + quadrat, 1000, 0).ablauf().contains("Start bei"));
+        // with frame and ret, recursion and a second function above
+        assertEquals(9, s0("""
+                func:
+                    addi sp, sp, -16
+                    sw ra, 12(sp)
+                    sw s0, 8(sp)
+                    mv s0, a0
+                    add a0, a1, a0
+                    bge a1, zero, .L5
+                .L1:
+                    lw ra, 12(sp)
+                    lw s0, 8(sp)
+                    addi sp, sp, 16
+                    jr ra
+                .L5:
+                    addi a1, a1, -1
+                    mv a0, s0
+                    call func
+                    add a0, a0, s0
+                    j .L1
+                    .globl main
+                main:
+                    addi sp, sp, -16
+                    sw ra, 12(sp)
+                    li a1, 3
+                    li a0, 2
+                    call func
+                    mv s0, a0
+                    lw ra, 12(sp)
+                    addi sp, sp, 16
+                    ret
+                """));
+    }
+
+    /** Code above main that leads to main belongs to the main program and must run. */
+    @Test
+    void assemblerStartsInTheFirstLineIfItLeadsToMain() {
+        String quadrat = "quadrat:\n  mul a0, a0, a0\n  ret\n";
+        String end = "  mv s0, a0\n  li a7, 10\n  ecall\n";
+        assertEquals(9, s0("  li a0, 3\nmain:\n  jal quadrat\n" + end + quadrat));
+        assertEquals(9, s0("  li a0, 3\n  j main\n" + quadrat + "main:\n  jal quadrat\n" + end));
+        assertEquals(9, s0("  li a0, 3\n  la t0, main\n  jr t0\n" + quadrat + "main:\n  jal quadrat\n" + end));
+        // a loop called main
+        assertEquals(4, s0("  li a0, 0\nmain:\n  addi a0, a0, 1\n  li t0, 4\n  blt a0, t0, main\n" + end));
+        // main in .data is not a jump target
+        assertEquals(7, s0(".data\nmain: .word 7\n.text\n  la t0, main\n  lw a0, 0(t0)\n" + end));
+    }
+
+    /** Without main the first line is all we know: say so if it is a function. */
+    @Test
+    void assemblerHintIfTheProgramStartsInAFunction() {
+        String quadrat = "quadrat:\n  mul a0, a0, a0\n  ret\n";
+        List<Message> m = RiscvParser.parse(quadrat + "start:\n  li a0, 5\n  jal quadrat\n").meldungen();
+        assertEquals(1, m.size());
+        assertEquals(2, m.get(0).zeile());
+        assertTrue(m.get(0).text().contains("in der Funktion quadrat"), m.get(0).text());
+        assertEquals(List.of(), RiscvParser.parse("  li a0, 5\n  jal quadrat\n  li a7, 10\n  ecall\n" + quadrat).meldungen());
+        assertEquals(List.of(), RiscvParser.parse(quadrat + "main:\n  jal quadrat\n").meldungen());
+    }
+
+    private static int s0(String code) {
+        return asm(code).ende()[8];
+    }
+
     @Test
     void assemblerFunctionsStackDataAndEcall() {
         RiscvMachine.Result e = asm("""
@@ -386,6 +480,57 @@ class CodeRunnerTest {
         assertFalse(normal.text().contains("Aufrufkonvention"), normal.text());
         RiscvParser.Program p = RiscvParser.parse(asm);
         assertArrayEquals(RiscvMachine.run(p, 1000, 0).ende(), RiscvMachine.runMitKonvention(p, 1000, 0).ende());
+    }
+
+    /** The lecture (T1, "Register auf Stack zwischenspeichern") also saves t0 and t1: not necessary, but correct. */
+    @Test
+    void strengErlaubtSichernVonTRegistern() {
+        String anfang = """
+                main:
+                    li a0, 2
+                    li a1, 3
+                    jal diffofsums
+                    li a7, 10
+                    ecall
+                diffofsums:
+                    addi sp, sp, -8
+                    sw t0, 4(sp)
+                    sw t1, 0(sp)
+                """;
+        String ende = """
+                    add a0, t0, t1
+                    lw t1, 0(sp)
+                    lw t0, 4(sp)
+                    addi sp, sp, 8
+                    ret
+                """;
+        String gut = streng(anfang + "    mv t0, a0\n    mv t1, a1\n" + ende).text();
+        assertTrue(gut.contains("1 Aufruf geprüft, keine Verstöße"), gut);
+        // saved, but then the value of the caller is used anyway (t1 not set)
+        String benutzt = streng(anfang + "    mv t0, a0\n" + ende).text();
+        assertTrue(benutzt.contains("FEHLER in Zeile 12: Aufrufkonvention: t1 wird gelesen, bevor die Funktion"), benutzt);
+        assertTrue(benutzt.contains("1 Verstoß."), benutzt);
+    }
+
+    /** After a call it is too late to save t0: the function may already have changed it. */
+    @Test
+    void strengMeldetZuSpaetesSichern() {
+        String t = streng("""
+                main:
+                    li t0, 7
+                    addi sp, sp, -4
+                    jal f
+                    sw t0, 0(sp)
+                    lw t0, 0(sp)
+                    add s0, t0, a0
+                    addi sp, sp, 4
+                    li a7, 10
+                    ecall
+                f:
+                    li a0, 1
+                    ret
+                """).text();
+        assertTrue(t.contains("FEHLER in Zeile 5: Aufrufkonvention: t0 wird gelesen, wurde aber seit dem Aufruf von f"), t);
     }
 
     /** ra not saved: the return does not land after the call. */

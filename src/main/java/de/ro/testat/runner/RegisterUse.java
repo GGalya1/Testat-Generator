@@ -51,6 +51,11 @@ final class RegisterUse {
         };
     }
 
+    /** sw t0, 0(sp) only saves the register r on the stack, that is not a use of its value. */
+    static boolean saves(Instruction i, int r) {
+        return i.op() == RiscvParser.Op.SW && r == i.rs2() && i.rs1() == 2;
+    }
+
     /** Register written by the instruction, 0 = none. */
     static int written(Instruction i) {
         return switch (i.op()) {
@@ -65,7 +70,7 @@ final class RegisterUse {
         return lost[r];
     }
 
-    /** sw s0, 0(sp) only saves the register, that is not a use. */
+    /** The register is saved on the stack ({@link #saves}). */
     Lost save(int r) {
         return lost[r];
     }

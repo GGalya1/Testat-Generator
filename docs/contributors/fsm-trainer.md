@@ -19,6 +19,9 @@ Eingabe ──► FsmSignals ──► FsmDatapath (ein Takt, symbolisch) ──
 Der erste Zustand, der eine Regel verletzt, etwas Falsches schreibt oder nach dem das Ziel nicht mehr erreichbar ist.
 Der Grund kommt aus dem Vergleich mit dem ähnlichsten passenden Zustand. Fehlen nur Zustände, sagt die Prüfung genau das.
 
+Richtig, aber mit Hinweis: mehr Zustände als nötig, und eine feste ALU-Operation bei R- und I-Typ (`ALUOp = 00` für `add`),
+weil sich alle Befehle mit demselben Opcode die Zustände teilen.
+
 ## Modell
 
 - Alle Signale der Vorlesung: AdrSrc, IRWrite, ALUSrcA/B, ALUOp, ResultSrc, PCUpdate, Branch, RegWrite, MemWrite.

@@ -63,6 +63,9 @@ das sichert der Test `noFalseAlarm`.
   Sonst ist das Komma ein Fehler und bekommt eine eigene Erklärung (`a, b = b, a`, `x > 3, y > 4`).
 - Eine lokale Variable darf wie eine Funktion heißen. Sie verdeckt die Funktion, ein Aufruf ist dort ein Fehler.
 - Derselbe Hinweis erscheint je Zeile nur einmal, auch in einer Schleife.
+- Ein Assembler-Programm beginnt in der ersten Zeile. Nur wenn `main` von dort nicht erreichbar ist (darüber steht eine Funktion),
+  beginnt es bei `main` (`RiscvParser#start`). Fehlt `main` und oben steht eine Funktion, kommt ein Hinweis.
+- 12-Bit-Immediates wie in LLVM: `0xFFFFF987` geht, `0x987` ist ein Fehler, denn der Befehl würde mit -1657 rechnen.
 - Division durch 0 ist in C ein Fehler; in Assembler liefert sie den Wert der RISC-V-Spezifikation und einen Hinweis.
 
 | Grenze | Wert |
@@ -116,7 +119,7 @@ Eine Regel wie „nichts oberhalb des eigenen `sp` schreiben“ würde auch rich
 ## Strenger Modus
 
 `--streng` meldet, wenn eine Funktion `sp` oder `s0`–`s11` verändert zurückgibt, `ra` nicht gesichert ist oder jemand nach einem
-Aufruf `t`-Register und `a1`–`a7` weiterverwendet. Die Werte am Ende bleiben gleich.
+Aufruf `t`-Register und `a1`–`a7` weiterverwendet. Ein `t`-Register am Anfang der Funktion zu sichern ist erlaubt. Die Werte am Ende bleiben gleich.
 
 Nicht verwechseln mit `RiscvMachine.runStreng`: Das überschreibt diese Register mit Zufallswerten und
 [prüft die Musterlösungen](exercises/functions.md#strenge-kontrolle).

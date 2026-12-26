@@ -64,6 +64,13 @@ final class FsmFeedback {
         return zuVielVerbinden(new ArrayList<>(h), s);
     }
 
+    /** add with ALUOp = 00: correct, but the state is shared with sub, and, ... */
+    static String festeOperation(FsmInstruction b, String aluOp) {
+        return "ALUOp = " + aluOp + " passt hier aber nur für " + b.wen() + ": Der Automat sieht nur den Opcode, und den haben alle "
+                + b.typ() + "-Typ-" + (b.typ() == 'I' ? "ALU-Befehle" : "Befehle") + " gemeinsam. In der Vorlesung wählt deshalb der "
+                + "ALU-Decoder die Operation aus " + (b.typ() == 'I' ? "funct3" : "funct3/funct7") + ".";
+    }
+
     private static final String ZU_VIEL = " ist hier zu viel";
 
     /**
