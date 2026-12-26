@@ -29,6 +29,8 @@ final class CallingConvention {
     private final Program p;
     /** Machine registers (same array, read only). */
     private final int[] x;
+    /** Knows why ra is wrong. */
+    private final CallTracker calls;
     private final List<Message> meldungen;
 
     private final ArrayDeque<Call> offen = new ArrayDeque<>();
@@ -39,9 +41,10 @@ final class CallingConvention {
     /** Violations already reported (line + kind), so a loop does not repeat them. */
     private final Set<String> gemeldet = new HashSet<>();
 
-    CallingConvention(Program p, int[] x, List<Message> meldungen) {
+    CallingConvention(Program p, int[] x, CallTracker calls, List<Message> meldungen) {
         this.p = p;
         this.x = x;
+        this.calls = calls;
         this.meldungen = meldungen;
     }
 
@@ -60,15 +63,8 @@ final class CallingConvention {
 
     /** Before execution: does the instruction read a register that is invalid by the convention? */
     void vorDemBefehl(Instruction i) {
-        switch (i.op()) {
-            case LUI, AUIPC, JAL, LI, LA -> {
-            }
-            case ECALL -> lese(i, 17);
-            case ADDI, ANDI, ORI, XORI, SLTI, SLTIU, SLLI, SRLI, SRAI, LB, LH, LW, LBU, LHU, JALR -> lese(i, i.rs1());
-            default -> {
-                lese(i, i.rs1());
-                lese(i, i.rs2());
-            }
+        for (int r : RegisterUse.read(i)) {
+            lese(i, r);
         }
     }
 
@@ -98,7 +94,7 @@ final class CallingConvention {
             String wohin = index >= 0 ? " (Zeile " + p.befehle().get(index).zeile() + ")" : "";
             melde(i.zeile(), "ra", String.format("Rücksprung nach 0x%08X", ziel) + wohin + " statt hinter den Aufruf von "
                     + a.name() + " in Zeile " + a.zeile() + String.format(" (0x%08X)", a.rueck())
-                    + ". Vermutlich wurde ra vor einem weiteren Aufruf nicht gesichert und danach nicht wiederhergestellt.");
+                    + ". " + calls.reason(i).text());
             return;
         }
         offen.pop();
@@ -108,6 +104,9 @@ final class CallingConvention {
                 continue;
             }
             if (r == 2) {
+                if (calls.movedByOthers(x[r] - a.werte()[k])) {
+                    continue; // already reported for the function called inside
+                }
                 melde(i.zeile(), "sp", String.format("sp ist beim Rücksprung aus %s 0x%08X, beim Aufruf in Zeile %d war es 0x%08X.",
                         a.name(), x[r], a.zeile(), a.werte()[k]) + " Der Stack muss vor dem Rücksprung wieder freigegeben werden.");
             } else {
@@ -121,6 +120,11 @@ final class CallingConvention {
                     + " nicht neu gesetzt. t0-t6 und a1-a7 darf jede Funktion verändern: den Wert vor dem Aufruf"
                     + " auf dem Stack sichern oder in ein s-Register legen.";
         }
+    }
+
+    /** A function wrote to the stack space of another one, see {@link CallTracker#lostValue}. */
+    void lostValue(CallTracker.Reason reason) {
+        melde(reason.line(), "stack", reason.here());
     }
 
     private void lese(Instruction i, int r) {

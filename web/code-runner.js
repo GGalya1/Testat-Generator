@@ -60,8 +60,8 @@ addEventListener("pagehide", speichern);
 
 // --- line numbers
 
-/** Lines with an error in the last report (red numbers until the code changes). */
-let fehlerZeilen = new Set();
+/** Lines with a message in the last report -> true = error (red number), false = hint (yellow), until the code changes. */
+const gemeldeteZeilen = new Map();
 
 function nummernZeigen() {
   const anzahl = code.value.split("\n").length;
@@ -70,9 +70,9 @@ function nummernZeigen() {
   const teile = [];
   for (let n = 1; n <= anzahl; n++) {
     const text = String(n).padStart(breite);
-    if (fehlerZeilen.has(n)) {
+    if (gemeldeteZeilen.has(n)) {
       const span = document.createElement("span");
-      span.className = "text-bg-danger";
+      span.className = gemeldeteZeilen.get(n) ? "text-bg-danger" : "text-bg-warning";
       span.textContent = text;
       teile.push(span, "\n");
     } else teile.push(text + "\n");
@@ -188,12 +188,15 @@ async function ausfuehrenKlick(e) {
   }
   meldung("");
   const bericht = $("#bericht");
-  karteFaerben(bericht, r.fehler ? "danger" : "success");
-  $("#bericht-titel").textContent = r.fehler ? "Fehler gefunden" : "Ohne Fehler durchgelaufen";
+  const hinweise = r.meldungen.filter((m) => !m.fehler).length;
+  karteFaerben(bericht, r.fehler ? "danger" : hinweise ? "warning" : "success");
+  $("#bericht-titel").textContent = r.fehler ? "Fehler gefunden"
+    : hinweise ? `Durchgelaufen, mit ${hinweise === 1 ? "Hinweis" : "Hinweisen"}` : "Ohne Fehler durchgelaufen";
   const erkannt = r.erkannt ? `${r.sprache === "asm" ? "Assembler" : "C"} erkannt, ` : "";
   $("#bericht-info").textContent = erkannt + (r.ablauf ?? r.syntax);
   berichtZeigen(r);
-  fehlerZeilen = new Set(r.meldungen.filter((m) => m.fehler).map((m) => m.zeile));
+  gemeldeteZeilen.clear();
+  for (const m of r.meldungen) gemeldeteZeilen.set(m.zeile, m.fehler || gemeldeteZeilen.get(m.zeile) === true);
   nummernZeigen();
   bericht.hidden = false;
   if (bericht.getBoundingClientRect().top > innerHeight * 0.6) bericht.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -227,7 +230,7 @@ code.addEventListener("keydown", (e) => {
   escGedrueckt = false;
 });
 code.addEventListener("input", () => {
-  fehlerZeilen.clear();
+  gemeldeteZeilen.clear();
   nummernZeigen();
   spaeterSpeichern();
 });
@@ -239,7 +242,7 @@ for (const b of document.querySelectorAll("[data-beispiel]")) {
     const leerOderBeispiel = !code.value.trim() || Object.values(BEISPIELE).includes(code.value);
     if (!leerOderBeispiel && !confirm("Den Code im Feld durch das Beispiel ersetzen?")) return;
     code.value = neu;
-    fehlerZeilen.clear();
+    gemeldeteZeilen.clear();
     nummernZeigen();
     $("#sprache").value = b.dataset.beispiel;
     spracheAnpassen();

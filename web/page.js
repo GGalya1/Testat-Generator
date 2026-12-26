@@ -25,10 +25,10 @@ export function meldung(text, fehler = false) {
   status.textContent = text;
 }
 
-/** Colours a Bootstrap card (border and header): "success", "danger" or null = neutral. */
+/** Colours a Bootstrap card (border and header): "success", "warning", "danger" or null = neutral. */
 export function karteFaerben(karte, farbe) {
   const kopf = karte.querySelector(".card-header");
-  for (const f of ["success", "danger"]) {
+  for (const f of ["success", "warning", "danger"]) {
     karte.classList.toggle(`border-${f}`, f === farbe);
     kopf.classList.toggle(`bg-${f}-subtle`, f === farbe);
   }

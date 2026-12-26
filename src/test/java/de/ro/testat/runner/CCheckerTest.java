@@ -241,4 +241,22 @@ class CCheckerTest {
             }
         }
     }
+
+    /** Both sides are checked and evaluated from left to right, the value is the right one. */
+    @Test
+    void commaOperator() {
+        assertEquals(14, ok("""
+                int main() {
+                    int i, j, n = 0;
+                    for (i = 0, j = 9; i < j; i++, j--) n++;
+                    int c = (n += 2, n * 2);
+                    return c;
+                }""").rueckgabe());
+        errors("int a = 1;\na++, x++;", "2: Variable 'x' ist nicht deklariert");
+        // a step without effect is the reason for many endless loops
+        Report r = CodeRunner.c("for (int i = 0; i < 5; i + 1) { }", 1000);
+        assertTrue(r.meldungen().stream().anyMatch(m -> m.text().startsWith("Ausdruck ohne Wirkung")), r.text());
+        r = CodeRunner.c("int x = 0;\nx = 3,5;", 1000);
+        assertTrue(r.meldungen().stream().anyMatch(m -> m.text().startsWith("Ausdruck ohne Wirkung")), r.text());
+    }
 }

@@ -3,6 +3,7 @@
 Seite: [Code ausprobieren](https://ggalya1.github.io/Testat-Generator/code-runner.html)
 
 Code einfügen, **Ausführen** drücken (oder Strg + Enter). Du siehst Fehler mit Zeile und die Werte am Ende.
+Gelb heißt: Das Programm lief bis zum Ende, aber etwas daran ist verdächtig.
 Ob deine Lösung zur Aufgabe passt, wird **nicht** geprüft.
 
 ## Assembler
@@ -50,7 +51,10 @@ Die Länge (hier 3) selbst angeben, z. B. int n = 3;
 |---|---|
 | Schrittlimit erreicht | Meist eine Endlosschleife. Ändert sich die Bedingung in der Schleife? |
 | läuft ohne Aufruf in die Funktion … hinein | Dein Hauptprogramm endet nicht vor der Funktion darunter. |
-| Der Rücksprung geht hier hinter den Aufruf … | In `ra` steht nicht mehr die richtige Adresse. Jeder Aufruf überschreibt `ra`. |
+| Der Rücksprung geht … hinter den Aufruf … | In `ra` steht nicht mehr die richtige Adresse. Die Meldung steht bei der Zeile, an der es liegt. |
+| steht `sp` … tiefer als beim Aufruf | Die Funktion gibt nicht so viel Stack frei, wie sie reserviert hat. |
+| Dieser Aufruf hat mit `sp` nur … Byte reserviert | Eine Funktion schreibt in den Stack-Bereich der Funktion, die sie aufgerufen hat. |
+| liest `t0`, aber beim Aufruf von … | Die aufgerufene Funktion hat dasselbe Register benutzt. |
 | Rekursion zu tief | Der Abbruchfall fehlt oder wird nie erreicht. Auf der Seite gehen höchstens 500 Aufrufe ineinander. |
 | steht aber erst in Zeile … | Du rufst eine Funktion auf, die weiter unten steht. Anders als in Java zählt in C die Reihenfolge. |
 | wird gelesen, bevor … einen Wert hat | Der Variablen oder dem Array-Element wurde noch nichts zugewiesen. |

@@ -5,6 +5,7 @@ import de.ro.testat.runner.CParser.Binary;
 import de.ro.testat.runner.CParser.Block;
 import de.ro.testat.runner.CParser.Break;
 import de.ro.testat.runner.CParser.Call;
+import de.ro.testat.runner.CParser.Comma;
 import de.ro.testat.runner.CParser.Continue;
 import de.ro.testat.runner.CParser.Decl;
 import de.ro.testat.runner.CParser.DeclItem;
@@ -315,13 +316,7 @@ public final class CInterpreter {
         if (s instanceof Decl d) {
             deklariere(d, r.bloecke.peek(), false);
         } else if (s instanceof ExprStmt e) {
-            Expr x = e.e();
-            if (x instanceof Binary b && b.op().equals("==")) {
-                hinweis(e.pos().zeile(), "'==' vergleicht nur und ändert nichts - für eine Zuweisung '=' schreiben");
-            } else if (!(x instanceof Assign) && !(x instanceof IncDec) && !(x instanceof Call)) {
-                hinweis(e.pos().zeile(), "Ausdruck ohne Wirkung (fehlt eine Zuweisung?)");
-            }
-            wert(x, r);
+            ausfuehren(e.e(), e.pos(), r);
         } else if (s instanceof If i) {
             if (wahr(i.bed(), r)) {
                 unterblock(i.dann(), r);
@@ -366,7 +361,7 @@ public final class CInterpreter {
                         // continue with the step
                     }
                     if (f.schritt() != null) {
-                        wert(f.schritt(), r);
+                        ausfuehren(f.schritt(), f.schritt().pos(), r);
                     }
                 }
             } finally {
@@ -381,6 +376,17 @@ public final class CInterpreter {
         } else if (s instanceof Continue) {
             throw new ContinueSignal();
         }
+    }
+
+    /** Expression as a statement or as the step of a for loop: only its effect counts. */
+    private void ausfuehren(Expr e, Pos p, Frame r) {
+        Expr letzter = e instanceof Comma c ? c.r() : e;
+        if (letzter instanceof Binary b && b.op().equals("==")) {
+            hinweis(p.zeile(), "'==' vergleicht nur und ändert nichts - für eine Zuweisung '=' schreiben");
+        } else if (!CParser.hasEffect(e)) {
+            hinweis(p.zeile(), "Ausdruck ohne Wirkung (fehlt eine Zuweisung?)");
+        }
+        wert(e, r);
     }
 
     /** Runs a statement in its own block (its variables are not visible afterwards). */
@@ -523,6 +529,10 @@ public final class CInterpreter {
                 case "!" -> x == 0 ? 1 : 0;
                 default -> ~x;
             };
+        }
+        if (e instanceof Comma c) {
+            wert(c.l(), r);
+            return wert(c.r(), r);
         }
         if (e instanceof Ternary t) {
             return wahr(t.bed(), r) ? wert(t.ja(), r) : wert(t.nein(), r);

@@ -368,6 +368,7 @@ final class JavaPythonHints {
         return switch (c) {
             case '#' -> "'#' beginnt in C keinen Kommentar - Kommentare schreibt man mit // oder /* */";
             case '@' -> "'@' (Annotationen wie @Override) gibt es in C nicht - die Zeile weglassen";
+            case '\u00D7' -> "'\u00D7' ist kein Mal-Zeichen in C - bitte '*' verwenden";
             default -> null;
         };
     }

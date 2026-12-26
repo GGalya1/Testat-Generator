@@ -112,7 +112,7 @@ public final class RiscvParser {
         int textAdresse = TEXT_BASE;
         for (int i = 0; i < zeilen.length; i++) {
             zeile = i + 1;
-            String z = ohneKommentar(zeilen[i]);
+            String z = ohneKopierteZeichen(ohneKommentar(zeilen[i]));
             Matcher m;
             while ((m = LABEL.matcher(z)).find()) {
                 String name = m.group(1);
@@ -230,6 +230,32 @@ public final class RiscvParser {
             }
         }
         return z;
+    }
+
+    /**
+     * Replaces characters from PDF/Word outside of strings by the ones that were meant. The first one in a line that is not
+     * just a space is an error; the rest of the line is still checked.
+     */
+    private String ohneKopierteZeichen(String z) {
+        StringBuilder sb = new StringBuilder();
+        char anfang = 0; // quote that opened the current string, 0 = outside
+        boolean gemeldet = false;
+        for (int i = 0; i < z.length(); i++) {
+            char c = z.charAt(i);
+            char gemeint = PastedCharacters.meant(c);
+            if (anfang != 0 && (gemeint != '"' || anfang == '"')) {
+                gemeint = c; // part of the text
+            }
+            if (gemeint != c && !gemeldet) {
+                meldungen.add(Message.fehler(zeile, i + 1, PastedCharacters.explain(c)));
+                gemeldet = true;
+            }
+            if (gemeint == '"' && (i == 0 || z.charAt(i - 1) != '\\')) {
+                anfang = anfang == 0 ? c : 0;
+            }
+            sb.append(anfang == 0 && PastedCharacters.isSpace(c) ? ' ' : gemeint);
+        }
+        return sb.toString();
     }
 
     private static String kommentar(String z) {

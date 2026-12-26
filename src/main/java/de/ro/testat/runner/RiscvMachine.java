@@ -59,7 +59,7 @@ public final class RiscvMachine {
 
     public static Result run(Program p, int maxSchritte, int traceMax) {
         RiscvMachine m = new RiscvMachine(p, traceMax);
-        m.calls = new CallTracker(p, true);
+        m.calls = new CallTracker(p, m.x, true);
         return m.lauf(maxSchritte);
     }
 
@@ -69,8 +69,8 @@ public final class RiscvMachine {
      */
     public static Result runMitKonvention(Program p, int maxSchritte, int traceMax) {
         RiscvMachine m = new RiscvMachine(p, traceMax);
-        m.konvention = new CallingConvention(p, m.x, m.meldungen);
-        m.calls = new CallTracker(p, false);
+        m.calls = new CallTracker(p, m.x, false);
+        m.konvention = new CallingConvention(p, m.x, m.calls, m.meldungen);
         return m.lauf(maxSchritte);
     }
 
@@ -157,7 +157,9 @@ public final class RiscvMachine {
             try {
                 next = schritt(i, pc);
             } catch (RuntimeError f) {
-                meldungen.add(Message.fehler(i.zeile(), f.getMessage()));
+                Message erklaerung = calls != null && i.op() == RiscvParser.Op.JALR ? calls.badJump(f.getMessage()) : null;
+                meldungen.add(erklaerung != null ? erklaerung : Message.fehler(i.zeile(), f.getMessage()));
+                calls = erklaerung != null ? null : calls; // no second message with the same reason
                 grund = "Laufzeitfehler in Zeile " + i.zeile();
                 abbruch = true;
                 break;
@@ -178,8 +180,11 @@ public final class RiscvMachine {
             }
             pc = next;
         }
+        if (konvention != null && calls != null && calls.lostValue() != null) {
+            konvention.lostValue(calls.lostValue());
+        }
         if (calls != null && calls.hint() != null) {
-            meldungen.add(calls.hint());
+            meldungen.add(0, calls.hint()); // the reason before what follows from it
         }
         List<int[]> aufzeichnung = zugriffe;
         zugriffe = null;
@@ -209,6 +214,9 @@ public final class RiscvMachine {
     private int schritt(Instruction i, int pc) {
         if (konvention != null) {
             konvention.vorDemBefehl(i);
+        }
+        if (calls != null) {
+            calls.before(i);
         }
         int a = x[i.rs1()], c = x[i.rs2()], imm = i.imm();
         int next = pc + 1;

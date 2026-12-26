@@ -25,7 +25,7 @@ public final class CParser {
     record Pos(int zeile, int spalte) {
     }
 
-    sealed interface Expr permits Num, Str, Var, Index, Assign, Unary, IncDec, Binary, Ternary, Call {
+    sealed interface Expr permits Num, Str, Var, Index, Assign, Unary, IncDec, Binary, Ternary, Call, Comma {
         Pos pos();
     }
 
@@ -57,6 +57,10 @@ public final class CParser {
     }
 
     record Call(String name, List<Expr> args, Pos pos) implements Expr {
+    }
+
+    /** l, r: both are evaluated, the value is r. */
+    record Comma(Expr l, Expr r, Pos pos) implements Expr {
     }
 
     sealed interface Stmt permits Decl, ExprStmt, If, While, DoWhile, For, Block, Return, Break, Continue, Empty {
@@ -141,29 +145,6 @@ public final class CParser {
             "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "+", "-", "*", "/", "%", "<", ">", "=", "!", "~",
             "&", "|", "^", "?", ":", "(", ")", "{", "}", "[", "]", ";", ",", "."};
 
-    /** Characters that look like spaces (copied from PDF/Word): non-breaking, thin, invisible. */
-    private static boolean unsichtbaresLeerzeichen(char c) {
-        return c == '\u00A0' || c == '\u2007' || c == '\u202F' || c == '\u2009' || c == '\u200A' || c == '\u2002'
-                || c == '\u2003' || c == '\u200B' || c == '\u2060' || c == '\uFEFF' || c == '\u3000';
-    }
-
-    /** Explanation for typographic characters from PDF/Word/slides; null otherwise. */
-    private static String typografisch(char c) {
-        if ("\u201C\u201D\u201E\u201F\u00AB\u00BB\u2033".indexOf(c) >= 0) {
-            return "Typografisches Anführungszeichen '" + c + "' (aus PDF/Word kopiert?) - in C für Zeichenketten nur \"";
-        }
-        if ("\u2018\u2019\u201A\u201B\u2032\u00B4\u0060".indexOf(c) >= 0) {
-            return "Typografisches Hochkomma '" + c + "' (aus PDF/Word kopiert?) - in C für Zeichen nur '";
-        }
-        if ("\u2013\u2014\u2212".indexOf(c) >= 0) {
-            return "Strich '" + c + "' ist kein Minus (aus PDF/Word kopiert?) - bitte '-' verwenden";
-        }
-        if (c == '\u00D7') {
-            return "'\u00D7' ist kein Mal-Zeichen in C - bitte '*' verwenden";
-        }
-        return null;
-    }
-
     /**
      * Splits the source into tokens (added to out, so they are known up to an error). makros: names from #define
      * without parameters ("#define N 10"), replaced by the tokens of their value.
@@ -179,7 +160,7 @@ public final class CParser {
                 sp = 1;
                 continue;
             }
-            if (Character.isWhitespace(c) || unsichtbaresLeerzeichen(c)) {
+            if (Character.isWhitespace(c) || PastedCharacters.isSpace(c)) {
                 i++;
                 sp++;
                 continue;
@@ -358,7 +339,7 @@ public final class CParser {
             }
             if (op == null) {
                 String fremd = JavaPythonHints.character(c);
-                String t = fremd != null ? fremd : typografisch(c);
+                String t = fremd != null ? fremd : PastedCharacters.explain(c);
                 throw new SyntaxError(zeile, s0, t != null ? t : "Unerwartetes Zeichen '" + c + "'");
             }
             out.add(new Tok(T.OP, op, 0, zeile, s0, s0 + op.length()));
@@ -817,14 +798,14 @@ public final class CParser {
         if (accept("for")) {
             pruefen(fremd.forEach(k));
             expect("(", "nach for");
-            int start = k;
+            boolean komma = kommaImForKopf(k);
             try {
                 namen.push(new HashMap<>());
-                Stmt f = forRest(p, t);
+                Stmt f = forRest(p, t, komma);
                 namen.pop();
                 return f;
             } catch (SyntaxError f) {
-                if (kommaImForKopf(start) && !f.getMessage().contains("'for'")) {
+                if (komma && !f.getMessage().contains("'for'")) {
                     throw new SyntaxError(f.zeile, f.spalte, f.getMessage()
                             + " - im for-Kopf trennt man die drei Teile mit ';', nicht mit ','");
                 }
@@ -833,6 +814,9 @@ public final class CParser {
         }
         if (accept("return")) {
             Expr e = is(";") ? null : expr();
+            if (is(",")) {
+                throw fehlerHier("Eine Funktion gibt in C genau einen Wert zurück, nicht mehrere mit ','");
+            }
             expect(";", "nach return");
             if (funktion != null && !funktion.equals("main")) {
                 if (funktionVoid && e != null) {
@@ -879,8 +863,9 @@ public final class CParser {
     }
 
     /** After "for (": init; condition; step) body. */
-    private Stmt forRest(Pos p, Tok wort) {
+    private Stmt forRest(Pos p, Tok wort, boolean komma) {
         Stmt init;
+        kommaStattSemikolon = komma;
         if (is(";")) {
             init = new Empty(pos());
         } else if (is("int")) {
@@ -894,6 +879,7 @@ public final class CParser {
         expect(";", "nach der Bedingung der for-Schleife");
         Expr s = is(")") ? null : expr();
         expect(")", "am Ende des for-Kopfes");
+        kommaStattSemikolon = false;
         leererRumpf("for (...) - die Schleife hat keinen Rumpf, der Block danach gehört nicht dazu");
         return new For(init, c, s, schleifenRumpf("for (...)", wort), p);
     }
@@ -999,11 +985,17 @@ public final class CParser {
         return i + 1;
     }
 
+    /** In the header of a for loop with ',' instead of ';': no comma operator there. */
+    private boolean kommaStattSemikolon;
+
     /** Condition of if/while/for; hint for "=" instead of "==". */
     private Expr bedingung() {
         Expr c = expr();
         if (c instanceof Assign a && a.op().equals("=")) {
             hinweis(a.pos(), "Zuweisung '=' in der Bedingung - ein Vergleich wird mit '==' geschrieben");
+        }
+        if (is(",") && !kommaStattSemikolon) {
+            throw fehlerHier("Mehrere Bedingungen verbindet man nicht mit ',', sondern mit && (und) oder || (oder)");
         }
         return c;
     }
@@ -1089,8 +1081,26 @@ public final class CParser {
 
     // expressions by C precedence
 
+    /**
+     * With the comma operator (i = 0, j = 9), but only after something that has an effect: otherwise the comma is a mistake
+     * (a, b = b, a or x > 3, y > 4) and the caller explains it.
+     */
     private Expr expr() {
-        return assign();
+        Expr e = assign();
+        while (is(",") && !kommaStattSemikolon && hasEffect(e)) {
+            Pos p = pos();
+            k++;
+            e = new Comma(e, assign(), p);
+        }
+        return e;
+    }
+
+    /** Assignment, ++, -- or a call, also as the last part of , ?: && ||; gcc -Wunused-value warns about the others. */
+    static boolean hasEffect(Expr e) {
+        return e instanceof Assign || e instanceof IncDec || e instanceof Call
+                || e instanceof Comma c && hasEffect(c.r())
+                || e instanceof Ternary t && (hasEffect(t.ja()) || hasEffect(t.nein()))
+                || e instanceof Binary b && (b.op().equals("&&") || b.op().equals("||")) && hasEffect(b.r());
     }
 
     private static final Set<String> ZUWEISUNG = Set.of("=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "|=", "^=");

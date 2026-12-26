@@ -199,6 +199,15 @@ class JavaPythonHintsTest {
     }
 
     /** Correct C stays free of messages. */
+    /** A comma that is no comma operator: the message names the reason, not a missing ';'. */
+    @Test
+    void commaByMistake() {
+        error("int a = 1;\nint b = 2;\na, b = b, a;", 3, "Mehrere Zuweisungen auf einmal");
+        error("int a = 1;\nif (a > 0, a < 5) { }", 2, "nicht mit ','", "&& (und)");
+        error("int f(int a) {\nreturn a, 1;\n}", 2, "genau einen Wert");
+        error("int i;\nfor (i = 0, i < 3, i++) { }", 2, "trennt man die drei Teile mit ';'");
+    }
+
     @Test
     void noFalseAlarm() {
         for (String c : List.of(
@@ -214,7 +223,12 @@ class JavaPythonHintsTest {
                 "int x = 0;\ndo // Rumpf;\n    x++;\nwhile (x < 3);\n",
                 // operators
                 "int x = 6 ^ 3;\nint y = x-->0;\nint z = x >> 1;\nz >>= 1;\nint k = 2 ^ x;\n",
-                "int a[2] = {1, 1};\nint x = a[0] == a[1] ? 'a' : '\\'';\n")) {
+                "int a[2] = {1, 1};\nint x = a[0] == a[1] ? 'a' : '\\'';\n",
+                // comma operator
+                "int i;\nint j;\nfor (i = 0, j = 3; i < j; i++, j--) { }\n",
+                "int n = 5;\nint s = 0;\nn = n & 1 ? 3 * n + 1 : n >> 1, s++;\n",
+                "void f(int x) { }\nint a = 0;\nf(a), a++, f(a);\nwhile (a--, a > 0) { }\n",
+                "int a = 1;\na > 0 ? a++ : a--;\na == 2 && (a = 3);\n")) {
             assertEquals(List.of(), ok(c), c);
         }
     }

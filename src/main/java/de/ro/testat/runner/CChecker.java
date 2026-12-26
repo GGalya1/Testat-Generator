@@ -4,6 +4,7 @@ import de.ro.testat.runner.CParser.Assign;
 import de.ro.testat.runner.CParser.Binary;
 import de.ro.testat.runner.CParser.Block;
 import de.ro.testat.runner.CParser.Call;
+import de.ro.testat.runner.CParser.Comma;
 import de.ro.testat.runner.CParser.Decl;
 import de.ro.testat.runner.CParser.DeclItem;
 import de.ro.testat.runner.CParser.DoWhile;
@@ -318,6 +319,9 @@ final class CChecker {
     private void command(Expr e) {
         if (e instanceof Call c) {
             call(c, false);
+        } else if (e instanceof Comma c) {
+            command(c.l());
+            command(c.r());
         } else {
             value(e);
         }
@@ -337,6 +341,9 @@ final class CChecker {
             value(d.ziel());
         } else if (e instanceof Unary u) {
             value(u.e());
+        } else if (e instanceof Comma c) {
+            command(c.l());
+            value(c.r());
         } else if (e instanceof Ternary t) {
             value(t.bed());
             value(t.ja());
