@@ -23,8 +23,14 @@
         <a class="nav-link text-body-secondary" href="feedback.html">Feedback geben</a>
         <button type="button" id="thema" class="btn btn-outline-secondary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 p-0 align-self-center ms-auto" aria-label="Dunkles Design" title="Hell/Dunkel"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
       </nav>
-      <h1 class="h2 fw-bold">Testate zum Üben erzeugen</h1>
-      <p class="mb-4">Testat wählen, ZIP herunterladen, in ShareLaTeX öffnen. Jedes Mal neue Aufgaben, mit Lösungen.</p>
+      <!-- Helpy sits on the top edge of the list: no margin between the picture and the form. Hidden on phones. -->
+      <div class="d-flex justify-content-between align-items-end column-gap-3">
+        <div>
+          <h1 class="h2 fw-bold">Testate zum Üben erzeugen</h1>
+          <p class="mb-4">Testat wählen, ZIP herunterladen, in ShareLaTeX öffnen. Jedes Mal neue Aufgaben, mit Lösungen.</p>
+        </div>
+        <img id="helpy" class="d-none d-md-block flex-shrink-0" src="helpy.svg" width="184" height="194" alt="">
+      </div>
 
       <form id="formular" novalidate autocomplete="off">
         <fieldset class="mb-3">

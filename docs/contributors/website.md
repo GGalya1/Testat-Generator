@@ -29,6 +29,7 @@ Einmalig einstellen: **Settings → Pages → Source: GitHub Actions**.
 | `page.js` | Fußzeile, Hell/Dunkel, gemerkte Eingaben |
 | `connection.js`, `generator-worker.js`, `generator-core.js` | starten den Generator im Hintergrund (Web Worker) |
 | `zip.js` | schreibt die ZIP-Datei |
+| `helpy.svg` | Helpy auf der Startseite (sitzt auf der Liste) |
 | `bootstrap/`, `style.css` | Aussehen; `style.css` nur für das, was Bootstrap nicht kann |
 
 ## Von der Seite zu Java

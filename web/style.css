@@ -7,6 +7,9 @@ label.stretched-link { cursor: pointer; }
 /* Light/dark button: same width and height, so it is a circle */
 #thema { width: 2rem; height: 2rem; }
 
+/* Helpy on the front page: moved up a little, so the heading stays almost where it is on the other pages */
+#helpy { width: 9rem; height: auto; margin-top: -1rem; }
+
 /* Code field: a tab is as wide as 4 spaces */
 textarea { tab-size: 4; }
 
