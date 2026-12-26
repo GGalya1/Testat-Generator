@@ -58,7 +58,9 @@ public final class RiscvMachine {
     }
 
     public static Result run(Program p, int maxSchritte, int traceMax) {
-        return new RiscvMachine(p, traceMax).lauf(maxSchritte);
+        RiscvMachine m = new RiscvMachine(p, traceMax);
+        m.calls = new CallTracker(p, true);
+        return m.lauf(maxSchritte);
     }
 
     /**
@@ -68,6 +70,7 @@ public final class RiscvMachine {
     public static Result runMitKonvention(Program p, int maxSchritte, int traceMax) {
         RiscvMachine m = new RiscvMachine(p, traceMax);
         m.konvention = new CallingConvention(p, m.x, m.meldungen);
+        m.calls = new CallTracker(p, false);
         return m.lauf(maxSchritte);
     }
 
@@ -121,6 +124,9 @@ public final class RiscvMachine {
     /** Calling-convention check (runMitKonvention only), otherwise null. */
     private CallingConvention konvention;
 
+    /** Explains a return to a wrong place; null for runs of the exercises. */
+    private CallTracker calls;
+
     private Result lauf(int maxSchritte) {
         int[] start = x.clone();
         List<Instruction> b = p.befehle();
@@ -132,7 +138,10 @@ public final class RiscvMachine {
             if (schritte >= maxSchritte) {
                 grund = "abgebrochen, vermutlich Endlosschleife";
                 abbruch = true;
-                meldungen.add(Message.fehler(b.get(pc).zeile(), "Schrittlimit erreicht (Endlosschleife?), zuletzt hier"));
+                Message erklaerung = calls == null ? null : calls.stepLimit();
+                meldungen.add(erklaerung != null ? erklaerung
+                        : Message.fehler(b.get(pc).zeile(), "Schrittlimit erreicht (Endlosschleife?), zuletzt hier"));
+                calls = null; // no second message with the same reason
                 break;
             }
             if (pc == halt && --haltMal == 0) {
@@ -164,7 +173,13 @@ public final class RiscvMachine {
                 grund = "Programmende durch Sprung nach Adresse 0 (ret aus dem Hauptprogramm)";
                 break;
             }
+            if (calls != null) {
+                calls.after(i, pc, next);
+            }
             pc = next;
+        }
+        if (calls != null && calls.hint() != null) {
+            meldungen.add(calls.hint());
         }
         List<int[]> aufzeichnung = zugriffe;
         zugriffe = null;
@@ -277,6 +292,9 @@ public final class RiscvMachine {
                     konvention.aufruf(i, adresse(pc + 1), ziel);
                 } else if (konvention != null && i.rd() == 0 && i.rs1() == 1) {
                     konvention.ruecksprung(i, ziel);
+                }
+                if (calls != null && i.rd() == 0) {
+                    calls.jumpBack(i, ziel);
                 }
                 next = sprungziel(ziel);
                 if (streng != null && i.rd() == 0 && i.rs1() == 1) {

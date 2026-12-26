@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Hand-written recursive-descent parser for a subset of C (int, arrays, functions, if/else, loops,
@@ -248,7 +247,7 @@ public final class CParser {
                             + " (nur ganze Zahlen vom Typ int)");
                 }
                 if (j < n && q.charAt(j) == '_') {
-                    throw new SyntaxError(zeile, s0, "Unterstriche in Zahlen gibt es in C nicht - die Zahl ohne '_' schreiben");
+                    throw new SyntaxError(zeile, s0, JavaPythonHints.numberWithUnderscore());
                 }
                 if (j < n && Character.isLetter(q.charAt(j))) {
                     throw new SyntaxError(zeile, s0, "Ungültige Zahl '" + q.substring(i, Math.min(n, j + 1))
@@ -293,7 +292,7 @@ public final class CParser {
                 continue;
             }
             if (q.startsWith("\"\"\"", i) || q.startsWith("'''", i)) {
-                throw new SyntaxError(zeile, s0, "Drei Anführungszeichen (Python) gibt es in C nicht - Kommentare mit // oder /* */");
+                throw new SyntaxError(zeile, s0, JavaPythonHints.tripleQuotes());
             }
             if (c == '"') {
                 StringBuilder sb = new StringBuilder();
@@ -340,7 +339,7 @@ public final class CParser {
                     v = 0;
                 }
                 if (j < n && q.charAt(j) != '\'' && vorZeilenende(q, j, '\'')) {
-                    throw new SyntaxError(zeile, s0, "In ' ' steht in C genau ein Zeichen - Zeichenketten schreibt man mit \"...\"");
+                    throw new SyntaxError(zeile, s0, JavaPythonHints.textInSingleQuotes());
                 }
                 if (j >= n || q.charAt(j) != '\'') {
                     throw new SyntaxError(zeile, s0, "Zeichenkonstante wird nicht mit ' geschlossen");
@@ -358,8 +357,8 @@ public final class CParser {
                 }
             }
             if (op == null) {
-                String t = c == '#' ? "'#' beginnt in C keinen Kommentar - Kommentare schreibt man mit // oder /* */"
-                        : c == '@' ? "'@' (Annotationen wie @Override) gibt es in C nicht - die Zeile weglassen" : typografisch(c);
+                String fremd = JavaPythonHints.character(c);
+                String t = fremd != null ? fremd : typografisch(c);
                 throw new SyntaxError(zeile, s0, t != null ? t : "Unerwartetes Zeichen '" + c + "'");
             }
             out.add(new Tok(T.OP, op, 0, zeile, s0, s0 + op.length()));
@@ -418,7 +417,7 @@ public final class CParser {
             case "undef" -> makros.remove(rest.trim());
             default -> throw new SyntaxError(nr, spalte, NICHT_UNTERSTUETZTE_DIREKTIVEN.contains(wort)
                     ? "#" + wort + " wird nicht unterstützt (nur #include und #define NAME Wert)"
-                    : "'#" + wort + "' ist keine Präprozessor-Anweisung - Kommentare schreibt man in C mit // oder /* */");
+                    : JavaPythonHints.commentWithHash(wort));
         }
     }
 
@@ -426,6 +425,8 @@ public final class CParser {
 
     private final List<Tok> toks;
     private final String[] zeilen;
+    /** Finds Java and Python syntax, see {@link #pruefen}. */
+    private final ForeignSyntax fremd;
     private int k;
     private final List<Message> hinweise = new ArrayList<>();
     /** Depth of nested loops at the current position (for break/continue). */
@@ -480,7 +481,7 @@ public final class CParser {
      *
      * <p>Sources: [WF74], [Levenshtein66], [Damerau64]. See SOURCES.md.
      */
-    private static int abstand(String a, String b) {
+    static int abstand(String a, String b) {
         int[][] d = new int[a.length() + 1][b.length() + 1];
         for (int i = 0; i <= a.length(); i++) {
             d[i][0] = i;
@@ -507,6 +508,7 @@ public final class CParser {
     private CParser(List<Tok> toks, String[] zeilen) {
         this.toks = toks;
         this.zeilen = zeilen;
+        this.fremd = new ForeignSyntax(toks, zeilen);
         namen.push(new HashMap<>());
     }
 
@@ -570,10 +572,7 @@ public final class CParser {
         if (is(s)) {
             return toks.get(k++);
         }
-        SyntaxError h = pythonImAusdruck(s);
-        if (h != null) {
-            throw h;
-        }
+        pruefen(fremd.insteadOf(s, k));
         if (s.equals(";") || s.equals(")") || s.equals("]")) {
             Tok p = prev();
             throw new SyntaxError(p.zeile(), p.endSpalte(), "'" + s + "' fehlt" + (wofuer.isEmpty() ? "" : " " + wofuer)
@@ -593,42 +592,11 @@ public final class CParser {
         return new SyntaxError(cur().zeile(), cur().spalte(), text);
     }
 
-    /** Is the current token s, directly after the previous one (no space)? */
-    private boolean direktDanach(String s) {
-        Tok p = prev();
-        return is(s) && cur().zeile() == p.zeile() && cur().spalte() == p.endSpalte();
-    }
-
-    /** "7 // 2" instead of "7 / 2": the comment swallows a number or variable and the ';'. */
-    private static final Pattern GANZZAHLDIVISION = Pattern.compile("\\s*//=?\\s*[\\w()]+(\\[\\w+])?\\s*([-+*/%]\\s*[\\w()]+\\s*)*;\\s*");
-
-    /** Error if the rest of the line after p looks like "// 2;", otherwise null. */
-    private SyntaxError ganzzahldivision(Tok p) {
-        String z = zeilen[p.zeile() - 1];
-        return !GANZZAHLDIVISION.matcher(z.substring(Math.min(z.length(), p.endSpalte() - 1))).matches() ? null
-                : new SyntaxError(p.zeile(), p.endSpalte(), "';' fehlt: '//' beginnt in C einen Kommentar, auch das ';' dahinter "
-                + "gehört dazu - die ganzzahlige Division schreibt man mit /");
-    }
-
-    /** Python operators where C expects the token "erwartet": x and y, not x, x if c else y, 7 // 2, f"...". */
-    private SyntaxError pythonImAusdruck(String erwartet) {
-        Tok c = cur();
-        Tok p = prev();
-        if (c.zeile() != p.zeile()) {
-            return erwartet.equals(";") ? ganzzahldivision(p) : null;
+    /** Throws the error, if there is one (result of {@link ForeignSyntax}). */
+    private static void pruefen(SyntaxError f) {
+        if (f != null) {
+            throw f;
         }
-        if (c.typ() == T.STR && p.typ() == T.ID && p.text().equals("f")) {
-            return fehlerHier("f\"...\" gibt es in C nicht - " + JavaPythonHints.output());
-        }
-        if (erwartet.equals(";") && c.text().equals("if") && c.typ() == T.ID) {
-            for (int i = k + 1; i < toks.size() && toks.get(i).zeile() == c.zeile() && !toks.get(i).text().equals(";"); i++) {
-                if (toks.get(i).text().equals("else")) {
-                    return fehlerHier("'a if x else b' gibt es in C nicht - man schreibt x ? a : b");
-                }
-            }
-        }
-        String t = c.typ() == T.ID || c.typ() == T.NUM ? JavaPythonHints.operator(p.text(), c.text()) : null;
-        return t == null ? null : fehlerHier(t);
     }
 
     private Pos pos() {
@@ -707,7 +675,7 @@ public final class CParser {
             do {
                 typ("für den Parameter");
                 if (is("[")) {
-                    throw javaArray(true);
+                    throw fremd.javaArray(k, true);
                 }
                 boolean arr = accept("*"); // int *a as parameter: like int a[]
                 String pn = ident("für den Parameter");
@@ -754,13 +722,7 @@ public final class CParser {
         if (accept("int")) {
             return;
         }
-        if (cur().typ() == T.ID) {
-            String t = JavaPythonHints.type(cur().text());
-            if (t != null && !peek(1).text().equals(",") && !peek(1).text().equals(")")) {
-                throw fehlerHier(t);
-            }
-            throw fehlerHier("Vor dem Parameter '" + cur().text() + "' fehlt der Typ - in C steht er vor jedem Parameter: int " + cur().text());
-        }
+        pruefen(fremd.parameterType(k));
         throw fehler("Typ int erwartet " + wofuer);
     }
 
@@ -784,7 +746,8 @@ public final class CParser {
         Pos p = pos();
         Tok t = cur();
         if (t.typ() == T.ID) {
-            javaOderPython(t);
+            pruefen(fremd.statement(k));
+            vertippt(t);
             switch (t.text()) {
                 case "switch", "case", "default" -> throw fehlerHier("'" + t.text() + "': switch/case wird nicht unterstützt - bitte if / else if verwenden");
                 case "goto" -> throw fehlerHier("goto wird nicht unterstützt - bitte eine Schleife verwenden");
@@ -852,7 +815,7 @@ public final class CParser {
             return new DoWhile(r, c, p);
         }
         if (accept("for")) {
-            forEach();
+            pruefen(fremd.forEach(k));
             expect("(", "nach for");
             int start = k;
             try {
@@ -906,8 +869,7 @@ public final class CParser {
         }
         Expr e = expr();
         if (is(",") && (e instanceof Var || e instanceof Index)) {
-            throw fehlerHier("Mehrere Zuweisungen auf einmal (a, b = b, a) gibt es in C nicht - einzeln schreiben, "
-                    + "zum Tauschen mit einer Hilfsvariablen: int h = a; a = b; b = h;");
+            throw fehlerHier(JavaPythonHints.multipleAssignment());
         }
         if (is("{") && e instanceof Call c) {
             throw ohneRueckgabetyp(c.name(), p);
@@ -936,37 +898,11 @@ public final class CParser {
         return new For(init, c, s, schleifenRumpf("for (...)", wort), p);
     }
 
-    /** Throws if a statement starts like in Java or Python; t = current word. */
-    private void javaOderPython(Tok t) {
-        Tok n = peek(1);
-        SyntaxError division = n.zeile() > t.zeile() && n.typ() == T.ID && !SCHLUESSELWOERTER.contains(t.text())
-                ? ganzzahldivision(t) : null; // x //= 2;
-        if (division != null) {
-            throw division;
-        }
-        if (n.typ() == T.ID || n.text().equals("*") && n.typ() == T.OP || n.text().equals("[") && peek(2).text().equals("]")) {
-            String text = JavaPythonHints.type(t.text());
-            if (text != null) {
-                throw fehlerHier(text);
-            }
-        }
-        if (n.typ() != T.OP || n.text().equals("{") || n.text().equals(":")) {
-            String text = JavaPythonHints.statement(t.text());
-            if (text != null) {
-                throw fehlerHier(text);
-            }
-        }
-        if (n.text().equals("<") && JavaPythonHints.isCollection(t.text())) {
-            throw fehlerHier("'" + t.text() + "<...>' gibt es in C nicht - nur Arrays mit fester Größe, z. B. int a[10];");
-        }
-        if ((n.typ() != T.OP || n.text().equals("(") || n.text().equals("!"))
-                && Set.of("elif", "elseif", "elsif").contains(t.text())) {
-            throw fehlerHier("'" + t.text() + "' gibt es in C nicht - man schreibt else if (...)");
-        }
-        if (SCHLUESSELWOERTER.contains(t.text()) || !n.text().equals("(") || t.text().length() < 2) {
+    /** Throws for "whlie (x > 3) {": a call cannot be followed by '{'. t = current word. */
+    private void vertippt(Tok t) {
+        if (SCHLUESSELWOERTER.contains(t.text()) || !peek(1).text().equals("(") || t.text().length() < 2) {
             return;
         }
-        // "whlie (x > 3) {": a call cannot be followed by '{'
         String v = aehnlich(t.text(), List.of("if", "while", "for"));
         int zu = klammerZu(k + 1);
         if (v != null && zu > 0 && toks.get(zu + 1).text().equals("{") && !toks.get(k + 2).text().equals("int")) {
@@ -992,33 +928,14 @@ public final class CParser {
     /** The '(' after if/while. */
     private void klammerNach(String wort) {
         if (!is("(") && cur().typ() != T.EOF) {
-            throw fehlerHier("'(' erwartet nach " + wort + " - in C steht die Bedingung in runden Klammern: " + wort + " (x > 3) { ... }");
+            throw fehlerHier(JavaPythonHints.conditionWithoutParentheses(wort));
         }
         expect("(", "nach " + wort);
     }
 
-    /** "for (int x : a)", "for x in a:", "for i in range(5):"; the current token is the one after "for". */
-    private void forEach() {
-        int i = k + (is("(") ? 1 : 0);
-        while (toks.get(i).typ() == T.ID && toks.get(i + 1).typ() == T.ID && !toks.get(i + 1).text().equals("in")) {
-            i++; // type, e.g. final int
-        }
-        Tok name = toks.get(i);
-        Tok menge = toks.get(Math.min(toks.size() - 1, i + 2));
-        if (name.typ() != T.ID || !toks.get(i + 1).text().equals("in") && !toks.get(i + 1).text().equals(":")
-                || menge.text().equals("=")) { // "int in = 0" is a normal variable
-            return;
-        }
-        Tok grenze = toks.get(Math.min(toks.size() - 1, i + 4));
-        boolean einfach = grenze.typ() != T.OP && toks.get(Math.min(toks.size() - 1, i + 5)).text().equals(")");
-        throw fehlerHier(JavaPythonHints.forEach(name.text(), menge.typ() == T.ID ? menge.text() : "",
-                einfach ? grenze.text() : null));
-    }
-
     /** "f(int x) {" or "main() {" without a type. */
     private static SyntaxError ohneRueckgabetyp(String name, Pos p) {
-        return new SyntaxError(p.zeile(), p.spalte(), "Vor der Funktion '" + name + "' fehlt der Rückgabetyp: "
-                + (name.equals("main") ? "int main() { ... }" : "int " + name + "(...) { ... } oder void " + name + "(...) { ... }"));
+        return new SyntaxError(p.zeile(), p.spalte(), JavaPythonHints.functionWithoutType(name));
     }
 
     /** Is there a ',' instead of one of the two ';' in the for header? "int i = 0, n = 5; i < n; i++" is fine. */
@@ -1058,7 +975,7 @@ public final class CParser {
      */
     private Stmt rumpf(String nach, Tok wort) {
         if (is(":")) {
-            throw fehlerHier("Nach " + nach + " steht in C kein ':' - was dazugehört, steht in geschweiften Klammern: { ... }");
+            throw fehlerHier(JavaPythonHints.colon(nach));
         }
         Tok erstes = cur();
         Stmt s = stmt();
@@ -1067,8 +984,7 @@ public final class CParser {
                 && erstes.zeile() > wort.zeile() && n.zeile() > prev().zeile()
                 && n.spalte() == erstes.spalte() && erstes.spalte() > einzug(wort.zeile())
                 && einzug(erstes.zeile()) == erstes.spalte()) {
-            hinweis(new Pos(n.zeile(), n.spalte()), "Diese Zeile gehört nicht mehr zu " + nach + " in Zeile " + wort.zeile()
-                    + " - die Einrückung zählt in C nicht, mehrere Anweisungen brauchen { }");
+            hinweis(new Pos(n.zeile(), n.spalte()), JavaPythonHints.indentation(nach, wort.zeile()));
         }
         return s;
     }
@@ -1113,7 +1029,7 @@ public final class CParser {
         do {
             Pos ip = pos();
             if (is("[")) {
-                throw javaArray(false);
+                throw fremd.javaArray(k, false);
             }
             if (is("*")) {
                 throw fehlerHier("Zeiger werden nicht unterstützt (nur int-Variablen und int-Arrays)");
@@ -1139,11 +1055,7 @@ public final class CParser {
             }
             if (accept("=")) {
                 if (groesse != null) {
-                    if (is("new") || is("[")) {
-                        String n = groesse instanceof Num z ? z.wert() == -1 ? neueGroesse(k) : String.valueOf(z.wert()) : null;
-                        throw fehlerHier(is("[") ? LISTE + "int " + name + "[] = {1, 2, 3};"
-                                : JavaPythonHints.newArray("int " + name + "[" + (n == null ? "10" : n) + "]"));
-                    }
+                    pruefen(fremd.arrayValues(k, name, groesse instanceof Num z ? z.wert() == -1 ? "" : String.valueOf(z.wert()) : null));
                     expect("{", "für die Array-Initialisierung");
                     arrInit = new ArrayList<>();
                     if (!is("}")) {
@@ -1169,35 +1081,10 @@ public final class CParser {
         return new Decl(items, p);
     }
 
-    private static final String LISTE = "Werte in eckigen Klammern gibt es in C nicht - ein Array mit Werten schreibt man so: ";
-
     private void keineZweiteDimension() {
         if (is("[")) {
             throw fehlerHier("Mehrdimensionale Arrays werden nicht unterstützt");
         }
-    }
-
-    /** "int[] a" (Java); the current token is the '['. */
-    private SyntaxError javaArray(boolean parameter) {
-        int i = k;
-        while (toks.get(i).text().equals("[") || toks.get(i).text().equals("]") || toks.get(i).typ() == T.NUM) {
-            i++;
-        }
-        Tok name = toks.get(i);
-        if (name.typ() != T.ID) {
-            return fehlerHier("In C stehen die eckigen Klammern hinter dem Namen: int a[10];");
-        }
-        if (toks.get(i + 1).text().equals("(")) {
-            return fehlerHier(JavaPythonHints.arrayReturn());
-        }
-        boolean werte = toks.get(i + 1).text().equals("=") && !toks.get(i + 2).text().equals("new");
-        return fehlerHier(JavaPythonHints.javaArray(name.text(), parameter ? null : werte ? "" : neueGroesse(i + 2), parameter));
-    }
-
-    /** n of "new int[n]" at token i, null if it is something else. */
-    private String neueGroesse(int i) {
-        return i + 4 < toks.size() && toks.get(i).text().equals("new") && toks.get(i + 2).text().equals("[")
-                && toks.get(i + 3).typ() != T.OP && toks.get(i + 4).text().equals("]") ? toks.get(i + 3).text() : null;
     }
 
     // expressions by C precedence
@@ -1212,9 +1099,7 @@ public final class CParser {
         Expr l = ternary();
         if (cur().typ() == T.OP && ZUWEISUNG.contains(cur().text())) {
             Tok op = toks.get(k++);
-            if (op.text().equals("=") && (direktDanach(">") || direktDanach("<"))) {
-                throw new SyntaxError(op.zeile(), op.spalte(), "'=" + cur().text() + "' gibt es in C nicht - man schreibt " + cur().text() + "=");
-            }
+            pruefen(fremd.operator(k));
             if (!(l instanceof Var) && !(l instanceof Index)) {
                 throw new SyntaxError(op.zeile(), op.spalte(), "Links von '" + op.text() + "' muss eine Variable stehen"
                         + (op.text().equals("=") ? " (Vergleich wird mit == geschrieben)" : ""));
@@ -1258,7 +1143,8 @@ public final class CParser {
                 return l;
             }
             Tok t = toks.get(k++);
-            keinCOperator(t, l);
+            pruefen(fremd.operator(k));
+            keinePotenz(t, l);
             if (VERGLEICH.contains(op) && l instanceof Binary b && VERGLEICH.contains(b.op())) {
                 hinweis(new Pos(t.zeile(), t.spalte()), "'a " + b.op() + " b " + op + " c' vergleicht nicht wie in der "
                         + "Mathematik (a " + b.op() + " b ergibt 0 oder 1) - gemeint ist wohl (a " + b.op() + " b && b " + op + " c)");
@@ -1267,23 +1153,8 @@ public final class CParser {
         }
     }
 
-    /**
-     * Error for operators of Java, Python or JavaScript (>>>, **, ===, &lt;&gt;), hint for 2 ^ 3 (gcc
-     * -Wxor-used-as-pow). t = C operator that was read, the current token follows it.
-     */
-    private void keinCOperator(Tok t, Expr links) {
-        String text = switch (t.text()) {
-            case ">>" -> direktDanach(">") || direktDanach(">=")
-                    ? "'>>>' gibt es nur in Java - in C gibt es nur >>, das bei int mit dem Vorzeichenbit auffüllt (wie srai)" : null;
-            case "*" -> direktDanach("*") ? "'**' gibt es in C nicht - Potenzen mit einer Schleife berechnen, "
-                    + "Zweierpotenzen mit 1 << n" : null;
-            case "==", "!=" -> direktDanach("=") ? "'" + t.text() + "=' gibt es in C nicht - man schreibt " + t.text() : null;
-            case "<" -> direktDanach(">") ? "'<>' gibt es in C nicht - ungleich schreibt man !=" : null;
-            default -> null;
-        };
-        if (text != null) {
-            throw new SyntaxError(t.zeile(), t.spalte(), text);
-        }
+    /** Hint for 2 ^ 3 (gcc -Wxor-used-as-pow). t = operator that was read, the current token follows it. */
+    private void keinePotenz(Tok t, Expr links) {
         if (t.text().equals("^") && links instanceof Num && cur().typ() == T.NUM
                 && Set.of("2", "10").contains(toks.get(k - 2).text())) {
             hinweis(new Pos(t.zeile(), t.spalte()), "'^' ist in C bitweises XOR, keine Potenz"
@@ -1369,10 +1240,7 @@ public final class CParser {
             return new Str(t.text(), p);
         }
         if (accept("(")) {
-            // (byte) x is a cast, (byte) * 2 may be a variable named byte
-            if (is("int") || cur().typ() == T.ID && (JavaPythonHints.isCType(cur().text())
-                    || JavaPythonHints.type(cur().text()) != null && peek(1).text().equals(")")
-                    && (peek(2).typ() == T.ID || peek(2).typ() == T.NUM || peek(2).text().equals("(")))) {
+            if (fremd.isCast(k)) {
                 throw fehler("Typumwandlungen (Casts) werden nicht unterstützt");
             }
             Expr e = expr();
@@ -1385,16 +1253,8 @@ public final class CParser {
         if (t.typ() == T.ID && t.text().equals("scanf")) {
             throw fehlerHier("scanf (Eingabe) gibt es im Probelauf nicht - Werte direkt zuweisen, z. B. int x = 5;");
         }
+        pruefen(fremd.value(k));
         if (t.typ() == T.ID) {
-            if (t.text().equals("new") && peek(1).typ() == T.ID) {
-                throw fehlerHier("'new' gibt es in C nicht - keine Objekte, und Arrays legt schon die Deklaration an: int a[10];");
-            }
-            if (t.text().equals("lambda") && peek(1).typ() == T.ID) {
-                throw fehlerHier("'lambda' gibt es in C nicht - eine normale Funktion schreiben: int f(int x) { return x + 1; }");
-            }
-            if (is("int") && peek(1).text().equals("(")) {
-                throw fehlerHier("int(...) gibt es in C nicht - hier sind alle Werte schon ganze Zahlen vom Typ int");
-            }
             String name = ident("");
             if (accept("(")) {
                 List<Expr> args = new ArrayList<>();
@@ -1422,7 +1282,7 @@ public final class CParser {
                 }
                 Expr i = is(":") ? null : expr();
                 if (is(":")) {
-                    throw fehlerHier("Teilbereiche wie " + name + "[0:2] gibt es in C nicht - die Elemente einzeln in einer Schleife kopieren");
+                    throw fehlerHier(JavaPythonHints.slice(name));
                 }
                 expect("]", "nach dem Index");
                 if (is("[")) {
@@ -1431,9 +1291,6 @@ public final class CParser {
                 return new Index(name, i, p);
             }
             return new Var(name, p);
-        }
-        if (is("[")) {
-            throw fehlerHier(LISTE + "int a[] = {1, 2, 3};");
         }
         if (is("{")) {
             throw fehlerHier("Werte in { } gehen in C nur direkt bei der Deklaration eines Arrays: int a[] = {1, 2, 3}; "

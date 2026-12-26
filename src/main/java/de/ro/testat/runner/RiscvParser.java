@@ -81,6 +81,7 @@ public final class RiscvParser {
 
     private static final Pattern LABEL = Pattern.compile("^\\s*([A-Za-z_.$][\\w.$]*)\\s*:");
     private static final Pattern MEM = Pattern.compile("^(.*)\\((\\w+)\\)$");
+    private static final Pattern NUMBER_AFTER_HASH = Pattern.compile("^#\\s*[-+]?\\d.*$");
 
     private final List<Message> meldungen = new ArrayList<>();
     private final List<Instruction> befehle = new ArrayList<>();
@@ -90,6 +91,8 @@ public final class RiscvParser {
     private final List<Integer> adressen = new ArrayList<>();
     private int datenAdresse = DATA_BASE;
     private int zeile;
+    /** Is the current line cut off at a '#' before a number, e.g. "addi t0, t0, #1"? */
+    private boolean zahlNachRaute;
 
     private RiscvParser() {
     }
@@ -154,6 +157,7 @@ public final class RiscvParser {
         // pass 2: instructions
         for (String[] r : rest) {
             zeile = Integer.parseInt(r[0]);
+            zahlNachRaute = r[1].endsWith(",") && NUMBER_AFTER_HASH.matcher(kommentar(zeilen[zeile - 1])).matches();
             try {
                 befehl(r[1]);
             } catch (ParseError f) {
@@ -226,6 +230,10 @@ public final class RiscvParser {
             }
         }
         return z;
+    }
+
+    private static String kommentar(String z) {
+        return z.substring(ohneKommentar(z).length()).trim();
     }
 
     // --- .data ---
@@ -353,6 +361,7 @@ public final class RiscvParser {
             // e.g. a line of only commas: split returns no part
             throw new ParseError("Befehl erwartet, gefunden '" + z.trim() + "'");
         }
+        fremdeZeichen(z);
         String mn = teile[0].toLowerCase(Locale.ROOT);
         String[] a = new String[teile.length - 1];
         System.arraycopy(teile, 1, a, 0, a.length);
@@ -378,11 +387,13 @@ public final class RiscvParser {
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), reg(a[0]), 0, 0, (int) zahl(a[1], 0, 0xFFFFF), null);
             }
             case "lb", "lh", "lw", "lbu", "lhu" -> {
+                speicherSchreibweise(mn, z, a);
                 anzahl(mn, a, 2, "rd, offset(rs1)");
                 int[] m = speicher(a[1]);
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), reg(a[0]), m[1], 0, m[0], null);
             }
             case "sb", "sh", "sw" -> {
+                speicherSchreibweise(mn, z, a);
                 anzahl(mn, a, 2, "rs2, offset(rs1)");
                 int[] m = speicher(a[1]);
                 add(t, Op.valueOf(mn.toUpperCase(Locale.ROOT)), 0, m[1], reg(a[0]), m[0], null);
@@ -501,30 +512,49 @@ public final class RiscvParser {
                 anzahl(mn, a, 0, "");
                 add(t, Op.ECALL, 0, 0, 0, 0, null);
             }
-            default -> throw new ParseError("Unbekannter Befehl '" + teile[0] + "'" + vorschlag(mn));
+            default -> throw new ParseError("Unbekannter Befehl '" + teile[0] + "'"
+                    + mitGrund(AssemblerHints.instruction(mn, a.length == 0 ? null : a[0])));
         }
     }
 
-    private static String vorschlag(String mn) {
-        return switch (mn) {
-            case "move" -> " (gemeint: mv?)";
-            case "subi" -> " (RISC-V hat kein subi: addi mit negativem Wert)";
-            case "muli" -> " (RISC-V hat kein muli: Wert mit li laden, dann mul)";
-            case "b" -> " (gemeint: j?)";
-            case "bge2", "bgte" -> " (gemeint: bge?)";
-            case "push", "pop" -> " (Stack: addi sp, sp, -4 und sw/lw)";
-            default -> "";
-        };
+    private static String mitGrund(String grund) {
+        return grund == null ? "" : " - " + grund;
+    }
+
+    /** The line without character constants like ';' or '['. */
+    private static String ohneZeichenkonstanten(String z) {
+        return z.replaceAll("'.'", "");
+    }
+
+    /** ';' or '@' in an instruction. */
+    private static void fremdeZeichen(String z) {
+        for (char c : ohneZeichenkonstanten(z).toCharArray()) {
+            String text = AssemblerHints.character(c);
+            if (text != null) {
+                throw new ParseError(text);
+            }
+        }
+    }
+
+    /** Load or store with [ ] or with the memory operand first. */
+    private static void speicherSchreibweise(String mn, String z, String[] a) {
+        if (ohneZeichenkonstanten(z).indexOf('[') >= 0) {
+            throw new ParseError(AssemblerHints.squareBrackets());
+        }
+        if (a.length == 2 && MEM.matcher(a[0]).matches() && REG.containsKey(a[1].toLowerCase(Locale.ROOT))) {
+            throw new ParseError(AssemblerHints.swappedOperands(mn, a[1], a[0]));
+        }
     }
 
     private void add(String text, Op op, int rd, int rs1, int rs2, int imm, String marke) {
         befehle.add(new Instruction(zeile, text, op, rd, rs1, rs2, imm, marke));
     }
 
-    private static void anzahl(String mn, String[] a, int n, String form) {
+    private void anzahl(String mn, String[] a, int n, String form) {
         if (a.length != n) {
             throw new ParseError("'" + mn + "' erwartet " + n + " Operand" + (n == 1 ? "" : "en")
-                    + (form.isEmpty() ? "" : " (" + form + ")") + ", gefunden: " + a.length);
+                    + (form.isEmpty() ? "" : " (" + form + ")") + ", gefunden: " + a.length
+                    + (zahlNachRaute ? " - " + AssemblerHints.numberAfterHash() : ""));
         }
     }
 
@@ -546,7 +576,7 @@ public final class RiscvParser {
             if (s.contains("(")) {
                 throw new ParseError("Register erwartet, gefunden Speicheroperand '" + s + "'");
             }
-            throw new ParseError("Unbekanntes Register '" + s + "'");
+            throw new ParseError("Unbekanntes Register '" + s + "'" + mitGrund(AssemblerHints.register(s)));
         }
         return r;
     }
@@ -569,8 +599,12 @@ public final class RiscvParser {
     private static int[] speicher(String s) {
         Matcher m = MEM.matcher(s);
         if (!m.matches()) {
-            throw new ParseError("Speicheroperand der Form offset(register) erwartet, z. B. 0(" + s + ")"
+            throw new ParseError("Speicheroperand der Form offset(register) erwartet, z. B. 0("
+                    + (REG.containsKey(s.toLowerCase(Locale.ROOT)) ? s : "t1") + ")"
                     + (s.matches("[A-Za-z_.$][\\w.$]*") && !REG.containsKey(s) ? "; für Marken zuerst la verwenden" : ""));
+        }
+        if (REG.containsKey(m.group(1).toLowerCase(Locale.ROOT))) {
+            throw new ParseError(AssemblerHints.registerAsOffset(m.group(1), m.group(2)));
         }
         int off = m.group(1).isBlank() ? 0 : (int) zahl(m.group(1), -2048, 2047);
         return new int[]{off, reg(m.group(2))};

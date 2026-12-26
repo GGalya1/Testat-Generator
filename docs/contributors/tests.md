@@ -8,7 +8,7 @@ mvn test -Dtest=CpuTest       # eine Klasse
 | Test | Prüft |
 |---|---|
 | `CpuTest`, `ControlTest`, `FunctionsTest`, `MemoryTest` | Aufgaben und Lösungen mit vielen Seeds |
-| `CodeRunnerTest`, `JavaPythonHintsTest` | Simulator, C-Interpreter, Fehlermeldungen |
+| `CodeRunnerTest`, `JavaPythonHintsTest`, `AssemblerHintsTest` | Simulator, C-Interpreter, Fehlermeldungen |
 | `CodeRunnerExamplesTest` | die Beispiele in `src/test/resources/runner` |
 | `FsmTrainerTest` | „Automat üben“ |
 | `TestatCardsTest` | Karten auf der Startseite passen zu Vorlagen und Typen |

@@ -15,7 +15,10 @@ C:          CParser ──► CChecker ──────► CInterpreter ──
 | `CInterpreter` | führt aus; meldet nur, was von den Werten abhängt (Division durch 0, Index, Endlosschleife) |
 | `PrintfFormat` | zerlegt das Format von `printf` für Prüfung und Ausgabe |
 | `CallingConvention` | Aufrufkonvention im strengen Modus |
-| `JavaPythonHints` | Erklärungen für Gewohnheiten aus Java und Python |
+| `CallTracker` | erklärt den ersten Rücksprung an eine falsche Stelle, siehe [unten](#falscher-rücksprung) |
+| `AssemblerHints` | Texte für typische Fehler in Assembler, z. B. Befehle aus ARM und MIPS |
+| `ForeignSyntax` | findet Java- und Python-Schreibweisen in den Tokens; `CParser` fragt dort nach |
+| `JavaPythonHints` | Texte der Erklärungen für Gewohnheiten aus Java und Python |
 | `Message`, `Report` | Meldung mit Zeile und Spalte, Ergebnis eines Laufs |
 
 Die Aufgaben prüfen mit denselben Klassen ihre Musterlösungen.
@@ -28,11 +31,20 @@ Beispiel: Jemand schreibt `null`. Der Text gehört in `JavaPythonHints`:
 case "null", "None", "NULL" -> "eine int-Variable hat in C immer eine Zahl als Wert (z. B. 0 oder -1)";
 ```
 
+Die Stelle im Code findet eine von drei Klassen:
+
+- `ForeignSyntax`, wenn man sie an den Tokens erkennt (`int[] a`, `for x in a`, `x // 2`). `CParser` ruft die Methode dort auf, wo es
+  sonst eine unklare Meldung gäbe.
+- `CParser`, wenn ein einzelnes Zeichen genügt (`:` nach `if (...)`) oder der gelesene Ausdruck nötig ist (`a, b = b, a`, `arr.length`).
+- `CChecker`, wenn es um Namen geht (`None`, `len(a)`).
+
 Dazu ein Test in `JavaPythonHintsTest`:
 
 ```java
 error("int x = None;", 1, "immer eine Zahl");
 ```
+
+Für Assembler gehört der Text in `AssemblerHints` und der Test in `AssemblerHintsTest`; die Stelle findet `RiscvParser`.
 
 Ein Wort darf nur dort besonders sein, wo es in C ein Fehler wäre. Eine Variable darf weiter `in` oder `len` heißen;
 das sichert der Test `noFalseAlarm`.
@@ -56,6 +68,21 @@ das sichert der Test `noFalseAlarm`.
 | Elemente aller C-Arrays | 50 Millionen |
 | Ausgabe | 500 Zeilen oder 20 000 Zeichen |
 | gezeigte Speicherwörter | 256 |
+
+## Falscher Rücksprung
+
+Die häufigsten Fehler bei Funktionen sehen in Assembler nur wie eine Endlosschleife aus. `CallTracker` merkt sich die offenen
+Aufrufe und nennt den Grund, auch ohne strengen Modus:
+
+| Fehler | Erkannt daran |
+|---|---|
+| Das Hauptprogramm läuft in die Funktion darunter hinein | Rücksprung ohne offenen Aufruf |
+| Das Hauptprogramm endet nach einem Aufruf mit `ret` | Rücksprung ohne offenen Aufruf |
+| Eine Funktion ruft eine andere auf und sichert `ra` nicht | Rücksprung passt zu keinem offenen Aufruf |
+| Rekursion ohne Ende, oder `jal ra, loop` statt `j loop` | über 1000 offene Aufrufe am Schrittlimit |
+
+Am Schrittlimit ist das die Fehlermeldung, sonst ein Hinweis. Gemeldet wird nur der erste Fall, die übrigen folgen daraus.
+Läuft das Programm trotzdem richtig (`ra` steht in einem anderen Register, eine Funktion geht in die nächste über), kommt nichts.
 
 ## Strenger Modus
 

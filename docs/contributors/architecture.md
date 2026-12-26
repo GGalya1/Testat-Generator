@@ -48,5 +48,6 @@ Main, web  ──►  sheet, fsm  ──►  exercise.*  ──►  latex, runne
 | den Text einer Aufgabe ändern | die Klasse der Aufgabe, zu finden über `sheet/Exercises.java` |
 | Name und Beschreibung in „Eigene Auswahl“ ändern | `sheet/Exercises.java` |
 | eine Karte auf der Startseite ändern | `web/TestatCards.java` |
-| eine Fehlermeldung für C-Code ändern | `runner/CParser.java` (Syntax), `CChecker.java` (Namen, Typen), `CInterpreter.java` (Laufzeit), `JavaPythonHints.java` |
+| eine Fehlermeldung für C-Code ändern | `runner/CParser.java` (Syntax), `CChecker.java` (Namen, Typen), `CInterpreter.java` (Laufzeit), `JavaPythonHints.java` (Texte für Java/Python) |
+| eine Fehlermeldung für Assembler ändern | `runner/RiscvParser.java` (Syntax), `AssemblerHints.java` (Texte für typische Fehler), `RiscvMachine.java` (Laufzeit), `CallTracker.java` (falscher Rücksprung) |
 | Semester oder Autor:innen ändern | [new-semester.md](new-semester.md) |
