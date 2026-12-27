@@ -21,4 +21,7 @@ Modell nach Harris & Harris, Kap. 8 (`CacheModel`):
 | `vm` | Offset, VPN, PPN, Größe der Seitentabelle, Übersetzung mit TLB | Übersetzung mit Bits und mit Division |
 
 Zugriffsfolgen werden nur genommen, wenn sie Hits, Verdrängung und Conflict- bzw. Capacity-Misses enthalten.
+Bei `cache-sim` hat die Hälfte der nicht vollassoziativen Caches beide Arten. Sonst könnte man die Miss-Art an der Organisation
+ablesen. Dafür (und bei vollassoziativ) hat der Cache nur 4 Blöcke: Mit 8 passt es kaum in 12 Zugriffe.
+Bei `cache-prog` wechseln Schrittweite, Reihenfolge, Zahl der Durchläufe und Abstand der Arrays.
 Die Zahlen aus den Beispielen von Harris & Harris stehen als Test in `MemoryTest`.

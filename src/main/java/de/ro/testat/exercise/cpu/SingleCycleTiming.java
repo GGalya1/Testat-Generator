@@ -5,13 +5,15 @@ import de.ro.testat.exercise.Exercise;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 
 /**
  * "Rechenleistung und kritischer Pfad" (single-cycle processor). Tc is determined over ALL instruction
- * classes of the processor, not only those in the program. Paths and Tc formula as in the lecture; decoder
+ * classes of the processor, not only those in the program. Half of the exercises use a reduced processor
+ * without lw, so that the critical path has to be found by comparing. Paths and Tc formula as in the lecture; decoder
  * and extend unit are not on any longest path and therefore not in the table.
  *
  * <p>Sources: [HH21, ch. 7], [PH20, ch. 4]. See SOURCES.md.
@@ -91,6 +93,11 @@ public final class SingleCycleTiming implements Exercise {
         }
     }
 
+    /** Processor variants: the whole one from the lecture or without lw. */
+    static final List<Kind> FULL = List.of(Kind.values());
+    static final List<List<Kind>> REDUCED = List.of(List.of(Kind.R, Kind.I, Kind.SW, Kind.BEQ), List.of(Kind.R, Kind.I, Kind.BEQ),
+            List.of(Kind.I, Kind.SW, Kind.BEQ), List.of(Kind.R, Kind.I, Kind.SW), List.of(Kind.I, Kind.SW));
+
     private static final String[] REGS = {"t0", "t1", "t2", "t3", "t4", "t5", "s0", "s1", "a0", "a1"};
     // only what the ALU of the lecture can do: no xor, no shifts
     private static final String[] ALU_OPS = {"add", "sub", "and", "or", "slt"};
@@ -111,26 +118,28 @@ public final class SingleCycleTiming implements Exercise {
 
     @Override
     public Part generate(Random rng) {
-        Map<Comp, Integer> d = new EnumMap<>(Comp.class);
-        for (Comp c : Comp.values()) {
-            d.put(c, c.lo + 5 * rng.nextInt((c.hi - c.lo) / 5 + 1));
+        List<Kind> kinds = rng.nextBoolean() ? FULL : REDUCED.get(rng.nextInt(REDUCED.size()));
+        Map<Comp, Integer> d = delays(rng);
+        while (critical(kinds, d) == null) {
+            d = delays(rng);
         }
-        List<Line> prog = program(rng);
+        List<Line> prog = program(rng, kinds);
         Line asked = prog.get(rng.nextInt(prog.size()));
 
-        Kind crit = Kind.LW;
-        for (Kind k : Kind.values()) {
-            if (k.delay(d) > crit.delay(d)) {
-                crit = k;
-            }
-        }
+        Kind crit = critical(kinds, d);
         int tc = crit.delay(d);
         int n = prog.size();
-        boolean critInProgram = prog.stream().anyMatch(l -> l.kind() == Kind.LW);
+        boolean critInProgram = prog.stream().anyMatch(l -> l.kind() == crit);
 
         // --- exercise
         StringBuilder a = new StringBuilder();
-        a.append("Gegeben sei folgendes RISC-V-Programm, das auf dem Ein-Takt-Prozessor aus der Vorlesung ausgeführt wird:\n");
+        if (kinds == FULL) {
+            a.append("Gegeben sei folgendes RISC-V-Programm, das auf dem Ein-Takt-Prozessor aus der Vorlesung ausgeführt wird:\n");
+        } else {
+            a.append("Eine vereinfachte Fassung des Ein-Takt-Prozessors aus der Vorlesung unterstützt nur noch diese Befehle: ")
+                    .append(kinds.stream().map(k -> k.label).collect(Collectors.joining(", ")))
+                    .append(". Der Datenpfad ist sonst unverändert. Darauf wird folgendes RISC-V-Programm ausgeführt:\n");
+        }
         a.append("\\begin{lstlisting}\n")
                 .append(prog.stream().map(Line::text).collect(Collectors.joining("\n")))
                 .append("\n\\end{lstlisting}\n");
@@ -151,10 +160,12 @@ public final class SingleCycleTiming implements Exercise {
         l.append("\\item ").append(n).append(" Takte: Der Ein-Takt-Prozessor führt genau eine Instruktion pro Takt aus.\n");
         l.append("\\item \\texttt{").append(asked.text()).append("} (").append(asked.kind().label).append("): ")
                 .append(pathText(asked.kind(), d)).append("\\\\\n").append(asked.kind().grund).append("\n");
-        l.append("\\item Die Befehlsklassen im Vergleich:\\\\[4pt]\n").append(kindTable(d, crit));
+        l.append("\\item Die Befehlsklassen im Vergleich:\\\\[4pt]\n").append(kindTable(kinds, d, crit));
         l.append("\\\\[4pt]$T_c = ").append(tc).append("$\\,ps, festgelegt durch ").append(crit.label)
-                .append(": Der Takt muss für \\emph{jede} Instruktion reichen, die der Prozessor ausführen kann, ")
-                .append("und ").append(crit.label).append(" greift zweimal auf den Speicher zu (Befehl holen und Daten lesen).");
+                .append(": Der Takt muss für \\emph{jede} Instruktion reichen, die der Prozessor ausführen kann")
+                .append(crit == Kind.LW ? ", und " + crit.label + " greift zweimal auf den Speicher zu (Befehl holen und Daten lesen)."
+                        : ". Ohne \\texttt{lw} liegt kein lesender Zugriff auf den Datenspeicher "
+                        + "mehr auf dem längsten Pfad.");
         if (!critInProgram) {
             l.append(" \\textbf{Achtung:} ").append(crit.label)
                     .append(" kommt im Programm nicht vor -- $T_c$ ist trotzdem dieser Wert, nicht die längste Instruktion des Programms.");
@@ -163,15 +174,43 @@ public final class SingleCycleTiming implements Exercise {
         l.append("\\item $").append(n).append(" \\cdot ").append(tc).append("\\,\\mathrm{ps} = ").append(n * tc).append("\\,\\mathrm{ps}$\n");
         l.append("\\end{enumerate}\n");
 
-        String frage = prog.stream().map(Line::text).collect(Collectors.joining("; ")) + " | Pfad: " + asked.text();
-        String antwort = n + " Takte, Tc=" + tc + "ps (" + crit.name().toLowerCase() + "), Gesamt=" + (n * tc) + "ps";
+        String frage = prog.stream().map(Line::text).collect(Collectors.joining("; ")) + " | Pfad: " + asked.text()
+                + (kinds == FULL ? "" : " | nur " + kinds.stream().map(k -> k.name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(", ")));
+        String antwort = n + " Takte, Tc=" + tc + "ps (" + crit.name().toLowerCase(Locale.ROOT) + "), Gesamt=" + (n * tc) + "ps";
         return new Part("Rechenleistung und kritischer Pfad", a.toString(), l.toString(), frage, antwort);
     }
 
-    /** 3-5 instructions; about 40 % without lw, to show that Tc does not depend on the program. */
-    static List<Line> program(Random rng) {
+    private static Map<Comp, Integer> delays(Random rng) {
+        Map<Comp, Integer> d = new EnumMap<>(Comp.class);
+        for (Comp c : Comp.values()) {
+            d.put(c, c.lo + 5 * rng.nextInt((c.hi - c.lo) / 5 + 1));
+        }
+        return d;
+    }
+
+    /** Slowest class, or null if two are equally slow. */
+    static Kind critical(List<Kind> kinds, Map<Comp, Integer> d) {
+        Kind best = null;
+        boolean unique = true;
+        for (Kind k : kinds) {
+            int diff = best == null ? 1 : k.delay(d) - best.delay(d);
+            if (diff > 0) {
+                best = k;
+                unique = true;
+            } else if (diff == 0) {
+                unique = false;
+            }
+        }
+        return unique ? best : null;
+    }
+
+    /**
+     * 3-5 supported instructions; about 40 % without lw even if there is one, to show that Tc does not
+     * depend on the program. beq never occurs because there are no labels.
+     */
+    static List<Line> program(Random rng, List<Kind> kinds) {
         int n = 3 + rng.nextInt(3);
-        boolean withLoad = rng.nextInt(10) < 6;
+        boolean withLoad = kinds.contains(Kind.LW) && rng.nextInt(10) < 6;
         List<Line> out = new ArrayList<>();
         int loadAt = withLoad ? rng.nextInt(n) : -1;
         for (int i = 0; i < n; i++) {
@@ -183,6 +222,9 @@ public final class SingleCycleTiming implements Exercise {
                 continue;
             }
             int k = rng.nextInt(10);
+            while (k < 4 && !kinds.contains(Kind.R) || k >= 8 && !kinds.contains(Kind.SW)) {
+                k = rng.nextInt(10);
+            }
             if (k < 4) {
                 out.add(new Line(ALU_OPS[rng.nextInt(ALU_OPS.length)] + " " + rd + ", " + r1 + ", " + r2, Kind.R));
             } else if (k < 8) {
@@ -211,10 +253,10 @@ public final class SingleCycleTiming implements Exercise {
         return names + ":\\\\ $" + syms + " = " + nums + " = " + k.delay(d) + "\\,\\mathrm{ps}$";
     }
 
-    private static String kindTable(Map<Comp, Integer> d, Kind crit) {
+    private static String kindTable(List<Kind> kinds, Map<Comp, Integer> d, Kind crit) {
         StringBuilder sb = new StringBuilder("\\begin{tabular}{lp{10.5cm}r}\n\\hline\n");
         sb.append("\\textbf{Klasse} & \\textbf{Pfad} & \\textbf{ps} \\\\\n\\hline\n");
-        for (Kind k : Kind.values()) {
+        for (Kind k : kinds) {
             String path = k.path.stream().map(h -> "$" + h.comp().sym + "$").collect(Collectors.joining(" + "));
             String sum = Integer.toString(k.delay(d));
             sb.append(k.label).append(" & ").append(path).append(" & ")

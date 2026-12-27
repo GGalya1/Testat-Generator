@@ -16,7 +16,8 @@ import java.util.TreeSet;
 
 /**
  * "Cache-Zugriffe nachvollziehen": a read sequence on a small cache with hits, evictions and at least one
- * conflict (or capacity) miss. Checked by a second, independent LRU simulation.
+ * conflict (or capacity) miss. Half of the caches that are not fully associative get both kinds, so the
+ * kind of a miss cannot be read off the organisation. Checked by a second, independent LRU simulation.
  *
  * <p>Sources: [HH21, ch. 8], [Hill87], [HS89]. See SOURCES.md.
  */
@@ -43,7 +44,11 @@ public final class CacheSimulation implements Exercise {
     static final List<Config> DIREKT = List.of(new Config(8, 1, 1), new Config(8, 2, 1), new Config(16, 2, 1), new Config(16, 4, 1));
     static final List<Config> ASSOZIATIV = List.of(new Config(8, 1, 2), new Config(16, 1, 2), new Config(16, 2, 2),
             new Config(16, 1, 4), new Config(16, 2, 4));
-    static final List<Config> VOLL = List.of(new Config(4, 1, 4), new Config(8, 2, 4), new Config(16, 4, 4), new Config(8, 1, 8));
+    // at most 4 blocks: with 8 only one pattern fits into 12 accesses (9 compulsory, 1 capacity, 2 hits)
+    static final List<Config> VOLL = List.of(new Config(4, 1, 4), new Config(8, 2, 4), new Config(16, 4, 4));
+    /** For capacity and conflict misses in one sequence; 4 blocks for the same reason. */
+    static final List<Config> MIXED_DIRECT = List.of(new Config(8, 2, 1), new Config(16, 4, 1));
+    static final List<Config> MIXED_ASSOCIATIVE = List.of(new Config(8, 2, 2), new Config(16, 4, 2));
 
     private final String auswahl;
 
@@ -75,9 +80,14 @@ public final class CacheSimulation implements Exercise {
     @Override
     public Part generate(Random rng) {
         String art = auswahl.equals("zufall") ? List.of("direkt", "direkt", "assoziativ", "assoziativ", "voll").get(rng.nextInt(5)) : auswahl;
-        List<Config> pool = art.equals("direkt") ? DIREKT : art.equals("assoziativ") ? ASSOZIATIV : VOLL;
+        boolean mixed = !art.equals("voll") && rng.nextBoolean();
+        List<Config> pool = switch (art) {
+            case "direkt" -> mixed ? MIXED_DIRECT : DIREKT;
+            case "assoziativ" -> mixed ? MIXED_ASSOCIATIVE : ASSOZIATIV;
+            default -> VOLL;
+        };
         Config k = pool.get(rng.nextInt(pool.size()));
-        List<Integer> folge = folge(k, rng);
+        List<Integer> folge = mixed ? mixedSequence(k, rng) : folge(k, rng);
         CacheModel c = k.cache();
         List<CacheModel.Access> z = new ArrayList<>();
         for (int a : folge) {
@@ -187,6 +197,32 @@ public final class CacheSimulation implements Exercise {
             }
         }
         throw new IllegalStateException("Keine geeignete Zugriffsfolge gefunden für " + k);
+    }
+
+    /** Access sequence with at least one capacity and one conflict miss. */
+    static List<Integer> mixedSequence(Config k, Random rng) {
+        CacheModel model = k.cache();
+        for (int attempt = 0; attempt < 5000; attempt++) {
+            // one or two blocks more than fit into the cache, spread over all sets
+            Set<Integer> blocks = new TreeSet<>();
+            int count = model.bloecke() + 1 + rng.nextInt(2);
+            while (blocks.size() < count) {
+                blocks.add(rng.nextInt(4 * model.bloecke()));
+            }
+            List<Integer> pool = new ArrayList<>(blocks);
+            int length = 10 + rng.nextInt(3);
+            List<Integer> f = new ArrayList<>();
+            while (f.size() < length) {
+                int adr = pool.get(rng.nextInt(pool.size())) * model.blockBytes + 4 * rng.nextInt(k.blockWorte());
+                if (f.isEmpty() || f.get(f.size() - 1) != adr) {
+                    f.add(adr);
+                }
+            }
+            if (geeignet(k, f) && CacheModel.klassifiziere(k.cache(), f).contains(CacheModel.MissKind.CAPACITY)) {
+                return f;
+            }
+        }
+        throw new IllegalStateException("Keine Zugriffsfolge mit Capacity- und Conflict-Miss gefunden für " + k);
     }
 
     private static boolean geeignet(Config k, List<Integer> f) {

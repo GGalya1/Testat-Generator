@@ -5,11 +5,11 @@ import java.util.Random;
 
 /**
  * Random recursive function int f(int n) of fixed shapes, with C code, value and RISC-V model solution
- * (n and result in a0, ra and s registers on the stack). Used by {@link StackTrace} and {@link RecursionForms}.
+ * (n and result in a0, ra and s registers on the stack). Used by {@link RecursionForms}.
  */
 final class RecursiveFunction {
 
-    /** Shape of the recursion. eineRekursion = one call per level (for the stack exercise). */
+    /** Shape of the recursion. eineRekursion = one call per level. */
     enum Form {
         /** n &lt; c ? b : (n + a) * f(n - 1) */
         PROD(true),
@@ -45,11 +45,6 @@ final class RecursiveFunction {
         this.c = c;
     }
 
-    static RecursiveFunction zufall(Random rng, boolean nurEineRekursion) {
-        List<Form> formen = nurEineRekursion ? List.of(Form.PROD, Form.SUMME, Form.LINEAR) : List.of(Form.values());
-        return mit(formen.get(rng.nextInt(formen.size())), rng);
-    }
-
     /** Random constants and name for a fixed shape. */
     static RecursiveFunction mit(Form f, Random rng) {
         String name = NAMEN.get(rng.nextInt(NAMEN.size()));
@@ -59,27 +54,6 @@ final class RecursiveFunction {
             case LINEAR -> new RecursiveFunction(f, name, 2 + rng.nextInt(2), 1 + rng.nextInt(2), 0);
             case FIB -> new RecursiveFunction(f, name, rng.nextInt(3), 0, 2);
             case FIB_MUL -> new RecursiveFunction(f, name, 2 + rng.nextInt(2), 1 + rng.nextInt(2), 2);
-        };
-    }
-
-    /** Value in 32-bit arithmetic as in C. */
-    int wert(int n) {
-        return switch (form) {
-            case PROD -> n < c ? b : (n + a) * wert(n - 1);
-            case SUMME -> n <= 0 ? b : a * n + wert(n - 1);
-            case LINEAR -> n == 0 ? b : a * wert(n - 1) + n;
-            case FIB -> n < 2 ? n : wert(n - 1) + wert(n - 2) + a;
-            case FIB_MUL -> n < 2 ? b : wert(n - 1) + a * wert(n - 2);
-        };
-    }
-
-    /** Base case reached? */
-    boolean basis(int n) {
-        return switch (form) {
-            case PROD -> n < c;
-            case SUMME -> n <= 0;
-            case LINEAR -> n == 0;
-            case FIB, FIB_MUL -> n < 2;
         };
     }
 
@@ -105,23 +79,8 @@ final class RecursiveFunction {
                 + "}\n";
     }
 
-    /**
-     * Model solution with a main program calling f(k). markiereBasis: mark the base-case instruction with (*)
-     * (breakpoint for the stack exercise).
-     */
-    AsmText asm(int k, boolean markiereBasis) {
-        AsmText t = new AsmText();
-        t.marke("main");
-        t.b("addi a0, zero, " + k, "Argument n = " + k);
-        t.b("jal  ra, " + name, "Aufruf");
-        t.b("addi a7, zero, 10", "Programmende");
-        t.b("ecall");
-        t.raw("");
-        return t.anhaengen(funktion(markiereBasis));
-    }
-
-    /** The function only (without main program). */
-    AsmText funktion(boolean markiereBasis) {
+    /** The function without main program. */
+    AsmText funktion() {
         boolean zwei = !form.eineRekursion;
         AsmText t = new AsmText();
         t.marke(name);
@@ -138,9 +97,6 @@ final class RecursiveFunction {
         }
         if (form == Form.FIB) {
             t.b("jal  zero, L2", "Basisfall: Ergebnis n steht schon in a0");
-        } else if (markiereBasis) {
-            t.markiert("addi a0, zero, " + b, "Basisfall");
-            t.b("jal  zero, L2");
         } else {
             t.b("addi a0, zero, " + b, "Basisfall");
             t.b("jal  zero, L2");
@@ -180,10 +136,5 @@ final class RecursiveFunction {
         t.marke("L2");
         ConventionCheck.epilog(t, zwei ? 2 : 1);
         return t;
-    }
-
-    /** Size of a stack frame in bytes. */
-    int rahmen() {
-        return ConventionCheck.rahmen(form.eineRekursion ? 1 : 2);
     }
 }

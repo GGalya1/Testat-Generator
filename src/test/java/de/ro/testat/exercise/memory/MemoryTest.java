@@ -1,6 +1,7 @@
 package de.ro.testat.exercise.memory;
 
 import de.ro.testat.exercise.Exercise;
+import de.ro.testat.sheet.Templates;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -28,6 +29,38 @@ class MemoryTest {
                 assertTrue(!a.aufgabe().contains("Miss-Rate $"), e.describe());
             }
         }
+    }
+
+    /** This seed used to find no sequence for the fully associative cache with 8 blocks. */
+    @Test
+    void everySeedGivesASequence() {
+        assertEquals(5, Templates.get("speicherhierarchie").orElseThrow().generate(0x90d9592d7d42f72dL).size());
+        for (long seed = 0; seed < 3000; seed++) {
+            for (CacheSimulation.Config k : CacheSimulation.VOLL) {
+                CacheSimulation.folge(k, new Random(seed * 0x9E3779B97F4A7C15L));
+            }
+        }
+    }
+
+    /** "Not fully associative, so conflict" must not work as a rule, and capacity misses occur in both programs. */
+    @Test
+    void missKindsCannotBeGuessed() {
+        int both = 0;
+        int loop = 0;
+        int array = 0;
+        int allMiss = 0;
+        for (long seed = 0; seed < 400; seed++) {
+            long s = seed * 0x9E3779B97F4A7C15L;
+            String kinds = new CacheSimulation(seed % 2 == 0 ? "direkt" : "assoziativ").generate(new Random(s)).antwort().split(" ")[0];
+            both += kinds.contains("A") && kinds.contains("K") ? 1 : 0;
+            loop += new CacheProgram("schleife").generate(new Random(s)).antwort().matches(".*=\\d+/0/\\d+") ? 0 : 1;
+            String answer = new CacheProgram("array").generate(new Random(s)).antwort();
+            array += answer.matches(".*=\\d+/0/\\d+") ? 0 : 1;
+            allMiss += answer.matches("A (\\d+)/\\1, .*") ? 1 : 0;
+        }
+        assertTrue(both > 120 && both < 280, "Capacity und Conflict: " + both + " von 400");
+        assertTrue(loop > 120 && array > 80, "Capacity: Schleife " + loop + ", Array " + array + " von 400");
+        assertTrue(allMiss < 140, "Array, Cache A mit 100 % Misses: " + allMiss + " von 400");
     }
 
     /** Harris &amp; Harris example: direct mapped, 8 words, b = 1, loop 5x lw 0x4, 0xC, 0x8 -&gt; 3/15. */

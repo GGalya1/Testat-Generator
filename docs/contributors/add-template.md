@@ -31,11 +31,11 @@ Unter Windows `;` statt `:` im `-cp`. In `fingerprints.txt` dürfen sich nur `vo
 
 ## Vorlage auf der Startseite
 
-Dort stehen genau die Testate aus `web/TestatCards.java`, nicht alle Vorlagen. Um z. B. bei Testat 3 die Vorlage mit dem
-ausgedachten Befehl anzubieten, dort `"prozessor"` durch `"prozessor-neu"` ersetzen:
+Dort stehen genau die Testate aus `web/TestatCards.java`, nicht alle Vorlagen. Um z. B. bei Testat 3 einen Befehl der
+Vorlesung statt eines ausgedachten zu nehmen, dort `"prozessor-neu"` durch `"prozessor"` ersetzen:
 
 ```java
-new Card(3, "prozessor-neu",
+new Card(3, "prozessor",
         List.of("Ein-Takt-Prozessor: Timing", "Mehrtakt-Steuerwerk erweitern", "Pipeline-Hazards"),
         List.of("eintakt", "mehrtakt", "mehrtakt-neu", "hazards")),
 ```

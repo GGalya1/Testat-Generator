@@ -3,8 +3,10 @@ package de.ro.testat.exercise.functions;
 import de.ro.testat.exercise.Exercise;
 import de.ro.testat.exercise.Selection;
 import de.ro.testat.runner.RiscvParser;
+import de.ro.testat.util.JdkRandom;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +14,7 @@ import java.util.Random;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FunctionsTest {
@@ -74,17 +77,55 @@ class FunctionsTest {
     /** Listing addresses as in RARS: each instruction 4 bytes, jal return addresses match. */
     @Test
     void stackTraceAddressesMatchParser() {
+        Set<String> firstSaved = new HashSet<>();
         for (long seed = 0; seed < 200; seed++) {
-            RecursiveFunction f = RecursiveFunction.zufall(new Random(seed), true);
-            AsmText t = f.asm(3, true);
+            Random r = new Random(seed * 0x9E3779B97F4A7C15L);
+            ComposedRecursion f = ComposedRecursion.forStack(r);
+            List<String> frame = new ArrayList<>(f.frame());
+            JdkRandom.mischen(frame, r);
+            firstSaved.add(frame.get(0));
+            AsmText t = StackTrace.program(f, frame);
             RiscvParser.Program p = t.programm();
             long befehle = t.zeilen().stream().filter(z -> z.befehl() != null).count();
             assertEquals(befehle, (long) p.befehle().size(), "keine Pseudobefehle, die RARS aufteilt");
             assertTrue(t.listing(true, false).contains("00400000"));
-            // expected stack can be built and ends at the base case
-            List<StackTrace.Entry> st = StackTrace.erwartet(f, 3, 0x7FFF_F000, 42, t);
-            assertEquals(0, st.size() % 2);
-            assertEquals(0x7FFF_F000 - 4, st.get(0).adresse());
+            // one frame per call, without gaps
+            List<StackTrace.Entry> st = StackTrace.erwartet(f, frame, 0x7FFF_F000, new int[]{42, 43}, t);
+            assertEquals(f.arguments().size() * frame.size(), st.size());
+            for (int i = 0; i < st.size(); i++) {
+                assertEquals(0x7FFF_F000 - 4 * (i + 1), st.get(i).adresse());
+            }
+        }
+        assertTrue(firstSaved.size() >= 2, "Reihenfolge im Rahmen wechselt: " + firstSaved);
+    }
+
+    /** Composed functions: a value always survives the call, and there are many different ones. */
+    @Test
+    void composedRecursionIsVaried() {
+        Set<String> functions = new HashSet<>();
+        for (long seed = 0; seed < 300; seed++) {
+            ComposedRecursion f = ComposedRecursion.forTranslation(new Random(seed * 0x9E3779B97F4A7C15L));
+            assertTrue(!f.saved().isEmpty());
+            assertTrue(f.arguments().size() >= 4, f.cCode());
+            functions.add(f.cCode().replace(f.name, "f"));
+        }
+        assertTrue(functions.size() >= 280, "verschiedene Funktionen: " + functions.size());
+    }
+
+    /** The condition of a composed loop is sometimes true and sometimes false, and the loop changes something. */
+    @Test
+    void composedLoopsHaveAnEffect() {
+        ArrayToAssembler ex = new ArrayToAssembler("baukasten");
+        for (long seed = 0; seed < 500; seed++) {
+            Exercise.Part p = ex.generate(new Random(seed * 0x9E3779B97F4A7C15L));
+            assertFalse(p.antwort().equals("a0=0"), p.frage());
+        }
+        int[] a = {0, -3, 5, 9}; // only the 0 is even: result stays 0, as if the loop did nothing
+        for (long seed = 0; seed < 500; seed++) {
+            ComposedLoop l = ComposedLoop.draw(new Random(seed * 0x9E3779B97F4A7C15L));
+            if (l.condition == ComposedLoop.Condition.A_EVEN && !l.action.inMemory() && l.value == ComposedLoop.Value.SCALED) {
+                assertFalse(l.hasEffect(a, new int[4], 0));
+            }
         }
     }
 

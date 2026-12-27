@@ -26,7 +26,7 @@ Du brauchst Java 17 oder neuer, die [`.werk`-Datei](werk-file.md) deiner Gruppe 
 |---|---|
 | 1 Grundlagen Assembler | `grundlagen` |
 | 2 Funktionen und Speicher | `funktionen` |
-| 3 Prozessor | `prozessor` oder `prozessor-neu` (ausgedachter Befehl) |
+| 3 Prozessor | `prozessor-neu` (mit einem Befehl der Vorlesung: `prozessor`) |
 | 4 Speicherhierarchie | `speicherhierarchie` |
 
 Ohne `--vorlage` kommt `kodierung` (nur Befehlskodierung). Weitere: [choose-exercises.md](choose-exercises.md).

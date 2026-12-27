@@ -60,13 +60,13 @@ public final class Exercises {
         register("mehrtakt-neu", new Info("Mehrtakt-Steuerwerk erweitern: neuer Befehl", "Nicht aus der Vorlesung",
                 "Befehle, z. B. jalm,lwi, oder zufall"), NewInstructionFsm::new);
         register("rekursion", new Info("Rekursive Funktion in RISC-V", "Aufrufkonvention, Stack",
-                "prod, summe, linear, fib, fib_mul, potenz, ggt, ziffern, bits, collatz, binom, bereich oder zufall"),
+                "prod, summe, linear, fib, fib_mul, potenz, ggt, ziffern, bits, collatz, binom, bereich, baukasten oder zufall"),
                 RecursionToAssembler::new);
         register("aufruf", new Info("Funktionsaufruf", "Blattfunktion und Aufrufer mit Schleife oder Bedingung",
                 "summe, zählen, iteration, zwei_aufrufe, bedingt oder zufall"), CallToAssembler::new);
         register("stack", new Info("Stackinhalt", "Stack einer rekursiven Funktion nachvollziehen", ""), arg -> new StackTrace());
         register("array", new Info("Schleife über ein Array", "C -> RISC-V",
-                "skalarprodukt, summe_größer, maximum, zählen, umrechnen, umdrehen, präfixsumme oder zufall"),
+                "skalarprodukt, summe_größer, maximum, zählen, umrechnen, umdrehen, präfixsumme, baukasten oder zufall"),
                 ArrayToAssembler::new);
         register("shift", new Info("Multiplikation und Division durch Shift", "", ""), arg -> new ShiftArithmetic());
         register("cache-bits", new Info("Cache-Parameter", "Blöcke, Sets, Bitbreiten, Speicherbedarf, Adresszerlegung",

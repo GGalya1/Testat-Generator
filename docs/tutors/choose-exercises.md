@@ -16,8 +16,8 @@ java -jar testat-generator.jar group_A.werk --vorlage spruenge
 |---|---|
 | `grundlagen` | Testat 1: `asm2bin` `bin2asm` `c2asm` `asm2c` |
 | `funktionen` | Testat 2: `rekursion` `aufruf` `stack` `array` |
-| `prozessor` | Testat 3: `eintakt` `mehrtakt` `hazards` |
-| `prozessor-neu` | Testat 3 mit ausgedachtem Befehl: `eintakt` `mehrtakt-neu` `hazards` |
+| `prozessor-neu` | Testat 3: `eintakt` `mehrtakt-neu` `hazards` |
+| `prozessor` | wie Testat 3, aber mit einem Befehl der Vorlesung: `eintakt` `mehrtakt` `hazards` |
 | `speicherhierarchie` | Testat 4: `cache-bits` `cache-sim` `cache-prog` `amat` `vm` |
 | `kodierung` (Standard) | `asm2bin` `bin2asm` |
 | `kodierung-stufen` | `asm2bin` leicht, mittel, schwer, dazu `bin2asm` |
@@ -44,15 +44,18 @@ Ohne Parameter ist alles zufällig. Mehrere Werte mit Komma trennen.
 |---|---|
 | `asm2bin`, `bin2asm` | Klasse `R` `I` `Shift` `Load` `jalr` `S` `B` `U` `J` oder ein Befehl wie `beq` |
 | `c2asm`, `asm2c` | `if`, `schleife` oder genauer: `if-if` `if-elseif` `if-else` `while` `for` `do-while` |
-| `rekursion` | `prod` `summe` `linear` `fib` `fib_mul` `potenz` `ggt` `ziffern` `bits` `collatz` `binom` `bereich` |
+| `rekursion` | `prod` `summe` `linear` `fib` `fib_mul` `potenz` `ggt` `ziffern` `bits` `collatz` `binom` `bereich` `baukasten` |
 | `aufruf` | `summe` `zählen` `iteration` `zwei_aufrufe` `bedingt` |
-| `array` | `skalarprodukt` `summe_größer` `maximum` `zählen` `umrechnen` `umdrehen` `präfixsumme` |
+| `array` | `skalarprodukt` `summe_größer` `maximum` `zählen` `umrechnen` `umdrehen` `präfixsumme` `baukasten` |
 | `mehrtakt` | `sw` `add` `sub` `and` `or` `mul` `addi` `andi` `ori` `beq` `jal` oder Klasse `R` `I` |
 | `mehrtakt-neu` | `jalr` `lwr` `lwpc` `swpc` `lwi` `swi` `jrr` `jalrr` `jm` `jalm` `jmpc` |
 | `cache-bits` | `vorwärts` `rückwärts` (nur einer) |
 | `cache-sim` | `direkt` `assoziativ` `voll` (nur einer) |
 | `cache-prog` | `schleife` `array` (nur einer) |
 | `stack` `shift` `eintakt` `hazards` `amat` `schreiben` `vm` | keine Parameter |
+
+`baukasten` heißt: aus Bausteinen zusammengesetzt, fast jedes Blatt ist anders. Ohne Parameter kommt das bei `rekursion` und
+`array` in zwei von drei Fällen, sonst eine bekannte Form. Bei `mehrtakt-neu` wird der Befehl ohne Parameter immer zusammengesetzt.
 
 `shift` und `schreiben` stehen in keiner Vorlage, nur über `--aufgaben`.
 

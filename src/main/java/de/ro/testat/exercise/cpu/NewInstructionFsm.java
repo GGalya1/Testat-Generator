@@ -24,7 +24,8 @@ import java.util.stream.Collectors;
  * "Neuer Befehl im Mehrtakt-Steuerwerk": a (usually invented) instruction from known building blocks is
  * added to the FSM. The solution is computed ({@link Datapath#shortest}), existing states are reused and
  * the result is checked with {@link Datapath#simulate}. New instructions: add to {@link #CATALOG};
- * impossible ones are discarded automatically.
+ * impossible ones are discarded automatically. Without a parameter most instructions are put together from
+ * building blocks ({@link #composed}), so there is no short list of answers to learn by heart.
  */
 public final class NewInstructionFsm implements Exercise {
 
@@ -46,6 +47,19 @@ public final class NewInstructionFsm implements Exercise {
             new Instr("jalm", "jalm rd, imm(rs1)", "I-Typ", null, new Goal("pc+4", "M[rs1+imm]", null, null)),
             new Instr("jmpc", "jmpc imm", "I-Typ (rd und rs1 werden nicht verwendet)", null, new Goal(null, "M[pc+imm]", null, null)));
 
+    /** Name of a composed instruction, as for own instructions in "Automat üben". */
+    static final String COMPOSED_NAME = "neu";
+
+    // building blocks; "Automat üben" offers the same ones (FsmCatalog), so every instruction can be practised there
+    static final List<String> RD_BLOCKS = List.of("pc+4", "pc+imm", "rs1+imm", "rs1+rs2", "M[rs1+imm]", "M[rs1+rs2]", "M[pc+imm]",
+            "M[M[rs1+imm]]");
+    static final List<String> PC_BLOCKS = List.of("pc+imm", "rs1+imm", "rs1+rs2", "M[rs1+imm]", "M[pc+imm]");
+    static final List<String> MEM_BLOCKS = List.of("rs1+imm", "pc+imm", "M[rs1+imm]");
+
+    /** Effects of lw, sw, add, addi and jal: not new. */
+    private static final Set<Goal> LECTURE = Set.of(new Goal("M[rs1+imm]", null, null, null), new Goal(null, null, "rs1+imm", "rs2"),
+            new Goal("rs1+rs2", null, null, null), new Goal("rs1+imm", null, null, null), new Goal("pc+4", "pc+imm", null, null));
+
     /** Opcodes reserved for custom extensions (custom-0 to custom-3). */
     static final List<String> CUSTOM_OPCODES = List.of("0001011", "0101011", "1011011", "1111011");
 
@@ -54,7 +68,7 @@ public final class NewInstructionFsm implements Exercise {
     /** What the given FSM already contains. */
     public enum Given {
         FETCH_DECODE("nur Fetch und Decode", State.S0, State.S1),
-        WITH_LW("Fetch, Decode und die Zustände für \\texttt{lw}", State.S0, State.S1, State.S2, State.S3, State.S4);
+        WITH_LW("Fetch, Decode und den Zuständen für \\texttt{lw}", State.S0, State.S1, State.S2, State.S3, State.S4);
 
         final String text;
         final List<State> states;
@@ -129,7 +143,67 @@ public final class NewInstructionFsm implements Exercise {
     // --- Planning ---
 
     public static synchronized Optional<Plan> plan(Instr ins, Given given) {
-        return CACHE.computeIfAbsent(ins.mnemonic() + "|" + given, k -> compute(ins, given));
+        return CACHE.computeIfAbsent(ins.mnemonic() + "|" + ins.goal() + "|" + given, k -> compute(ins, given));
+    }
+
+    /**
+     * Instruction with these effects (null = none). Empty if it is a lecture instruction, no format fits or the
+     * effect is ambiguous: only one or two effects, and no reading next to a memory write (old or new value?).
+     * At least one operand must be used, so "rd = PC + 4" alone does not count.
+     */
+    static Optional<Instr> compose(String rd, String pc, String mem) {
+        int effects = (rd != null ? 1 : 0) + (pc != null ? 1 : 0) + (mem != null ? 1 : 0);
+        String all = rd + " " + pc + " " + mem;
+        boolean reads = (rd + " " + pc).contains("M[");
+        boolean rs1 = all.contains("rs1");
+        boolean rs2 = all.contains("rs2") || mem != null;
+        boolean imm = all.contains("imm");
+        if (effects < 1 || effects > 2 || !rs1 && !rs2 && !imm || mem != null && reads || rd != null && rs2 && imm) {
+            return Optional.empty(); // no lecture format has rd, rs2 and an immediate
+        }
+        Goal goal = new Goal(rd, pc, mem, mem == null ? null : "rs2");
+        if (LECTURE.contains(goal)) {
+            return Optional.empty();
+        }
+        for (Instr known : CATALOG) {
+            if (known.goal().equals(goal)) {
+                return Optional.of(known);
+            }
+        }
+        String type = rs2 && imm ? "S" : rs2 ? "R" : !rs1 && imm && pc != null ? "J" : "I";
+        List<String> unused = new ArrayList<>();
+        if (rd == null && !type.equals("S")) {
+            unused.add("rd");
+        }
+        if (!rs1 && !type.equals("J")) {
+            unused.add("rs1");
+        }
+        String target = rd != null ? "rd, " : "";
+        String operands = switch (type) {
+            case "R" -> target + "rs1, rs2";
+            case "S" -> rs1 ? "rs2, imm(rs1)" : "rs2, imm";
+            case "I" -> target + (rs1 ? "imm(rs1)" : "imm");
+            default -> target + "imm";
+        };
+        return Optional.of(new Instr(COMPOSED_NAME, COMPOSED_NAME + " " + operands, type + "-Typ" + (unused.isEmpty() ? ""
+                : " (" + String.join(" und ", unused) + (unused.size() > 1 ? " werden" : " wird") + " nicht verwendet)"), null, goal));
+    }
+
+    /** Random instruction from building blocks that needs 2 or 3 new states and 4 to 6 cycles. */
+    static Plan composed(Random rng, Given given) {
+        for (int attempt = 0; attempt < 5000; attempt++) {
+            Optional<Instr> ins = compose(block(RD_BLOCKS, rng), block(PC_BLOCKS, rng), block(MEM_BLOCKS, rng));
+            Optional<Plan> p = ins.isPresent() ? plan(ins.get(), given) : Optional.empty();
+            if (p.isPresent() && p.get().newStates() >= 2 && p.get().newStates() <= 3 && p.get().cycles() >= 4 && p.get().cycles() <= 6) {
+                return p.get();
+            }
+        }
+        throw new IllegalStateException("Keinen passenden Befehl gefunden");
+    }
+
+    /** A block, or null (no effect) in half of the cases. */
+    private static String block(List<String> blocks, Random rng) {
+        return rng.nextBoolean() ? null : blocks.get(rng.nextInt(blocks.size()));
     }
 
     private static Optional<Plan> compute(Instr ins, Given given) {
@@ -253,9 +327,8 @@ public final class NewInstructionFsm implements Exercise {
 
     // --- Exercise ---
 
-    @Override
-    public Part generate(Random rng) {
-        Given given = rng.nextBoolean() ? Given.WITH_LW : Given.FETCH_DECODE;
+    /** One of the instructions given as parameter; the other FSM if none of them needs a new state in this one. */
+    private Plan chosen(Random rng, Given given) {
         List<Plan> ok = pool.stream().map(i -> plan(i, given)).flatMap(Optional::stream).toList();
         if (ok.isEmpty()) {
             Given other = given == Given.WITH_LW ? Given.FETCH_DECODE : Given.WITH_LW;
@@ -264,7 +337,13 @@ public final class NewInstructionFsm implements Exercise {
         if (ok.isEmpty()) {
             throw new IllegalStateException("Keiner der Befehle " + auswahl + " braucht einen neuen Zustand");
         }
-        Plan p = ok.get(rng.nextInt(ok.size()));
+        return ok.get(rng.nextInt(ok.size()));
+    }
+
+    @Override
+    public Part generate(Random rng) {
+        Given given = rng.nextBoolean() ? Given.WITH_LW : Given.FETCH_DECODE;
+        Plan p = auswahl.equalsIgnoreCase("zufall") ? composed(rng, given) : chosen(rng, given);
         Instr ins = p.ins();
         String opcode = ins.opcode() != null ? ins.opcode() : CUSTOM_OPCODES.get(rng.nextInt(CUSTOM_OPCODES.size()));
 
@@ -310,9 +389,25 @@ public final class NewInstructionFsm implements Exercise {
                 .append(p.nodes().stream().map(Node::id).collect(Collectors.joining(", "))).append(").\n");
         l.append("\\end{enumerate}\n");
 
-        String frage = "neuer Befehl " + ins.mnemonic() + " (opcode " + opcode + "), gegeben: " + given.name();
+        String frage = "neuer Befehl " + ins.mnemonic() + " (" + effectText(ins.goal()) + ", opcode " + opcode + "), gegeben: "
+                + p.given().name();
         String antwort = p.nodes().stream().map(Node::id).collect(Collectors.joining("-")) + ", " + p.cycles() + " Takte";
         return new Part("Neuer Befehl im Mehrtakt-Steuerwerk", a.toString(), l.toString(), frage, antwort);
+    }
+
+    /** Effect as plain text for the assignment file, e.g. "rd=4+pc, PC=M[imm+rs1]". */
+    static String effectText(Goal g) {
+        List<String> parts = new ArrayList<>();
+        if (g.rd() != null) {
+            parts.add("rd=" + g.rd());
+        }
+        if (g.memAddr() != null) {
+            parts.add("M[" + g.memAddr() + "]=" + g.memVal());
+        }
+        if (g.pc() != null) {
+            parts.add("PC=" + g.pc());
+        }
+        return String.join(", ", parts);
     }
 
     /** Effect as register transfer: rd, memory, PC. */

@@ -103,14 +103,14 @@ public final class Templates {
                 .add(new VirtualMemory())
                 .build());
 
-        // processor: single-cycle timing, multicycle FSM, pipeline hazards
+        // processor with a lecture instruction in the FSM exercise: easier, only a few possible answers
         register("prozessor", () -> Testat.builder("prozessor", "Prozessor")
                 .add(new SingleCycleTiming())
                 .add(new MulticycleFsm())
                 .add(new PipelineHazards())
                 .build());
 
-        // variant: add a new (invented) instruction instead of a lecture one
+        // Testat 3 (website): single-cycle timing, new (invented) instruction in the FSM, pipeline hazards
         register("prozessor-neu", () -> Testat.builder("prozessor-neu", "Prozessor")
                 .add(new SingleCycleTiming())
                 .add(new NewInstructionFsm())

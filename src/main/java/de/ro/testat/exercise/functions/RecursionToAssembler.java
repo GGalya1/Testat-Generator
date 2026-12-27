@@ -43,9 +43,18 @@ public final class RecursionToAssembler implements Exercise {
         return List.of("\\usepackage{amsmath}");
     }
 
+    /** Without a parameter two of three functions are composed, the others are known shapes (fib, gcd, ...). */
+    private RecursionForms.Form form(Random rng) {
+        if (auswahl.equalsIgnoreCase("zufall")) {
+            return rng.nextInt(3) > 0 ? RecursionForms.Form.BAUKASTEN
+                    : RecursionForms.CLASSIC.get(rng.nextInt(RecursionForms.CLASSIC.size()));
+        }
+        return pool.get(rng.nextInt(pool.size()));
+    }
+
     @Override
     public Part generate(Random rng) {
-        RecursionForms.Form form = pool.get(rng.nextInt(pool.size()));
+        RecursionForms.Form form = form(rng);
         RecursionForms.Instance f = RecursionForms.erzeuge(form, rng);
 
         // values from the C interpreter, check the model solution against them

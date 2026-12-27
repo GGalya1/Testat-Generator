@@ -26,9 +26,10 @@ Kürzel wie `[HH21]` sind in [SOURCES.md](../../../SOURCES.md) aufgelöst. Die S
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
 | `ConventionCheck`, `CallingConvention`, `RiscvMachine#runStreng` | Aufrufkonvention: `ra`, `sp`, `s0`–`s11` müssen erhalten bleiben, `t0`–`t6`, `a1`–`a7` nicht. Strenger Modus überschreibt Caller-saved-Register bei jedem Rücksprung mit Zufallswerten | [RV-psABI] (Procedure Calling Convention); [HH21, Kap. 6], [PH20, Kap. 2]. Idee „Aufrufkonvention zufällig testen“: [Lindig05] | ◐ (psABI), ○ (Lindig) |
-| `StackTrace`, `RecursiveFunction`, `RecursionToAssembler`, `AsmText` | Stackrahmen mit Prolog/Epilog, Rekursion in RISC-V, Adressen wie in RARS (deshalb keine Pseudobefehle im Listing) | [HH21, Kap. 6] (Funktionsaufrufe, Stack); [RARS] | ✔ (RARS im Kommentar), ◐ (Harris) |
+| `StackTrace`, `RecursiveFunction`, `ComposedRecursion`, `RecursionToAssembler`, `AsmText` | Stackrahmen mit Prolog/Epilog, Rekursion in RISC-V, Adressen wie in RARS (deshalb keine Pseudobefehle im Listing) | [HH21, Kap. 6] (Funktionsaufrufe, Stack); [RARS] | ✔ (RARS im Kommentar), ◐ (Harris) |
 | `RecursionForms` | Klassische Rekursionen: Fakultät/Produkt, Fibonacci, Euklid (ggT), Collatz, Binomialkoeffizient, Ziffernsumme | Euklid: [Knuth97, Abschn. 4.5.2]; sonst Standardbeispiele, z. B. [CLRS22] | ○ |
 | `CallChain`, `CallToAssembler` | Blattfunktion + Aufrufer; Kombinationen, die nicht schnell enden, werden verworfen (wie `ProgramGenerator`) | [HH21, Kap. 6]; Generate-and-Test wie bei `ProgramGenerator` | ○ |
+| `ComposedRecursion`, `ComposedLoop` | Funktionen und Schleifen aus Bausteinen, unpassende werden verworfen (wie `ProgramGenerator`) | verwandt: [YCER11] | ○ |
 | `ShiftArithmetic` | Multiplikation mit Konstanten durch Shifts und Additionen/Subtraktionen (`n·(2^p−2^q)`); Division durch 2^k mit Vorzeichen (vorher Korrektur, damit Richtung 0 gerundet wird wie in C) | [Warren13, Abschn. 8–4 „Multiplication by Constants“ und 10–1 „Signed Division by a Known Power of 2“]; [Bernstein86]; Rundung Richtung 0: [ISO-C, Abschn. 6.5.5] | ○ |
 | `ArrayToAssembler` | Arrays mit `la`/`lw`/`sw`, Schleife über Index | [HH21, Kap. 6] | ○ |
 
@@ -51,7 +52,7 @@ Zum Nachprüfen einzelner Aufgaben eignen sich der Cache-Simulator in [Ripes] un
 
 | Klasse | Verfahren | Quelle | Beleg |
 |---|---|---|---|
-| `SingleCycleTiming` | Ein-Takt-Prozessor: Taktzeit = längster Pfad (immer `lw`) | [HH21, Kap. 7] (Ein-Takt-Prozessor, Performance); [PH20, Kap. 4] | ◐ (im Code „wie im bisherigen Testat“, kein Buch genannt) |
+| `SingleCycleTiming` | Ein-Takt-Prozessor: Taktzeit = längster Pfad aller unterstützten Befehle (mit `lw` immer `lw`) | [HH21, Kap. 7] (Ein-Takt-Prozessor, Performance); [PH20, Kap. 4] | ◐ (im Code „wie im bisherigen Testat“, kein Buch genannt) |
 | `MulticycleFsm` | Mehrtakt-Steuerwerk mit Zuständen S0–S10 und Steuersignalen | [HH21, Kap. 7] (Multicycle Processor) | ✔ |
 | `Datapath`, `NewInstructionFsm` | Datenpfad symbolisch modelliert. `shortest` sucht alle kürzesten Steuerfolgen mit **iterativer Tiefensuche** (Iterative Deepening: Tiefensuche mit Grenze 1, 2, 3, …; die erste Grenze mit Treffer liefert alle kürzesten Folgen). Es werden nur Schritte probiert, die Teilwerte der gewünschten Wirkung berechnen. | Suche: [Korf85]. Datenpfad: [HH21, Kap. 7] | ✔ (Datenpfad, H&H im Javadoc), ○ (Suche) |
 | `FsmSearch` | Tiefenbeschränkte Suche „ist die Wirkung in höchstens n Zuständen noch erreichbar?“ mit Merktabelle (Memoization, Schlüssel = Lage + Restzahl) | [Korf85]; Memoization: [CLRS22, Kap. 14 (Dynamische Programmierung)] | ○ |

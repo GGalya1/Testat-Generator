@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Catalogue of typical recursive functions for {@link RecursionToAssembler} (C code, model solution, check
+ * Typical and composed recursive functions for {@link RecursionToAssembler} (C code, model solution, check
  * arguments, hints). Values come from the C interpreter ({@link ConventionCheck#cWert}).
  *
  * <p>Sources: [Knuth97, sec. 4.5.2] (Euclid), [CLRS22]. See SOURCES.md.
@@ -41,8 +41,14 @@ final class RecursionForms {
         /** binomial coefficient (Pascal), two arguments, two calls */
         BINOM,
         /** sum over a range a..b, two arguments */
-        BEREICH
+        BEREICH,
+        /** put together from building blocks, see {@link ComposedRecursion} */
+        BAUKASTEN
     }
+
+    /** Known shapes, i.e. all except BAUKASTEN. */
+    static final List<Form> CLASSIC = List.of(Form.PROD, Form.SUMME, Form.LINEAR, Form.FIB, Form.FIB_MUL, Form.POTENZ, Form.GGT,
+            Form.ZIFFERN, Form.BITS, Form.COLLATZ, Form.BINOM, Form.BEREICH);
 
     /**
      * One concrete function. kontrolle: arguments for check values; aufgabe: arguments for the main program;
@@ -62,6 +68,7 @@ final class RecursionForms {
             case COLLATZ -> collatz(rng);
             case BINOM -> binom(rng);
             case BEREICH -> bereich(rng);
+            case BAUKASTEN -> ComposedRecursion.forTranslation(rng).instance();
         };
     }
 
@@ -86,7 +93,7 @@ final class RecursionForms {
         if (!r.form.eineRekursion) {
             h.add("Das Ergebnis des ersten Aufrufs muss den zweiten Aufruf überleben (hier " + tt("s1") + ").");
         }
-        return new Instance(form, r.name, List.of("n"), r.cCode(), r.funktion(false), kontrolle, new int[]{k}, h);
+        return new Instance(form, r.name, List.of("n"), r.cCode(), r.funktion(), kontrolle, new int[]{k}, h);
     }
 
     private static Instance potenz(Random rng) {

@@ -14,7 +14,8 @@ Die Modelle müssen zur Vorlesung passen. Weicht sie ab, reicht jeweils eine Ste
 `SingleCycleTiming.Kind` enthält den längsten Pfad jeder Befehlsklasse, wie im Schaltbild der Vorlesung. Der Direktwert
 läuft parallel zum Lesen des Registerfelds und ist schneller, darum zählt der Multiplexer vor der ALU nur bei R-Typ und
 `beq` (rs2). Mit den Zahlen aus der Vorlesung ergibt `lw` 750 ps (`CpuTest`). Tc ist der langsamste Befehl des
-**Prozessors** (immer `lw`), nicht des Programms. Fehlt `lw` im Programm, weist die Lösung darauf hin.
+**Prozessors**, nicht des Programms. Beim Prozessor der Vorlesung ist das immer `lw`. Darum nimmt die Hälfte der Aufgaben eine
+vereinfachte Fassung ohne `lw` (`SingleCycleTiming.REDUCED`), dort muss man die Klassen vergleichen.
 
 ## Mehrtakt
 
@@ -25,9 +26,12 @@ probiert, mit welchen Signalen das Ziel in den wenigsten Takten erreicht wird. P
 Speicherzugriff und einen Registerschreibzugriff. Das ALU-Ergebnis geht im selben Takt nur in den PC, sonst über ALUOut.
 Neue Zustände heißen S11, S12, …
 
+Ohne Parameter wird der Befehl aus Bausteinen zusammengesetzt (`RD_BLOCKS`, `PC_BLOCKS`, `MEM_BLOCKS`): ein oder zwei Wirkungen,
+4–6 Takte, 2–3 neue Zustände. Dieselben Bausteine gibt es bei „Automat üben“ unter „Eigener Befehl“, jeder Befehl lässt sich also üben.
+
 ## Neuer Befehl im Katalog
 
-Eine Zeile in `NewInstructionFsm.CATALOG`, hier ein `jalm` für `rd ← PC+4; PC ← Mem[rs1+imm]`:
+Der Katalog gilt für die Auswahl per Parameter und für „Automat üben“. Eine Zeile in `NewInstructionFsm.CATALOG`, hier ein `jalm` für `rd ← PC+4; PC ← Mem[rs1+imm]`:
 
 ```java
 new Instr("jalm", "jalm rd, imm(rs1)", "I-Typ", null, new Goal("pc+4", "M[rs1+imm]", null, null)),

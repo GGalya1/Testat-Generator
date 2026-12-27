@@ -22,12 +22,15 @@ class CpuTest {
     // --- single cycle
 
     @Test
-    void singleCycleCriticalPathIsAlwaysLoad() {
+    void singleCycleTimesAndCriticalPath() {
         SingleCycleTiming ex = new SingleCycleTiming();
+        Set<String> critical = new HashSet<>();
         for (long seed = 0; seed < 500; seed++) {
-            Exercise.Part a = ex.generate(new Random(seed));
-            assertEquals(a, ex.generate(new Random(seed)), "deterministisch");
-            assertTrue(a.antwort().contains("(lw)"), a.antwort());
+            Exercise.Part a = ex.generate(new Random(seed * 0x9E3779B97F4A7C15L));
+            assertEquals(a, ex.generate(new Random(seed * 0x9E3779B97F4A7C15L)), "deterministisch");
+            // with lw in the processor it is always the slowest instruction
+            assertEquals(!a.frage().contains(" | nur "), a.antwort().contains("(lw)"), a.frage() + " " + a.antwort());
+            critical.add(a.antwort().substring(a.antwort().indexOf('('), a.antwort().indexOf(')') + 1));
             // total time = cycles * Tc
             String s = a.antwort();
             int n = Integer.parseInt(s.substring(0, s.indexOf(' ')));
@@ -36,6 +39,7 @@ class CpuTest {
             assertEquals(n * tc, total);
             assertTrue(n >= 3 && n <= 5);
         }
+        assertTrue(critical.containsAll(Set.of("(lw)", "(beq)", "(r)", "(i)")), critical.toString());
     }
 
     @Test
@@ -290,18 +294,50 @@ class CpuTest {
         assertTrue(plans >= 20, "genug Varianten: " + plans);
     }
 
+    /** All combinations of building blocks: solution correct and minimal, and enough of them in the wanted range. */
+    @Test
+    void composedInstructionsAreCorrectAndMinimal() {
+        List<String> rds = new ArrayList<>(NewInstructionFsm.RD_BLOCKS);
+        List<String> pcs = new ArrayList<>(NewInstructionFsm.PC_BLOCKS);
+        List<String> mems = new ArrayList<>(NewInstructionFsm.MEM_BLOCKS);
+        for (List<String> l : List.of(rds, pcs, mems)) {
+            l.add(null);
+        }
+        int plans = 0;
+        for (String rd : rds) {
+            for (String pc : pcs) {
+                for (String mem : mems) {
+                    for (NewInstructionFsm.Given g : NewInstructionFsm.Given.values()) {
+                        var plan = NewInstructionFsm.compose(rd, pc, mem).flatMap(i -> NewInstructionFsm.plan(i, g));
+                        if (plan.isEmpty()) {
+                            continue;
+                        }
+                        plans++;
+                        NewInstructionFsm.Plan p = plan.get();
+                        for (long seed = 0; seed < 50; seed++) {
+                            assertTrue(Datapath.simulate(p.ins().goal(), p.steps(), seed), p.toString());
+                        }
+                        assertEquals(p.steps().size(), Datapath.shortest(p.ins().goal(), 6).get(0).size());
+                    }
+                }
+            }
+        }
+        assertTrue(plans >= 60, "genug Varianten: " + plans);
+        assertTrue(NewInstructionFsm.compose("pc+4", null, null).isEmpty(), "Befehl ohne benutzten Operanden");
+    }
+
     @Test
     void newInstructionTaskDeterministicAndTaskDoesNotRevealSolution() {
         NewInstructionFsm ex = new NewInstructionFsm();
         Set<String> seen = new HashSet<>();
         for (long seed = 0; seed < 300; seed++) {
-            Exercise.Part a = ex.generate(new Random(seed));
-            assertEquals(a, ex.generate(new Random(seed)));
+            Exercise.Part a = ex.generate(new Random(seed * 0x9E3779B97F4A7C15L));
+            assertEquals(a, ex.generate(new Random(seed * 0x9E3779B97F4A7C15L)));
             assertTrue(!a.aufgabe().contains("[trNeu]") && !a.aufgabe().contains("[state,neu]"), a.frage());
             assertTrue(a.loesung().contains("[state,neu]"), "neuer Zustand in der Lösung");
-            seen.add(a.frage().split(" ")[2]);
+            seen.add(a.frage().substring(0, a.frage().indexOf(", opcode")));
         }
-        assertTrue(seen.size() >= 10, seen.toString());
+        assertTrue(seen.size() >= 30, seen.size() + " " + seen);
         assertEquals(2, new NewInstructionFsm("jalm,lwi").describe().split(",").length);
     }
 }
